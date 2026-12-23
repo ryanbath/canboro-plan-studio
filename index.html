@@ -1268,6 +1268,14 @@ form#cfg.panel{height:100%;min-height:0;overflow-x:hidden;overflow-y:auto;-webki
   .finish-rail-left .fr-traywrap .fr-tray.tr-door{justify-content:flex-start !important;padding-top:10px}
   .finish-rail-left .fr-traywrap .fr-tray.tr-trim{justify-content:center}
 }
+
+/* ==== Dec 23l (Ryan iPhone): mobile Finishes drawer opens right above the Finishes bar; ROOFING on its own row ==== */
+.fr-break{display:none}
+@media (max-width:767px){
+  .preview.mob-look-open .finish-rail-right{margin:4px 6px 0 !important}
+  .preview.mob-look-open .finish-rail-right .fr-break{display:block !important;flex:0 0 100% !important;width:100% !important;height:0 !important;margin:0 !important}
+  #mobLookToggle{margin-top:3px !important}
+}
 </style>
 </head>
 <body>
@@ -9657,7 +9665,7 @@ function renderLook(){
       var full = c[0]==="bnb" ? "Board & Batten" : c[1];
       return pill("data-lookclad", c[0], S.cladding===c[0], sh, "Cladding: "+full);
     }).join('');
-    r += '<span class="fr-label">Roofing</span>';
+    r += '<span class="fr-break" aria-hidden="true"></span><span class="fr-label">Roofing</span>';
     r += [["metal","Metal","Metal Roof"],["shingles","Shingles","Architectural Shingles"]].map(function(c){
       return pill("data-lookroof", c[0], S.roofMaterial===c[0], c[1], "Roofing: "+c[2]);
     }).join('');
@@ -10642,6 +10650,22 @@ function getTrustedCanboroParentOrigin(){
     setTray(null);
   }, true);
   if(mq.addEventListener) mq.addEventListener('change', function(){ if(!mq.matches && window.__frTray) setTray(null); });
+})();
+</script>
+<script>
+/* Dec 23l: on phones move the Cladding / Roofing panel to sit directly above the Finishes bar */
+(function(){
+  var R=document.getElementById('finishRailR'), t=document.getElementById('mobLookToggle');
+  if(!R||!t) return;
+  var home=R.parentNode, next=R.nextSibling;
+  var mq=window.matchMedia('(max-width:767px)');
+  function place(){
+    if(mq.matches){ if(R.nextSibling!==t || R.parentNode!==t.parentNode) t.parentNode.insertBefore(R, t); }
+    else if(R.parentNode!==home || R.nextSibling!==next){ home.insertBefore(R, next); }
+    window.dispatchEvent(new Event('resize'));
+  }
+  if(mq.addEventListener) mq.addEventListener('change', place); else mq.addListener(place);
+  place();
 })();
 </script>
 </body>
