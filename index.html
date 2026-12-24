@@ -1292,6 +1292,20 @@ form#cfg.panel{height:100%;min-height:0;overflow-x:hidden;overflow-y:auto;-webki
   .beta-agree.invalid{box-shadow:0 0 0 2px rgba(181,71,47,.35)}
   #qBetaAgreeErr{color:#B5472F;font-weight:600}
   .beta-mode-badge{display:inline-block;font-size:11px;letter-spacing:.14em;text-transform:uppercase;font-weight:700;color:#fff;background:#B5472F;border-radius:3px;padding:3px 8px;margin:0 0 8px}
+
+/* Dec 24 Ryan: step 05 Lean-To side/wall chips — always two lines ("Wall N" / "Gable · 28'"), equal width, centred, >=44px tall, no wrap/squeeze */
+#leanWallSeg.wall-seg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+#leanWallSeg .choice{min-width:0}
+#leanWallSeg .choice .box{flex-direction:column !important;align-items:center !important;justify-content:center;text-align:center;gap:1px !important;min-height:48px;padding:6px 4px !important;border-radius:14px}
+#leanWallSeg .choice .t{display:block;white-space:nowrap;line-height:1.2}
+#leanWallSeg .choice .d{display:block;white-space:nowrap;margin-top:1px !important;line-height:1.2;font-size:12.5px !important}
+#leanWallSeg .choice input:checked + .box .d{color:rgba(255,255,255,0.78)}
+@media (max-width:600px){ #leanWallSeg.wall-seg{grid-template-columns:repeat(2,minmax(0,1fr))} }
+@media (min-width:1280px){ #leanWallSeg .choice .d{font-size:13px !important} }
+@media (min-width:2200px){ #leanWallSeg .choice .d{font-size:14px !important} }
+/* Dec 24: lean-to slope chips — keep each label on one line, comfortable touch height */
+#leanSlopeSeg .choice .box{min-height:44px;align-items:center}
+#leanSlopeSeg .choice .t,#leanSlopeSeg .choice .d{white-space:nowrap}
 </style>
 </head>
 <body>
@@ -1358,6 +1372,7 @@ form#cfg.panel{height:100%;min-height:0;overflow-x:hidden;overflow-y:auto;-webki
         <label class="f">Length (side wall)<select id="length"></select></label>
         <label class="f">Wall Height<select id="wallHeight"></select></label>
         </div>
+        <p class="note warn" id="doorWallNote" role="status" hidden style="margin:8px 0 0"></p>
       <div class="ht-zoning" id="htZoning" aria-live="polite">
         <p class="ht-readout" id="htReadout">Peak: — <span class="ht-sep">·</span> Mid-roof: —</p>
         <p class="ht-disc">Building height is shown to both the roof peak and the mid-roof point. Check your local municipality’s zoning by-law for the maximum accessory building height and how it’s measured.</p>
@@ -1407,6 +1422,7 @@ form#cfg.panel{height:100%;min-height:0;overflow-x:hidden;overflow-y:auto;-webki
         <div class="op-list" id="opList"></div>
       </div>
       <p class="note" id="doorNote"></p>
+      <p class="note warn" id="doorWallNote3" role="status" hidden></p>
         <div class="acc-next"><button type="button" class="next-btn" data-next="4">Next Step: Roof &amp; Ceiling →</button></div>
       </div>
     </section>
@@ -1419,7 +1435,7 @@ form#cfg.panel{height:100%;min-height:0;overflow-x:hidden;overflow-y:auto;-webki
         <div class="sub-label first">Roof Style</div>
       <div class="seg" id="roofSeg"></div>
       <div class="roof-opts" id="roofOpts" hidden>
-        <div class="vault-yn" id="vaultedChoice"><span class="vault-lbl">Vaulted / Scissor Ceiling <small>Opens the ceiling up to follow the roof slope inside (gable roofs)</small></span><div class="seg vault-seg" role="radiogroup" aria-label="Vaulted / Scissor Ceiling"><label class="choice"><input type="radio" name="vaulted" value="no" checked><span class="box"><span class="t">No</span></span></label><label class="choice"><input type="radio" name="vaulted" value="yes"><span class="box"><span class="t">Yes</span></span></label></div><p class="note vault-note" id="vaultNote" hidden></p></div>
+        <div class="vault-yn" id="vaultedChoice"><span class="vault-lbl">Ceiling <small>Flat ceiling, or a scissor-truss vault at a fixed 2:12 or 4:12 ceiling pitch (gable roofs). A vault pitch can be at most half the roof pitch.</small></span><div class="seg vault-seg" role="radiogroup" aria-label="Ceiling"><label class="choice"><input type="radio" name="vaulted" value="flat" checked><span class="box"><span class="t">Flat</span></span></label><label class="choice"><input type="radio" name="vaulted" value="2"><span class="box"><span class="t">2:12 Vault</span></span></label><label class="choice"><input type="radio" name="vaulted" value="4"><span class="box"><span class="t">4:12 Vault</span></span></label></div><p class="note vault-note" id="vaultNote" hidden></p></div>
         <div class="vault-yn" id="shelfChoice"><span class="vault-lbl">Gable Shelf Roof <small>Small 12:12 hipped roof across the front gable at the eave line</small></span><div class="seg vault-seg" role="radiogroup" aria-label="Gable Shelf Roof"><label class="choice"><input type="radio" name="gableShelf" value="no" checked><span class="box"><span class="t">No</span></span></label><label class="choice"><input type="radio" id="gableShelf" name="gableShelf" value="yes"><span class="box"><span class="t">Yes</span></span></label></div><p class="note vault-note" id="shelfNote">Adds a 1'-6" deep, 12:12 shelf roof with hipped ends that follow the main gable slope.</p></div>
         <div class="vault-yn" id="scandiPitchChoice" hidden><span class="vault-lbl">Scandinavian Roof Pitch <small>Steep gable pitches inspired by Shakespeare &amp; Firelane Cottage</small></span><div class="seg vault-seg" role="radiogroup" aria-label="Scandinavian Roof Pitch"><label class="choice"><input type="radio" name="scandiPitch" value="8"><span class="box"><span class="t">8:12</span></span></label><label class="choice"><input type="radio" name="scandiPitch" value="10"><span class="box"><span class="t">10:12</span></span></label><label class="choice"><input type="radio" name="scandiPitch" value="12" checked><span class="box"><span class="t">12:12</span></span></label></div></div>
         <div class="vault-yn" id="tradPitchChoice" hidden><span class="vault-lbl">Roof Slope (Pitch) <small>Traditional gable / hip roofs: choose any whole pitch from 1:12 to 12:12 (standard 6:12)</small></span><label class="f" style="margin-top:6px"><select id="tradPitch" aria-label="Traditional Roof Slope (Pitch)"><option value="1">1:12</option><option value="2">2:12</option><option value="3">3:12</option><option value="4">4:12</option><option value="5">5:12</option><option value="6" selected>6:12 (standard)</option><option value="7">7:12</option><option value="8">8:12</option><option value="9">9:12</option><option value="10">10:12</option><option value="11">11:12</option><option value="12">12:12</option></select></label><p class="note" id="tradPitchNote" hidden style="margin-top:6px"></p></div>
@@ -1661,10 +1677,9 @@ form#cfg.panel{height:100%;min-height:0;overflow-x:hidden;overflow-y:auto;-webki
         <label class="f"><span>Province</span><input type="text" id="qProvince" autocomplete="address-level1" placeholder="ON" value="ON" maxlength="20"></label>
         <label class="f"><span>Postal Code <span class="req">*</span></span><input type="text" id="qPostal" autocomplete="postal-code" placeholder="e.g., L3B 5N5" maxlength="7" required></label>
         <input type="hidden" id="qAddress">
-        <label class="f full"><span>Ontario Municipality <span class="req">*</span></span><select id="qMunicipality" required></select></label>
         <label class="f full">Project Notes (optional)<textarea id="qNotes" placeholder="Anything else we should know about your project?"></textarea></label>
       </div>
-      <p class="err" id="qErr" hidden>Please fill in your name, phone, email, street address, city, postal code and municipality.</p>
+      <p class="err" id="qErr" hidden>Please fill in your name, phone, email, street address, city and postal code.</p>
       <label class="beta-agree" id="betaAgreeWrap" hidden><input type="checkbox" id="betaAgree" required><span>I understand I am testing a beta version of the Canboro Plan Engine. I agree that the generated sample PDF is strictly confidential, for testing and debugging only, and will not be used for pricing, construction, or shared with any outside sources. <span class="req">*</span></span></label>
       <input type="checkbox" name="botcheck" id="betaBotcheck" class="beta-hp" tabindex="-1" autocomplete="off" aria-hidden="true" style="display:none !important">
       <p class="err" id="qBetaAgreeErr" hidden>Please tick the confidentiality agreement checkbox to request your test sample PDF.</p>
@@ -4015,7 +4030,7 @@ var TYPES = [
 ];
 var PRESETS = {
   garage:  [["1car","1-Car",14,22],["2car","2-Car",24,26],["25car","2.5-Car",26,30],["3car","3-Car",32,26],
-            ["studio","Backyard Studio / Golf-Sim",20,24,{wallHeight:10, roof:"gable", vaulted:true, atticStorage:false, insulation:"heated", doorCount:0, manDoors:1, windows:2}]],
+            ["studio","Backyard Studio / Golf-Sim",20,24,{wallHeight:10, roof:"gable", vaulted:false, atticStorage:false, insulation:"heated", doorCount:0, manDoors:1, windows:2}]],
   loft:    [["loft1","2-Car + Loft",24,28],["loft2","2.5-Car + Loft",26,32],["loft3","3-Car + Loft",32,30]],
   pole:    [["pb1","24' × 32'",24,32],["pb2","32' × 48'",32,48],["pb3","40' × 64'",40,64],
             ["rv","RV & Boat Storage",32,48,{wallHeight:16, doorCount:1, doorSize:"12x14", orient:"gable", manDoors:1}]],
@@ -4047,8 +4062,8 @@ function migrateLegacyPole(o){
   return o;
 }
 var STARTER_PRESETS = [
-  {id:"2car_garage", name:"2-Car Garage", desc:"24'×26'×9' · Slab · 2 OHDs", cfg:{
-    type:"garage", preset:"2car", width:24, length:26, wallHeight:9, foundation:"slab", foundationTouched:false,
+  {id:"2car_garage", name:"2-Car Garage", desc:"24'×26'×10' · Slab · 2 OHDs", cfg:{
+    type:"garage", preset:"2car", width:24, length:26, wallHeight:10, foundation:"slab", foundationTouched:false,
     wallType:"2x6", roof:"gable", loftPitch:10, vaulted:false, atticStorage:false, gableShelf:false,
     leanTo:false, leanWall:2, leanWidth:10, leanLength:null, leanOffset:0, leanSlope:0.25, leanSlopeTouched:false, leanBeamH:8,
     insulation:"unheated", cladding:"siding_h", stoneSkirt:"none", roofMaterial:"metal",
@@ -4075,16 +4090,16 @@ var STARTER_PRESETS = [
     insulation:"unheated", cladding:"metal", stoneSkirt:"none", roofMaterial:"metal",
     doorCount:1, doorSize:"12x10", manDoors:1, windows:2, ohWall:1, manWall:1, winWall:2, ohPos:"center", manPos:"right", winPos:"even"
   }},
-  {id:"workshop", name:"Backyard Workshop", desc:"16'×24'×9' · 1 OHD + windows", cfg:{
-    type:"garage", preset:"custom", width:16, length:24, wallHeight:9, foundation:"slab", foundationTouched:false,
+  {id:"workshop", name:"Backyard Workshop", desc:"16'×24'×10' · 1 OHD + windows", cfg:{
+    type:"garage", preset:"custom", width:16, length:24, wallHeight:10, foundation:"slab", foundationTouched:false,
     wallType:"2x6", roof:"gable", loftPitch:10, vaulted:false, atticStorage:false, gableShelf:false,
     leanTo:false, leanWall:2, leanWidth:10, leanLength:null, leanOffset:0, leanSlope:0.25, leanSlopeTouched:false, leanBeamH:8,
     insulation:"seasonal", cladding:"siding_h", stoneSkirt:"none", roofMaterial:"metal",
     doorCount:1, doorSize:"8x8", manDoors:1, windows:2, ohWall:1, manWall:2, winWall:2, ohPos:"center", manPos:"left", winPos:"even"
   }},
-  {id:"backyard_studio", name:"Backyard Studio", desc:"16'\u00d724'\u00d710' \u00b7 Heated \u00b7 Vaulted", cfg:{
+  {id:"backyard_studio", name:"Backyard Studio", desc:"16'\u00d724'\u00d710' \u00b7 Heated", cfg:{
     type:"garage", preset:"studio", width:16, length:24, wallHeight:10, foundation:"slab", foundationTouched:false,
-    wallType:"2x6", roof:"gable", loftPitch:10, vaulted:true, atticStorage:false, gableShelf:false,
+    wallType:"2x6", roof:"gable", loftPitch:10, vaulted:false, atticStorage:false, gableShelf:false,
     leanTo:false, leanWall:2, leanWidth:10, leanLength:null, leanOffset:0, leanSlope:0.25, leanSlopeTouched:false, leanBeamH:8,
     insulation:"heated", cladding:"bnb", stoneSkirt:"none", roofMaterial:"metal",
     doorCount:0, doorSize:"8x8", manDoors:1, windows:3, ohWall:1, manWall:1, winWall:2, ohPos:"center", manPos:"center", winPos:"even"
@@ -4093,24 +4108,24 @@ var STARTER_PRESETS = [
 var SCANDI_PRESETS = [
   {id:"scandi_studio", name:"Scandi Studio / Bunkie", desc:"12'×16'×8' · Corrugated · 12:12", cfg:{
     type:"garage", style:"scandi", preset:"custom", width:12, length:16, wallHeight:8, roofPitch:12,
-    foundation:"slab", foundationTouched:false, wallType:"2x6", roof:"gable", loftPitch:12, vaulted:true, atticStorage:false, gableShelf:false,
+    foundation:"slab", foundationTouched:false, wallType:"2x6", roof:"gable", loftPitch:12, vaulted:false, atticStorage:false, gableShelf:false,
     leanTo:false, leanWall:2, leanWidth:10, leanLength:null, leanOffset:0, leanSlope:2, leanSlopeTouched:false, leanBeamH:8,
     insulation:"heated", cladding:"corrugated", stoneSkirt:"none", roofMaterial:"metal", extColor:"darkgrey", trimColor:"black", doorColor:"black",
     doorCount:0, doorSize:"8x8", manDoors:1, windows:2, ohWall:1, manWall:1, winWall:2, ohPos:"center", manPos:"center", winPos:"even"
   }},
-  {id:"scandi_shop", name:"Scandi Single Garage / Shop", desc:"16'×24'×8' · Vert. Siding · 10:12", cfg:{
-    type:"garage", style:"scandi", preset:"custom", width:16, length:24, wallHeight:8, roofPitch:10,
+  {id:"scandi_shop", name:"Scandi Single Garage / Shop", desc:"16'×24'×10' · Vert. Siding · 10:12", cfg:{
+    type:"garage", style:"scandi", preset:"custom", width:16, length:24, wallHeight:10, roofPitch:10,
     foundation:"slab", foundationTouched:false, wallType:"2x6", roof:"gable", loftPitch:10, vaulted:false, atticStorage:false, gableShelf:false,
     leanTo:false, leanWall:2, leanWidth:10, leanLength:null, leanOffset:0, leanSlope:2, leanSlopeTouched:false, leanBeamH:8,
     insulation:"seasonal", cladding:"bnb", stoneSkirt:"none", roofMaterial:"metal", extColor:"darkgrey", trimColor:"black", doorColor:"cedar",
-    doorCount:1, doorSize:"10x7", manDoors:1, windows:2, ohWall:1, manWall:2, winWall:2, ohPos:"center", manPos:"left", winPos:"even"
+    doorCount:1, doorSize:"8x8", manDoors:1, windows:2, ohWall:1, manWall:2, winWall:2, ohPos:"center", manPos:"left", winPos:"even"
   }},
-  {id:"scandi_garage", name:"Scandi Double Garage", desc:"24'×30'×8' · Black Metal · 10:12", cfg:{
-    type:"garage", style:"scandi", preset:"custom", width:24, length:30, wallHeight:8, roofPitch:10,
-    foundation:"frost", foundationTouched:true, wallType:"2x6", roof:"gable", loftPitch:12, vaulted:false, atticStorage:false, gableShelf:false,
+  {id:"scandi_garage", name:"Scandi Double Garage", desc:"24'×30'×10' · Black Metal · 10:12", cfg:{
+    type:"garage", style:"scandi", preset:"custom", width:24, length:30, wallHeight:10, roofPitch:10,
+    foundation:"slab", foundationTouched:false, wallType:"2x6", roof:"gable", loftPitch:12, vaulted:false, atticStorage:false, gableShelf:false,
     leanTo:false, leanWall:2, leanWidth:10, leanLength:null, leanOffset:0, leanSlope:2, leanSlopeTouched:false, leanBeamH:8,
     insulation:"heated", cladding:"metal", stoneSkirt:"none", roofMaterial:"metal", extColor:"darkgrey", trimColor:"black", doorColor:"black",
-    doorCount:2, doorSize:"9x7", manDoors:1, windows:3, ohWall:1, manWall:2, winWall:2, ohPos:"center", manPos:"left", winPos:"even"
+    doorCount:2, doorSize:"8x8", manDoors:1, windows:3, ohWall:1, manWall:2, winWall:2, ohPos:"center", manPos:"left", winPos:"even"
   }}
 ];
 function activeStarterList(){ return S.style === "scandi" ? SCANDI_PRESETS : STARTER_PRESETS; }
@@ -4287,8 +4302,18 @@ function doorSizeList(){ return (typeof S!=="undefined" && S.style==="scandi") ?
 var DOOR_SIZES = [["8x8",8,8],["10x8",10,8],["12x8",12,8],["14x8",14,8],["16x8",16,8],["10x10",10,10],["12x12",12,12],["12x14",12,14],["14x14",14,14]];
 /* Ryan's door clearance rules (v1.4), feet */
 var CLR = { ohCorner:2.0, ohToOh:1.5, ohToMan:1.5, manCorner:1.0, manW:3.0, doorPref:2.0 };
-function minWallHeightFor(dh){ if(dh <= 7) return 8;   /* 7' OH doors fit 8' walls (header + double plate above) */
-  return dh >= 14 ? 16 : (dh >= 12 ? 14 : (dh >= 10 ? 12 : 9)); }
+/* Dec 24 (Ryan): "Wall height must be min door height plus 16" min and vice versa." The wall height must be at
+   least the tallest door + 16", rounded up to the next wall-height option (8, 9, 10, 12, 14, 16). */
+var DOOR_HEAD_CLR = 16/12;
+/* Dec 24 (Ryan, refined): stud wall height + (8" if Frost Wall + Strip Footing, else 0) >= tallest door + 16".
+   Floating slab and Pole Barn / Post-Frame have no foundation wall above the slab, so no 8" is added. */
+var FROST_CURB = 8/12;
+function foundationCurb(){ return (typeof S !== "undefined" && S && S.foundation === "frost") ? FROST_CURB : 0; }
+function minWallHeightFor(dh){
+  var need = dh + DOOR_HEAD_CLR - foundationCurb(), opts = [8,9,10,12,14,16];
+  for(var i=0;i<opts.length;i++) if(opts[i] >= need - 1e-9) return opts[i];
+  return opts[opts.length-1];
+}
 function isOpenPavilion(){ return S.type==="pavilion" && S.pavilionMode!=="enclosed"; }
 function flatRoofAllowed(){ return S.width <= 40; }
 /* Flat / low-slope fascia + framing by building width (flat-roof-span-table.md, peng) */
@@ -4301,11 +4326,56 @@ function flatRoofSpec(){
   return {tier:"38-40", fascia_in:31, fascia_label:'30"-32"', framing:"28\" - 30\" open-web flat-chord wood trusses @ 24\" o.c.", system:"open_web_truss"};
 }
 function municipalityInfo(id){
+  if(!id) return null;
   for(var g=0; g<MUNICIPALITIES.length; g++){
     var list = MUNICIPALITIES[g][2];
     for(var i=0;i<list.length;i++) if(list[i][0]===id) return {id:id, name:list[i][1], tier:list[i][2]};
   }
+  /* accept a municipality/town name too (e.g. derived from the City field) */
+  var d = municipalityFromCity(id);
+  if(d && d !== id) return municipalityInfo(d);
   return null;
+}
+/* Dec 23: the Municipality field was removed from the owner form. The municipality is derived from the
+   project address City: a listed municipality, or a known town/hamlet inside one; otherwise the city text as-is. */
+var MUNI_TOWNS = {
+  /* Pelham */ "fonthill":"pelham", "ridgeville":"pelham", "fenwick":"pelham", "north pelham":"pelham", "effingham":"pelham",
+  /* Lincoln */ "vineland":"lincoln", "jordan":"lincoln", "beamsville":"lincoln", "vineland station":"lincoln", "jordan station":"lincoln", "campden":"lincoln", "tintern":"lincoln", "rockway":"lincoln",
+  /* West Lincoln */ "smithville":"westlincoln", "wellandport":"westlincoln", "caistor centre":"westlincoln", "st ann s":"westlincoln",
+  /* Niagara-on-the-Lake */ "virgil":"notl", "st davids":"notl", "queenston":"notl", "niagara on the lake":"notl", "notl":"notl",
+  /* St. Catharines */ "port dalhousie":"stcatharines", "merritton":"stcatharines", "st catharines":"stcatharines", "stcatharines":"stcatharines",
+  /* Thorold */ "port robinson":"thorold", "allanburg":"thorold",
+  /* Fort Erie */ "ridgeway":"forterie", "crystal beach":"forterie", "stevensville":"forterie", "douglastown":"forterie", "fort erie":"forterie",
+  /* Welland */ "dain city":"welland", "cooks mills":"welland",
+  /* Wainfleet */ "marshville":"wainfleet", "long beach":"wainfleet",
+  /* Port Colborne */ "sherkston":"portcolborne", "humberstone":"portcolborne", "port colborne":"portcolborne",
+  /* Grimsby */ "grimsby beach":"grimsby",
+  /* Hamilton */ "ancaster":"hamilton", "dundas":"hamilton", "stoney creek":"hamilton", "waterdown":"hamilton", "binbrook":"hamilton", "flamborough":"hamilton", "carluke":"hamilton", "mount hope":"hamilton", "winona":"hamilton", "caledonia":"haldimand",
+  /* Haldimand County */ "dunnville":"haldimand", "cayuga":"haldimand", "haldimand":"haldimand", "hagersville":"haldimand",
+  /* Kitchener-Waterloo */ "kitchener":"kw", "waterloo":"kw", "kitchener waterloo":"kw"
+};
+function muniNorm(t){
+  t = String(t || "").toLowerCase().normalize ? String(t || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "") : String(t || "").toLowerCase();
+  t = t.replace(/[.'’\-_,]/g, " ").replace(/\s+/g, " ").trim();
+  t = t.replace(/^(the )?(city|town|township|municipality|regional municipality|county) of /, "").replace(/^the /, "");
+  t = t.replace(/ (ontario|on)$/, "").trim();
+  return t;
+}
+function municipalityFromCity(city){
+  var raw = String(city || "").trim();
+  if(!raw) return "";
+  var n = muniNorm(raw);
+  if(MUNI_TOWNS[n]) return MUNI_TOWNS[n];
+  var compact = n.replace(/ /g, "");
+  for(var g=0; g<MUNICIPALITIES.length; g++){
+    var list = MUNICIPALITIES[g][2];
+    for(var i=0;i<list.length;i++){
+      if(list[i][0] === "other") continue;
+      var nm = muniNorm(list[i][1]);
+      if(nm === n || list[i][0] === compact || nm.replace(/ /g, "") === compact) return list[i][0];
+    }
+  }
+  return raw;   /* unlisted: keep the city text as-is */
 }
 function snowTierTag(tier){
   if(tier===1) return "Tier 1 - Niagara / GTA / Lakefront";
@@ -4326,14 +4396,14 @@ var TEMPLATES = {
 };
 
 var S = {
-  type:"garage", preset:"2car", width:24, length:26, wallHeight:9,
+  type:"garage", preset:"2car", width:24, length:26, wallHeight:10,   /* Dec 24: preset walls raised to meet door + 16" rule */
   orient:"gable", doorCount:2, doorSize:"8x8", manDoors:1, windows:1,
   ohWall:1, ohPos:"center", manWall:2, manPos:"center", winWall:2, winPos:"even", elevWall:1, ops:null, stepWall:1,
   leanWall:2, leanWidth:10, leanLength:null, leanOffset:0, leanSlope:0.25, leanSlopeTouched:false, leanBeamH:8, flatDir:"1-3", flatSlope:0.25,
   foundation:"slab", foundationTouched:false,
   roof:"gable", leanTo:false,
   wallType:"2x6", style:"trad", roofPitch:null, projectTitle:"", insulation:"unheated", cladding:"siding_h", stoneSkirt:"none", roofMaterial:"metal", slabInsulation:false, slabInsTouched:false, extColor:"clay", trimColor:"black", doorColor:"trim",
-  loftPitch:10, loftWin:{1:"3x4",3:"3x4"}, loftWinInit:false, vaulted:false, atticStorage:false, gableShelf:false, pavilionMode:"open",
+  loftPitch:10, loftWin:{1:"3x4",3:"3x4"}, loftWinInit:false, vaulted:false, ceilingPitch:0, atticStorage:false, gableShelf:false, pavilionMode:"open",
   starterPreset:"2car_garage",
   view:"schematic"
 };
@@ -4396,9 +4466,6 @@ function buildStatic(){
   $("wallSwitch").innerHTML += [1,2,3,4].map(function(w){ return '<button type="button" data-wall="'+w+'" aria-pressed="'+(w===1)+'">Wall '+w+'</button>'; }).join("");
   radioCards($("roofSeg"), "roof", ROOFS, S.roof, "seg");
   radioCards($("insSeg"), "insulation", INSULATION, S.insulation, "ins-cards");
-  $("qMunicipality").innerHTML = '<option value="">Select municipality…</option>' + MUNICIPALITIES.map(function(g){
-    return '<optgroup label="'+esc(g[1])+'">' + g[2].map(function(m){ return '<option value="'+m[0]+'">'+esc(m[1])+'</option>'; }).join("") + '</optgroup>';
-  }).join("");
   $("leanSeg").innerHTML = '<label class="choice"><input type="checkbox" id="leanTo"><span class="box"><span class="t">+ Add Lean-To Porch / Overhang</span></span></label>';
   buildDims();
   fillSelect($("wallHeight"), WALL_HEIGHTS.map(function(v){return [v, ft(v)];}), S.wallHeight);
@@ -4524,8 +4591,16 @@ function syncControls(){
   check("insulation",S.insulation);
   $("roofOpts").hidden = !(S.roof==="gable" || S.roof==="loft" || S.roof==="hip");   /* hip: Traditional pitch dropdown */
   $("vaultedChoice").hidden = S.roof!=="gable";
-  $("shelfChoice").hidden = S.roof!=="gable";
-  [].forEach.call(document.querySelectorAll('input[name="vaulted"]'), function(r){ r.disabled = S.roof!=="gable"; r.checked = (r.value==="yes")===!!S.vaulted; });
+  $("shelfChoice").hidden = S.roof!=="gable" || S.style === "scandi";   /* Dec 24: no shelf roof option for Scandinavian */
+  [].forEach.call(document.querySelectorAll('input[name="vaulted"]'), function(r){
+    var vp = (r.value === "flat") ? 0 : parseInt(r.value, 10), rp = effRoofPitch();
+    var bad = S.roof !== "gable" || (vp > 0 && vp > rp / 2 + 1e-9);
+    r.disabled = bad;
+    r.checked = vp === (S.ceilingPitch || 0);
+    var tEl = r.parentNode.querySelector(".t");
+    if(tEl){ tEl.textContent = (vp ? vp + ":12 Vault" : "Flat") + ((vp && S.roof === "gable" && bad) ? " (needs " + (vp * 2) + ":12+ roof)" : ""); }
+    r.parentNode.style.opacity = (vp && bad && S.roof === "gable") ? "0.5" : "";
+  });
   $("atticStorage").disabled = S.roof!=="gable";
   $("atticStorage").parentNode.style.display = (S.roof==="gable" || S.roof==="loft") ? "" : "none";
   var lpc = $("loftPitchChoice");
@@ -4539,11 +4614,11 @@ function syncControls(){
     });
   }
   renderLoftWinControls();
-  (function(){ var vn = $("vaultNote"); var on = S.roof==="gable" && S.vaulted; vn.hidden = !on; if(on){ var ex = effRoofPitch(), inn = Math.max(2, ex - 2); vn.textContent = "Interior scissor ceiling set to " + inn + ":12 (2 pitches shallower than " + ex + ":12 roof)"; } })();
+  (function(){ var vn = $("vaultNote"); if(!vn) return; var cp = S.ceilingPitch || 0; var msg = vaultDropNote || ""; if(!msg && S.roof === "gable" && cp) msg = "Scissor-truss ceiling at " + cp + ":12 (roof " + effRoofPitch() + ":12)."; vn.hidden = !msg; vn.textContent = msg; })();
   $("flatOpts").hidden = S.roof!=="flat";
   $("flatDir").value = S.flatDir; $("flatSlope").value = String(S.flatSlope);
   $("atticStorage").checked = S.atticStorage;
-  [].forEach.call(document.querySelectorAll('input[name="gableShelf"]'), function(r){ r.disabled = S.roof!=="gable"; r.checked = (r.value==="yes")===!!S.gableShelf; });
+  [].forEach.call(document.querySelectorAll('input[name="gableShelf"]'), function(r){ r.disabled = S.roof!=="gable" || S.style === "scandi"; r.checked = (r.value==="yes")===!!S.gableShelf; });
   [].forEach.call(document.querySelectorAll('input[name="roof"]'), function(r){
     if(r.value==="flat"){ var ok = flatRoofAllowed(); r.disabled = !ok; r.parentNode.style.display = ""; }
     if(r.value==="loft"){ r.parentNode.style.display = ""; r.disabled = false; }
@@ -4705,8 +4780,8 @@ document.getElementById("cfg").addEventListener("change", function(e){
   else if(n==="gableShelf"){ S.gableShelf = t.value==="yes"; }
   else if(n==="loftPitch"){ S.loftPitch = parseInt(t.value,10)===12 ? 12 : 10; }
   else if(n==="slabInsulation"){ S.slabInsulation = t.value==="yes"; S.slabInsTouched = true; }
-  else if(n==="vaulted"){ S.vaulted = t.value==="yes"; if(S.vaulted) S.atticStorage = false; }
-  else if(id==="atticStorage"){ S.atticStorage = t.checked; if(S.atticStorage) S.vaulted = false; }
+  else if(n==="vaulted"){ S.ceilingPitch = (t.value === "flat") ? 0 : (parseInt(t.value, 10) || 0); S.ceilingLegacy = false; S.vaulted = S.ceilingPitch > 0; vaultDropNote = ""; if(S.vaulted) S.atticStorage = false; }
+  else if(id==="atticStorage"){ S.atticStorage = t.checked; if(S.atticStorage){ S.vaulted = false; S.ceilingPitch = 0; } }
   else if(id==="width"||id==="length"){
     S[id] = parseInt(t.value,10);
     if(id==="width" && S.style==="scandi" && !S.scandiPitchTouched) S.roofPitch = scandiDefaultPitch(S.width);
@@ -6464,7 +6539,7 @@ function drawSchematic(){
 
   /* v2.6 Ryan: Gable Shelf Roof across the front gable (Wall 1): 1'-6" projection, 12:12 front slope, hipped ends coplanar
      with the main gable slope, outer eave top-of-roof at the same height as the main roof eave */
-  var shelfOn = S.roof==="gable" && S.gableShelf && !pavilion;
+  var shelfOn = S.roof==="gable" && S.gableShelf && !pavilion && S.style !== "scandi";
   if(shelfOn){
     var shD = 1.5, shSlope = 12/12;
     var ovs = Math.max(7, Math.min(1.0*scale, 16));
@@ -6583,7 +6658,7 @@ function drawSchematic(){
     function gPoly(pts){ return '<polygon points="'+pts.map(function(q){return q[0].toFixed(1)+','+q[1].toFixed(1);}).join(' ')+'" fill="'+gFill+'" stroke="'+INK+'" stroke-width="1" stroke-linejoin="miter"/>'; }
     /* horizontal gutter bar on a fascia seen face-on: top just under the fascia top */
     function gBar(xa, xb, yFasciaTop, hF){
-      var yt = yFasciaTop + hF*0.18;
+      var yt = yFasciaTop + scale/12;   /* Dec 24 Ryan: gutter top 1" below top of finished roofing at the eave (= fascia top on elevations) */
       out += '<rect x="'+Math.min(xa,xb).toFixed(1)+'" y="'+yt.toFixed(1)+'" width="'+Math.abs(xb-xa).toFixed(1)+'" height="'+gH.toFixed(1)+'" fill="'+gFill+'" stroke="'+INK+'" stroke-width="1"/>';
       out += '<line x1="'+Math.min(xa,xb).toFixed(1)+'" y1="'+(yt+gH*0.3).toFixed(1)+'" x2="'+Math.max(xa,xb).toFixed(1)+'" y2="'+(yt+gH*0.3).toFixed(1)+'" stroke="'+gStroke+'" stroke-width=".7"/>';
     }
@@ -6601,12 +6676,12 @@ function drawSchematic(){
       if(flatRole==="low") gBar(x0-fovG, x1+fovG, wallTop - fhG*0.6, fhG*0.6);
       else if(flatRole==="side" && riseFG > 0.5){
         var hlG = ADJ[V].left === flatHighWall();
-        gCap(hlG ? x1+fovG : x0-fovG, hlG ? 1 : -1, wallTop - fhG*0.6 + fhG*0.1);
+        gCap(hlG ? x1+fovG : x0-fovG, hlG ? 1 : -1, wallTop - fhG*0.6 + scale/12);
       }
     } else if(S.roof==="hip"){
       gBar(x0-gOv, x1+gOv, wallTop - gFd, gFd);
     } else if(gableView){
-      var yCapTop = wallTop - gFd*0.8;
+      var yCapTop = wallTop - gFd + scale/12;
       if(gDual!=="left") gCap(x0-gOv, -1, yCapTop);
       if(gDual!=="right") gCap(x1+gOv, 1, yCapTop);
     } else {
@@ -6621,9 +6696,9 @@ function drawSchematic(){
         var lspG = leanSpanFt(V);
         gBar(x0 + lspG.s0*scale - 3, x0 + lspG.s1*scale + 3, lOutG - ltG, ltG);
       } else if(leanSide==="right"){
-        gCap(x1 + leanW + 3, 1, lOutG - ltG*0.8);
+        gCap(x1 + leanW + 3, 1, lOutG - ltG + scale/12);
       } else if(leanSide==="left"){
-        gCap(x0 - leanW - 3, -1, lOutG - ltG*0.8);
+        gCap(x0 - leanW - 3, -1, lOutG - ltG + scale/12);
       }
     }
   }
@@ -7252,7 +7327,7 @@ function summaryRows(){
     rows.push(["Phone", Q.phone || "—"]);
     rows.push(["Email", Q.email || "—"]);
     rows.push(["Project Address", Q.address || "—"]);
-    rows.push(["Ontario Municipality", mi ? mi.name : "—"]);
+    rows.push(["Ontario Municipality", mi ? mi.name : (Q.municipality || "—")]);
     if(Q.notes) rows.push(["Project Notes", Q.notes]);
   }
   return rows;
@@ -7285,9 +7360,9 @@ function quoteRequestPayload(){
     full_name: Q.name || null, phone: Q.phone || null, email: Q.email || null,
     project_address: composeAddress(Q) || null,
     addr_street: Q.street || null, addr_city: Q.city || null, addr_province: (Q.street || Q.city) ? (Q.province || "ON") : null, addr_postal: Q.postal || null,
-    municipality: mi ? mi.name : null,
+    municipality: mi ? mi.name : (Q.municipality || null),
     municipality_group: mi ? (MUNICIPALITIES[0][2].some(function(m){return m[0]===mi.id;}) ? "Niagara Region" : "Other Ontario") : null,
-    snow_load_tier: mi ? snowTierTag(mi.tier) : null,
+    snow_load_tier: mi ? snowTierTag(mi.tier) : (Q.municipality ? snowTierTag(null) : null),
     project_notes: Q.notes || null,
     build_code: quoteBuildInfo().code || null,
     build_url: quoteBuildInfo().url || null,
@@ -7320,7 +7395,7 @@ function buildSpec(){
     if(ms < 4) flags.push({t:"Low slope (below 4:12) — provide ice & water shield over all roofs sloped less than 4:12."});
     if(ms < 2) flags.push({t:"Slope below 2:12 — 2-ply SBS modified bitumen or EPDM / TPO membrane roofing; asphalt shingles not permitted below 2:12."});
   })();
-  if(S.roof==="gable" && S.vaulted) flags.push({t:"Vaulted / scissor ceiling — scissor trusses; confirm pitch difference and insulation depth."});
+  if(S.roof==="gable" && S.vaulted) flags.push({t:"Scissor trusses, " + (vaultPitchOf() || "") + ":12 ceiling — confirm insulation depth."});
   if(S.roof==="gable" && S.atticStorage) flags.push({t:"Attic storage trusses — confirm attic floor live load and access."});
   if(S.type==="pavilion" && S.pavilionMode==="enclosed") flags.push({t:"Enclosed pool house / cabana — T6 enclosed pool house SKU; walls, windows and doors per enclosed pavilion template."});
   if(d.h >= 14 && !pavilion && S.doorCount>0) flags.push({t:"14' RV overhead door — 16' walls; confirm header depth and door track clearance."});
@@ -7355,7 +7430,7 @@ function buildSpec(){
       insulation: pavilion ? null : S.insulation,
       pavilion_style: S.type==="pavilion" ? S.pavilionMode : null,
       starting_preset: S.preset,
-      vaulted_scissor_ceiling: S.roof==="gable" ? S.vaulted : false,
+      vaulted_scissor_ceiling: S.roof==="gable" ? S.vaulted : false, ceiling_pitch: vaultPitchOf(),
       attic_storage_trusses: S.roof==="gable" ? S.atticStorage : false,
       cladding: S.cladding,
       exterior_colour: { id: S.extColor, name: extColourLabel(), hex: wallColourHex() },
@@ -7376,7 +7451,7 @@ function buildSpec(){
         "Man Door Count": S.manDoors, "Window Count": S.windows,
         "Foundation Type": label(FOUNDATIONS,S.foundation),
         "Roof Type": label(ROOFS,S.roof), "Roof Pitch": S.roof==="flat" ? flatSlopeLabel() : (effRoofPitch()+":12"), "Slope Direction": S.roof==="flat" ? ("Wall "+flatHighWall()+" -> Wall "+flatLowWall()) : null, "Lean-To": S.leanTo ? ("Wall "+S.leanWall+", "+S.leanWidth+"' projection x "+S.leanLength+"' long"+(S.leanOffset ? " ("+fmtNudgeV27(S.leanOffset)+" offset)" : "")+", "+leanSlopeLabel()+", "+leanBeamH()+"' top of beam") : false,
-        "Vaulted / Scissor Ceiling": S.roof==="gable" ? S.vaulted : false,
+        "Vaulted / Scissor Ceiling": S.roof==="gable" ? S.vaulted : false, "Ceiling": (S.roof==="gable" && vaultPitchOf()) ? (vaultPitchOf() + ":12 vault (scissor trusses)") : "Flat",
         "Attic Storage Trusses": S.roof==="gable" ? S.atticStorage : false,
         "Insulation Package": pavilion ? "n/a (open pavilion)" : label(INSULATION,S.insulation),
         "Exterior Wall Type": label(WALL_TYPES,S.wallType) + (!pavilion && S.insulation==="heated" ? " (four-season assembly)" : ""),
@@ -7404,7 +7479,7 @@ function buildSpec(){
       source: "flat-roof-span-table.md (peng, Dec 19, 2026)"
     } : {
       roof: S.roof,
-      vaulted_scissor_ceiling: S.roof==="gable" ? S.vaulted : false,
+      vaulted_scissor_ceiling: S.roof==="gable" ? S.vaulted : false, ceiling_pitch: vaultPitchOf(),
       attic_storage_trusses: S.roof==="gable" ? S.atticStorage : false
     },
     quote_request: quoteRequestPayload(),
@@ -7498,8 +7573,7 @@ var step3Note = "";
 function opSizeOptions(w, current){
   return doorSizeList().map(function(ds){
     var okH = S.wallHeight >= minWallHeightFor(ds[2]);
-    var ok = okH || ds[0]===current;
-    return '<option value="'+ds[0]+'"'+(ds[0]===current?' selected':'')+(ok?'':' disabled')+'>'+ds[1]+"' × "+ds[2]+"'"+(okH?'':' (needs '+minWallHeightFor(ds[2])+"' walls)")+'</option>';
+    return '<option value="'+ds[0]+'"'+(ds[0]===current?' selected':'')+'>'+ds[1]+"' × "+ds[2]+"'"+(okH?'':' (raises walls to '+ft(minWallHeightFor(ds[2]))+')')+'</option>';
   }).join("");
 }
 function renderStep3(){
@@ -8543,7 +8617,7 @@ function t3build(){
       }
     }
 
-    var shelfOn = S.roof === "gable" && S.gableShelf && !pav;
+    var shelfOn = S.roof === "gable" && S.gableShelf && !pav && S.style !== "scandi";
     if(shelfOn){
       /* Shelf roof projects in front of Wall 1 (z = Ln -> z = Ln + spj) */
       var spj = 1.5, sSh = 12 / 12;
@@ -8673,13 +8747,13 @@ function t3build(){
     }
     if(S.roof === "gable" || S.roof === "loft"){
       var eaveTop = H - ov * pitch;
-      var gTop = eaveTop + 0.02;
+      var gTop = eaveTop - 1 / 12;   /* Dec 24 Ryan: gutter top 1" below top of finished roofing */
       [[4, -ov, -1], [2, W + ov, 1]].forEach(function(sd){
         if(dualWall === sd[0]) return;
         gutterRun('z', { e: sd[1], sgn: sd[2] }, -ov, Ln + ov, gTop, [{ a: -ov, dir: -1 }, { a: Ln + ov, dir: 1 }]);
       });
     } else if(S.roof === "hip"){
-      var hTop = H + 0.02;
+      var hTop = H - 1 / 12;
       gutterRun('z', { e: -ov, sgn: -1 }, -ov, Ln + ov, hTop, [{ a: -ov, dir: -1 }, { a: Ln + ov, dir: 1 }]);
       gutterRun('z', { e: W + ov, sgn: 1 }, -ov, Ln + ov, hTop, [{ a: -ov, dir: -1 }, { a: Ln + ov, dir: 1 }]);
       gutterRun('x', { e: -ov, sgn: -1 }, 0, W, hTop, []);
@@ -8687,7 +8761,7 @@ function t3build(){
     } else if(S.roof === "flat"){
       var hwF = flatHighWall(), eF = 0.5;
       var lowW = {1:3, 3:1, 2:4, 4:2}[hwF];
-      var zLow = H - 0.02;
+      var zLow = H - 1 / 12;
       if(lowW === 1) gutterRun('x', { e: Ln + eF, sgn: 1 }, -eF, W + eF, zLow, [{ a: -eF, dir: -1 }, { a: W + eF, dir: 1 }]);
       if(lowW === 3) gutterRun('x', { e: -eF, sgn: -1 }, -eF, W + eF, zLow, [{ a: -eF, dir: -1 }, { a: W + eF, dir: 1 }]);
       if(lowW === 2) gutterRun('z', { e: W + eF, sgn: 1 }, -eF, Ln + eF, zLow, [{ a: -eF, dir: -1 }, { a: Ln + eF, dir: 1 }]);
@@ -8698,7 +8772,7 @@ function t3build(){
       var lw2 = S.leanWall, f2 = frame(lw2), sp2 = leanSpanFt(lw2);
       var dOutG = S.leanWidth + 0.5;
       var ledTopG = leanLedgerH() + 0.5;
-      var zOutG = ledTopG - dOutG * (S.leanSlope / 12) + 0.02;
+      var zOutG = ledTopG - dOutG * (S.leanSlope / 12) - 1 / 12;
       var A = sp2.s0 - 0.25, B = sp2.s1 + 0.25;
       var ends = [{ a: A, dir: -1 }, { a: B, dir: 1 }];
       var outerC = null;
@@ -8790,11 +8864,12 @@ function t3SectionOverlay(cv, cam, sec, bb){
   var topY;
   if(S.roof === "flat") topY = H + span * pitch + 0.6;
   else if(across) topY = H + (span / 2 + ovf) * pitch + 0.6;
-  else topY = H + 1.2;
+  else topY = (S.roof === "flat") ? H + 1.2 : H + (W / 2) * pitch + 0.25 + 0.6;   /* Dec 24: longitudinal view shows the roof plane up to ridge height; H + 1.2 let steep roofs run into the title */
   var deepF = (S.foundation === "piers" || S.foundation === "frost");
-  var botY = (deepF ? -8.3 : -2.6) - 1.2;
+  var botY = (deepF ? -8.3 : -2.6) - 0.6;
   /* Dec 23: leader labels removed, so the mobile left reserve can shrink and the section gets bigger between the side rails */
-  var padL = mob ? 14 : 150, padR = mob ? 50 : 96, padT = mob ? 44 : 50, padB = mob ? 56 : 76;
+  /* Dec 24 (Ryan): no dims or notes on the Section view; fit the drawing to the preview with even padding */
+  var padL = mob ? 14 : 24, padR = mob ? 14 : 24, padT = mob ? 50 : 58, padB = mob ? 16 : 24;
   var railPad = 0; /* Dec 23h: side rails now sit outside the canvas (slot padding), no in-canvas reserve */
   var uMin = -ovf - 1.2 - (leftLean ? leanProj + 1.0 : 0), uMax = span + ovf + 1.2 + (rightLean ? leanProj + 1.0 : 0);
   var k = Math.min((cssW - padL - padR - railPad) / (uMax - uMin), (cssH - padT - padB) / (topY - botY));
@@ -8907,7 +8982,7 @@ function t3SectionOverlay(cv, cam, sec, bb){
     fndLabel = "MONOLITHIC SLAB ON GRADE (THICKENED EDGE)";
   }
   if(fnd !== "floating"){ line(P(eL, 0), P(eR, 0), INK, 1.6); }
-  txt("GRADE", P(span, 0)[0] - 4, P(0, 0)[1] - 7, { align: "right", size: FS - 2, col: MED });
+  /* GRADE label removed (Dec 24) */
 
   /* ---------- walls (cut) ---------- */
   var wallTopL = H, wallTopR = H;
@@ -8944,11 +9019,12 @@ function t3SectionOverlay(cv, cam, sec, bb){
       leader(ux(span * 0.35), loftY - 0.4, P(ux(span * 0.35), loftY - 0.4)[0], 0, "", "");
       leaders.pop();
     } else if(S.vaulted && S.roof === "gable"){
-      /* vaulted: follow underside of rafters */
-      var ins = 0.8;
-      var vpts = [P(ux(0), H), P(ux(span / 2), zr - ins / Math.cos(Math.atan(pitch))), P(ux(span), H)];
+      /* vaulted: scissor ceiling at the fixed ceiling pitch (2:12 or 4:12) */
+      var cpS = (S.ceilingPitch === 2 || S.ceilingPitch === 4) ? S.ceilingPitch / 12 : Math.max(2, effRoofPitch() - 2) / 12;
+      var ins = 0;
+      var vpts = [P(ux(0), H), P(ux(span / 2), H + (span / 2) * cpS), P(ux(span), H)];
       g.save(); g.strokeStyle = INK; g.lineWidth = 1.2; g.beginPath(); g.moveTo(vpts[0][0], vpts[0][1]); g.lineTo(vpts[1][0], vpts[1][1]); g.lineTo(vpts[2][0], vpts[2][1]); g.stroke(); g.restore();
-      var v2 = [P(ux(WT), H - 0.1), P(ux(span / 2), zr - (ins + 0.45) / Math.cos(Math.atan(pitch))), P(ux(span - WT), H - 0.1)];
+      var vpk = H + (span / 2) * cpS, v2 = [P(ux(WT), H + WT * cpS - 0.35), P(ux(span / 2), vpk - 0.35 / Math.cos(Math.atan(cpS))), P(ux(span - WT), H + WT * cpS - 0.35)];
       g.save(); g.strokeStyle = "#9C8050"; g.lineWidth = 0.8; g.beginPath(); g.moveTo(v2[0][0], v2[0][1]); g.lineTo(v2[1][0], v2[1][1]); g.lineTo(v2[2][0], v2[2][1]); g.stroke(); g.restore();
     } else {
       rect(WT, ceilY - 0.6, span - WT, ceilY, WOOD, INK, 1);
@@ -8971,7 +9047,7 @@ function t3SectionOverlay(cv, cam, sec, bb){
       var fu0 = mOut, fu1 = mOut + dir * 0.12;
       rect(ux(fu0), zOutTop + 0.12 - 0.6, ux(fu1), zOutTop + 0.24, trimC, INK, 0.8);
       /* Dec 23 (Ryan: "gutters are backwards"): back of gutter flush on the OUTER face of the fascia (fu1), profile extends OUTWARD */
-      gutters.push([ux(fu1), (ux(fu1) >= ux(fu0) ? 1 : -1), zOutTop + 0.12, ux(fu1)]);
+      gutters.push([ux(fu1), (ux(fu1) >= ux(fu0) ? 1 : -1), zOutTop + 0.12 + rt - 1 / 12 - 0.03, ux(fu1)]);   /* Dec 24 Ryan: profile top (zTop+0.03) = top of finished roofing - 1" */
     });
     /* ridge board line */
     /* gable end wall beyond (if cut shows far gable) — draw interior face lightly */
@@ -9039,62 +9115,22 @@ function t3SectionOverlay(cv, cam, sec, bb){
     rect(uPost - 0.6, -4.0, uPost + 0.6, 0.0, CONC, INK, 1); hatch(uPost - 0.6, -4.0, uPost + 0.6, 0, "#8d8a84", 5);
     /* lean-to: back flush on the outer face of the outer fascia board, lip outward */
     var fascOutU = uOut + (dirL < 0 ? -0.12 : 0.12);
-    gutterProf(fascOutU, (fascOutU >= uOut ? 1 : -1), zOuter + 0.2);
+    gutterProf(fascOutU, (fascOutU >= uOut ? 1 : -1), zOuter + 0.22 - 1 / 12 - 0.03);   /* Dec 24 Ryan: top of finished lean-to roofing - 1" */
   }
 
-  /* ---------- dimensions ---------- */
-  var yDim = deepF ? -8.3 : -2.6;
-  ext(0, -0.4, 0, yDim - 0.4); ext(span, -0.4, span, yDim - 0.4);
-  dimH(0, span, yDim, ftin(span) + (across ? " OVERALL WIDTH" : " OVERALL LENGTH"));
-  if(leftLean){ ext(-leanProj, -0.4, -leanProj, yDim - 0.4); dimH(-leanProj, 0, yDim, ftin(leanProj)); }
-  if(rightLean){ ext(span + leanProj, -0.4, span + leanProj, yDim - 0.4); dimH(span, span + leanProj, yDim, ftin(leanProj)); }
-  /* foundation label removed from viewer Section View (Ryan Dec 23) */
-
-  var uR = span + ovf + 1.4 + (rightLean ? leanProj + 0.8 : 0);
-  ext(span + 0.2, H, uR + 0.4, H);
-  dimV(0, H, uR, ftin(H) + " WALL");
-  var ridgeTop = bb ? bb.max.y : topY;
-  if(ridgeTop - H > 0.3){
-    ext(span / 2, ridgeTop, uR + 2.0, ridgeTop);
-    dimV(0, ridgeTop, uR + 1.6, ftin(ridgeTop) + (S.roof === "flat" ? " HIGH" : " RIDGE"));
-  }
-
-  /* ---------- leaders ---------- */
-  var leftEdge = P(-ovf - 0.6 - (leftLean ? leanProj + 0.6 : 0), 0)[0];
-  var labX = Math.max(6, leftEdge - (mob ? 4 : 10));
-  function addL(u, y, yPix, label){ leaders.push([u, y, labX, yPix, label, "left"]); }
-  /* place labels stacked on left side */
-  var rows = [];
-  var roofName = ({ gable: "GABLE ROOF", loft: "LOFT ROOF", hip: "HIP ROOF", flat: "MONO-SLOPE ROOF" })[S.roof] || "ROOF";
-  rows.push({ u: across ? span * 0.25 : span * 0.3, y: across && S.roof !== "flat" ? H + (span / 2 - span * 0.25) * pitch + 0.35 : H + 0.6, label: roofName + (S.roof === "flat" ? " " : " " + effRoofPitch() + ":12 ") + "\u00b7 " + ftin(ovf) + (mob ? " OVH" : " OVERHANG") });
-  if(S.roof !== "flat"){
-    var cl, cy3;
-    if(S.roof === "loft"){ cl = "LOFT FLOOR FRAMING"; cy3 = 7.5 - 0.4; }
-    else if(S.vaulted && S.roof === "gable"){ cl = "VAULTED CEILING"; cy3 = H + (span / 2) * pitch * 0.45; }
-    else { cl = "CEILING JOISTS / BOTTOM CHORDS"; cy3 = H - 0.55; }
-    rows.push({ u: span * 0.36, y: cy3, label: (mob ? cl.replace("CEILING JOISTS / BOTTOM CHORDS", "CEILING JOISTS").replace("LOFT FLOOR FRAMING", "LOFT FLOOR") : cl) });
-  }
-  rows.push({ u: WT / 2, y: H * 0.55, label: isPost ? (mob ? "POST WALL" : "POST-FRAME WALL") : (mob ? "EXT. WALL" : "EXTERIOR WALL") });
-  if(gutters.length){ rows.push({ u: gutters[0][3], y: gutters[0][2] - 0.2, label: '5" EAVESTROUGH', gut: true }); }
-  rows.forEach(function(rw, i){
-    var yPix = (mob ? 50 : 58) + i * (FS + 7);
-    if(rw.gut){ var gxx = P(rw.u, rw.y); leaders.push([rw.u + (rw.u < span / 2 ? -0.2 : 0.2), rw.y, gxx[0] + (rw.u < span / 2 ? -14 : 14), gxx[1] + 34, rw.label, rw.u < span / 2 ? "left" : "right"]); return; }
-    addL(ux(rw.u), rw.y, yPix, rw.label);
-  });
-  if(lean && (leftLean || rightLean)){
-    var lu = leftLean ? -leanProj * 0.55 : span + leanProj * 0.55;
-    var lz = leanLedgerH() - leanProj * 0.55 * S.leanSlope / 12 + 0.3;
-    var lp = P(lu, lz);
-    var llab = "LEAN-TO " + S.leanSlope + ":12 \u00b7 " + ftin(leanProj);
-    if(rightLean){ leaders.push([lu, leanLedgerH() * 0.5, lp[0], lp[1], llab, "inside"]); }
-    else leaders.push([lu, lz, lp[0] - 8, lp[1] - 40, llab, "left"]);
-  }
-  /* Dec 23 (Ryan): no element leader labels in the viewer Section View — drawing + overall dims only */
+  /* dimensions and leader notes removed from the viewer Section view (Dec 24, Ryan) */
 
   /* ---------- title ---------- */
-  txt("BUILDING SECTION", 12, 15, { align: "left", bold: true, size: FS + 2 });
+  var titleX = mob ? 12 : 24;   /* Dec 24: clear of the left finish rail, which overlaps the canvas edge on desktop */
+  txt("BUILDING SECTION", titleX, 15, { align: "left", bold: true, size: FS + 2 });
   var styleTxt = (S.style === "scandi") ? "SCANDINAVIAN" : "TRADITIONAL";
-  txt(ftin(W) + " \u00d7 " + ftin(Ln) + "  \u00b7  " + styleTxt + "  \u00b7  " + (({ gable: "GABLE", loft: "LOFT", hip: "HIP", flat: "MONO-SLOPE" })[S.roof] || "") + (S.roof === "flat" ? "" : " " + effRoofPitch() + ":12") + (across ? "" : "  \u00b7  LONGITUDINAL"), 12, 15 + FS + 6, { align: "left", size: FS - 1, col: "#4a4a4a" });
+  var subTxt = ftin(W) + " \u00d7 " + ftin(Ln) + "  \u00b7  " + styleTxt + "  \u00b7  " + (({ gable: "GABLE", loft: "LOFT", hip: "HIP", flat: "MONO-SLOPE" })[S.roof] || "") + (S.roof === "flat" ? "" : " " + effRoofPitch() + ":12") + (across ? "" : "  \u00b7  LONGITUDINAL");
+  var subSize = FS - 1, subMax = cssW - titleX - (mob ? 8 : 16);
+  /* Dec 24: on phones the "LONGITUDINAL" subtitle ran past the right edge; shrink it to fit */
+  g.save(); g.font = "600 " + subSize + "px Inter, system-ui, sans-serif";
+  while(subSize > 6 && g.measureText(subTxt).width > subMax){ subSize -= 0.5; g.font = "600 " + subSize + "px Inter, system-ui, sans-serif"; }
+  g.restore();
+  txt(subTxt, titleX, 15 + FS + 6, { align: "left", size: subSize, col: "#4a4a4a" });
 }
 function t3Render(){
   if(!t3init()) return false;
@@ -9626,7 +9662,7 @@ function drawClay(){
     });
   }
   /* ---------- v2.5 gable shelf roof (pent roof) across Wall 1 ---------- */
-  if(S.roof==="gable" && S.gableShelf && !pav){
+  if(S.roof==="gable" && S.gableShelf && !pav && S.style !== "scandi"){
     var sd = 1.5, sPitch = 4/12, sTh = 0.45, sov = 1.0;
     var zW = 0, zO = -sd - 0.25;
     var yWallTop = H + 0.0;                 /* top of shelf at the wall, tucked at the eave line */
@@ -9970,6 +10006,93 @@ function enforceLowSlopeRoofing(){
     shingleSwitchNote = "";
   }
 }
+/* ================= Dec 24 door-to-wall height rule (Ryan) =================
+   "The doors should be allowed to be that tall. Wall height must be min door height plus 16\" min and vice versa."
+   Wall height is never below the tallest door (overhead or man door) + 16". A taller door raises the wall to the
+   next wall-height option; a wall height below the minimum is raised back (options below it are disabled). */
+var doorWallNote = "";
+function fmtFtIn(v){ var f = Math.floor(v + 1e-9), i = Math.round((v - f) * 12); if(i === 12){ f++; i = 0; } return f + "'" + (i ? "-" + i + '"' : ""); }
+function doorHeightRule(o){
+  if(o.kind === "oh") return sizeDims(o.size || S.doorSize).h;
+  if(o.kind === "man") return 80/12;
+  return 0;
+}
+function tallestDoorRule(){
+  var best = null;
+  if(isOpenPavilion()) return null;
+  if(S.ops){
+    [1,2,3,4].forEach(function(w){ (S.ops[w]||[]).forEach(function(o){
+      var h = doorHeightRule(o);
+      if(h > 0 && (!best || h > best.h + 1e-9)) best = {h:h, kind:o.kind, size:o.size || S.doorSize, wall:w};
+    }); });
+  } else {
+    if(S.doorCount > 0){ var d = doorDims(); best = {h:d.h, kind:"oh", size:S.doorSize, wall:S.ohWall}; }
+    if(S.manDoors > 0 && (!best || 80/12 > best.h + 1e-9)) best = {h:80/12, kind:"man", wall:S.manWall};
+  }
+  return best;
+}
+function doorRuleName(b){
+  if(b.kind === "man") return '36" × 80" man door';
+  var d = sizeDims(b.size); return d.w + "' × " + d.h + "' overhead door";
+}
+function minWallForDoors(){ var b = tallestDoorRule(); return b ? minWallHeightFor(b.h) : 0; }
+function enforceDoorWallRule(){
+  doorWallNote = "";
+  var b = tallestDoorRule();
+  if(!b) return;
+  var minH = minWallHeightFor(b.h), curb = foundationCurb();
+  if(S.wallHeight + curb + 1e-9 >= b.h + DOOR_HEAD_CLR) return;
+  var prev = S.wallHeight;
+  S.wallHeight = minH;
+  doorWallNote = "Wall height raised from " + fmtFtIn(prev) + " to " + fmtFtIn(minH) + ": the " + doorRuleName(b) + " (Wall " + b.wall + ") needs at least " + fmtFtIn(b.h + DOOR_HEAD_CLR) + " of clear height (door height + 16\"). " + (curb ? "With the frost wall's 8\" above the slab, " + fmtFtIn(minH) + " walls are enough." : "On a " + (S.foundation === "piers" ? "pole barn / post-frame foundation" : "floating slab") + " (no foundation wall above the slab) that means at least " + fmtFtIn(minH) + " walls.");
+}
+function renderDoorWallRule(){
+  var sel = $("wallHeight");
+  if(sel){
+    var minH = minWallForDoors(), b = tallestDoorRule();
+    [].forEach.call(sel.options, function(o){
+      var v = parseFloat(o.value), low = !!b && v < minH - 1e-9;
+      o.disabled = low;
+      var frostOk = !!b && v + FROST_CURB + 1e-9 >= b.h + DOOR_HEAD_CLR;
+      o.textContent = ft(v) + (low ? ((S.foundation !== "frost" && frostOk) ? " (needs frost wall or a shorter door)" : " (needs " + fmtFtIn(b.h + DOOR_HEAD_CLR - foundationCurb()) + " for the tallest door)") : "");
+    });
+    sel.value = S.wallHeight;
+  }
+  ["doorWallNote", "doorWallNote3"].forEach(function(id){
+    var n = $(id);
+    if(n){ n.textContent = doorWallNote; n.hidden = !doorWallNote; }
+  });
+  /* repeat under the preview so the note is visible whichever step is open */
+  var pd = $("pvDropNote");
+  if(pd && doorWallNote){
+    var cur = pd.hidden ? "" : pd.textContent;
+    pd.textContent = doorWallNote + (cur && cur.indexOf(doorWallNote) < 0 ? " " + cur : "");
+    pd.hidden = false;
+  }
+}
+
+/* ================= Dec 24 ceiling choices (Ryan): Flat (default) / 2:12 Vault / 4:12 Vault =================
+   A vault is a scissor-truss ceiling at that fixed pitch. Vault pitch <= half the roof pitch:
+   2:12 needs roof >= 4:12, 4:12 needs roof >= 8:12. If the roof pitch drops, fall back to the highest valid vault or Flat. */
+var vaultDropNote = "", vaultDropPitch = null;
+function vaultPitchOf(){ return (S.roof === "gable" && (S.ceilingPitch === 2 || S.ceilingPitch === 4)) ? S.ceilingPitch : 0; }
+function maxVaultForRoof(){ var rp = effRoofPitch(); return rp >= 8 - 1e-9 ? 4 : (rp >= 4 - 1e-9 ? 2 : 0); }
+function enforceVaultPitch(){
+  /* keep the drop-back note while the roof pitch stays where it dropped (a change can re-render twice) */
+  if(!(vaultDropNote && vaultDropPitch === effRoofPitch() && (S.ceilingPitch || 0) >= 0 && S.roof === "gable")) vaultDropNote = "";
+  if(S.ceilingPitch !== 2 && S.ceilingPitch !== 4) S.ceilingPitch = (S.vaulted && S.ceilingLegacy !== false && S.ceilingPitch === undefined) ? -1 : (S.ceilingPitch === -1 ? -1 : 0);
+  if(S.roof !== "gable"){ if(S.ceilingPitch) S.ceilingPitch = 0; S.ceilingLegacy = false; S.vaulted = false; return; }
+  var mx = maxVaultForRoof();
+  if(S.ceilingPitch === -1){ S.ceilingPitch = mx; S.ceilingLegacy = false; }   /* old vaulted:true -> highest valid vault */
+  if(S.ceilingPitch > 0 && S.ceilingPitch > mx){
+    var prev = S.ceilingPitch;
+    S.ceilingPitch = mx;
+    vaultDropPitch = effRoofPitch();
+    vaultDropNote = "Ceiling changed from " + prev + ":12 vault to " + (mx ? mx + ":12 vault" : "flat") + ": the roof is " + effRoofPitch() + ":12, and a vault pitch can be at most half the roof pitch.";
+  }
+  S.vaulted = S.ceilingPitch > 0;
+}
+
 function render(){
   enforceLowSlopeRoofing();
   /* UNO-75: an invalid size / wall-height value (select value "") made width, length or wall height NaN,
@@ -9978,12 +10101,15 @@ function render(){
   if(!isFinite(S.length)) S.length = snapDim(S.length, "length");
   if(!isFinite(S.wallHeight)) S.wallHeight = typeObj().wall;
   if(S.style === "scandi") S.stoneSkirt = "none";   /* Ryan Dec 23: no stone skirts on Scandinavian */
+  if(S.style === "scandi") S.gableShelf = false;   /* Dec 24 (Ryan): no Gable Shelf Roof on Scandinavian */
   enforceTypeFoundation();
   renderFoundCards();
   if(!S.ops || S.opsRebuild){ opsFromLegacy(); S.opsRebuild = false; clearAutoRemovedOps(); } else syncLegacyFromOps();
   applyPendingOpsMemU75();
   growBackShrunkU75();
   restoreAutoRemovedOps();
+  enforceVaultPitch();
+  enforceDoorWallRule();
   enforceDoorFit();
   reconcileOpsWithLegacy();
   clampLeanSlopeAndDepth();
@@ -9995,6 +10121,7 @@ function render(){
   drawSchematic();
   renderPills();
   renderNotes();
+  renderDoorWallRule();
   buildDims();
   renderInternal();
   var schem = S.view!=="render" && S.view!=="section";
@@ -10041,7 +10168,7 @@ function readQuoteForm(){
   Q.name = $("qName").value.trim(); Q.phone = $("qPhone").value.trim(); Q.email = $("qEmail").value.trim();
   Q.street = $("qStreet").value.trim(); Q.city = $("qCity").value.trim(); Q.province = $("qProvince").value.trim() || "ON"; Q.postal = $("qPostal").value.trim().toUpperCase(); if($("qPostal").value !== Q.postal && document.activeElement !== $("qPostal")) $("qPostal").value = Q.postal;
   Q.address = composeAddress(Q); $("qAddress").value = Q.address;
-  Q.municipality = $("qMunicipality").value; Q.notes = $("qNotes").value.trim();
+  Q.municipality = municipalityFromCity(Q.city); Q.notes = $("qNotes").value.trim();   /* derived from City */
 }
 function refreshModalSummary(){ readQuoteForm(); $("modalKv").innerHTML = kvHtml(summaryRows()); renderInternal(); }
 $("quoteBtn").addEventListener("click", function(){
@@ -10052,7 +10179,7 @@ $("quoteBtn").addEventListener("click", function(){
   $("quoteModal").scrollTop = 0;
   var mb = $("quoteModal").querySelector(".m-body"); if(mb) mb.scrollTop = 0; var qm=$("quoteModal"); if(qm) qm.scrollTop=0;
 });
-["qName","qPhone","qEmail","qStreet","qCity","qProvince","qPostal","qMunicipality","qNotes"].forEach(function(id){
+["qName","qPhone","qEmail","qStreet","qCity","qProvince","qPostal","qNotes"].forEach(function(id){
   $(id).addEventListener("input", function(){ $(id).classList.remove("invalid"); refreshModalSummary(); });
   $(id).addEventListener("change", refreshModalSummary);
 });
@@ -10099,7 +10226,7 @@ $("quoteBtn").addEventListener("click", function(){
 $("modalOk").addEventListener("click", function(){
   readQuoteForm();
   var bad = [];
-  [["qName", Q.name],["qPhone", Q.phone],["qEmail", Q.email && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(Q.email)],["qStreet", Q.street || Q.address],["qCity", Q.city || Q.address],["qPostal", Q.postal || Q.address],["qMunicipality", Q.municipality]].forEach(function(f){
+  [["qName", Q.name],["qPhone", Q.phone],["qEmail", Q.email && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(Q.email)],["qStreet", Q.street || Q.address],["qCity", Q.city || Q.address],["qPostal", Q.postal || Q.address]].forEach(function(f){
     if(!f[1]){ bad.push(f[0]); $(f[0]).classList.add("invalid"); } else $(f[0]).classList.remove("invalid");
   });
   $("qErr").hidden = bad.length===0;
@@ -10412,7 +10539,7 @@ function updateAccordionSummaries(){
   set(3, c.oh + " OHD · " + c.man + " Door" + (c.man===1?"":"s") + " · " + c.win + " Win");
   var rp = S.roof==="loft" ? ((S.loftPitch===12?12:10)+":12") : (S.roof==="flat" ? flatSlopeLabel() : (effRoofPitch()+":12"));
   var rs = label(ROOFS, S.roof) + " " + rp;
-  if(S.roof==="gable" && S.vaulted) rs += " · Vaulted";
+  if(S.roof==="gable" && S.vaulted) rs += " · " + (vaultPitchOf() || "") + ":12 Vault";
   if(S.roof==="gable" && S.gableShelf) rs += " · Shelf Roof";
   if(S.roof==="loft" && S.atticStorage) rs += " · Attic Storage";
   set(4, rs);
@@ -10634,6 +10761,10 @@ function encodeShortBuild(o){
       if(hasScandiWin4) swsz4.forEach(function(v){ w.put(v, 4); });
     }
   }
+  /* Dec 24 ceiling pitch tail (after everything else; old codes have only zero padding here):
+     0 = legacy / flat, 10 = 2:12 vault, 11 = 4:12 vault */
+  var cpE = (g("roof") === "gable") ? Number(g("ceilingPitch") || 0) : 0;
+  if(cpE === 2 || cpE === 4){ w.put(1, 1); w.put(cpE === 4 ? 1 : 0, 1); }
   var body=[ver].concat(w.bytes());
   return "CB2-" + scB64Enc(body.concat([scSha256First(body)]));
 }
@@ -10734,6 +10865,12 @@ function decodeShortBuild(code){
   if(o.style === "scandi" && o.ops){
     [1,2,3,4].forEach(function(wall){ (o.ops[String(wall)] || []).forEach(function(x){ if(x.k === "win" && (x.s === undefined || x.s === null)) x.s = "28x72"; }); });
   }
+  /* Dec 24 ceiling pitch tail */
+  o.ceilingPitch = 0;
+  if(o.vaulted){
+    o.ceilingPitch = -1;   /* legacy vaulted:true -> resolved to the highest valid vault on load */
+    if(r.p + 2 <= r.bits.length && r.get(1) === 1) o.ceilingPitch = r.get(1) === 1 ? 4 : 2;
+  }
   return o;
 }
 function scReadWinSizes(r, o){
@@ -10748,7 +10885,7 @@ function scReadWinSizes(r, o){
 }
 
 /* ================= v2.6 Save / Load Build Code (CB-...) & shareable #build= link ================= */
-var BUILD_KEYS = ["style","roofPitch","type","preset","width","length","wallHeight","orient","foundation","foundationTouched","wallType","roof","loftPitch","loftWin","loftWinInit","vaulted","atticStorage","gableShelf",
+var BUILD_KEYS = ["style","roofPitch","type","preset","width","length","wallHeight","orient","foundation","foundationTouched","wallType","roof","loftPitch","loftWin","loftWinInit","vaulted","ceilingPitch","atticStorage","gableShelf",
   "flatDir","flatSlope","leanTo","leanWall","leanWidth","leanLength","leanOffset","leanSlope","leanSlopeTouched","leanBeamH","starterPreset","insulation","cladding","stoneSkirt","roofMaterial","slabInsulation","slabInsTouched","extColor","trimColor","doorColor",
   "pavilionMode","doorCount","doorSize","manDoors","windows","ohWall","ohPos","manWall","manPos","winWall","winPos"];
 var BUILD_STORE = "canboroConfiguratorBuild.v26";
@@ -10805,6 +10942,10 @@ function sanitizeBuild(o){
   out.roof = buildOneOf(o.roof, T.roofs, d.roof);
   out.loftPitch = (Number(o.loftPitch)===12) ? 12 : 10;
   out.vaulted = buildBool(o.vaulted, d.vaulted);
+  var cpS = Number(o.ceilingPitch);
+  out.ceilingPitch = (cpS === 2 || cpS === 4) ? cpS : (cpS === -1 ? -1 : (out.vaulted && (o.ceilingPitch === undefined || o.ceilingPitch === null) ? -1 : 0));
+  if(!out.vaulted && out.ceilingPitch !== 0 && o.vaulted === undefined) out.vaulted = out.ceilingPitch > 0;
+  if(!out.vaulted) out.ceilingPitch = 0;
   out.atticStorage = buildBool(o.atticStorage, d.atticStorage);
   out.gableShelf = buildBool(o.gableShelf, d.gableShelf);
   out.flatDir = buildOneOf(o.flatDir, T.flatdirs, d.flatDir);
