@@ -1544,7 +1544,7 @@ form#cfg.panel{height:100%;min-height:0;overflow-x:hidden;overflow-y:auto;-webki
         <p class="bt-sub">Free confidential sample PDF for testing &amp; debugging — enters your details without payment and emails the watermarked PDF to you and Canboro Creations.</p>
       </div>
       <button type="button" class="btn gold" id="quoteBtn">Request $249 + HST Contractor Pricing Set</button>
-      <p class="arrival-note" id="arrivalNoteCta">Pricing plans can take 10–30 minutes to arrive in your email.</p>
+      <p class="arrival-note" id="arrivalNoteCta">Plans can take up to 1 hour to be sent after internal automated review.</p>
       <p class="fine">We'll review your selections and follow up with next steps. Questions? Call <a href="tel:9054010192" style="color:inherit">905-401-0192</a> or email <a href="mailto:info@canboro.com" style="color:inherit">info@canboro.com</a>.</p>
     </section>
       </div>
@@ -1677,10 +1677,10 @@ form#cfg.panel{height:100%;min-height:0;overflow-x:hidden;overflow-y:auto;-webki
         <button type="button" class="btn ghost" id="qCopyBtn">Copy Quote</button>
         <span class="q-copy-msg" id="qCopyMsg" role="status"></span>
       </div>
-      <p class="arrival-note" id="arrivalNoteDone">Pricing plans can take 10–30 minutes to arrive in your email.</p>
+      <p class="arrival-note" id="arrivalNoteDone">Plans can take up to 1 hour to be sent after internal automated review.</p>
       <p class="err" id="betaSendErr" hidden></p>
     </div>
-    <p class="arrival-note" id="arrivalNoteModal">Pricing plans can take 10–30 minutes to arrive in your email.</p>
+    <p class="arrival-note" id="arrivalNoteModal">Plans can take up to 1 hour to be sent after internal automated review.</p>
     <p class="m-note" id="qPreviewNote">Nothing is sent automatically. Use Send via Email, or copy your quote and email it to info@canboro.com.</p>
   </div>
   <div class="m-foot">
@@ -10231,7 +10231,7 @@ function betaShowSent(){
   c.hidden = false;
   c.classList.remove("beta-sending"); c.classList.add("beta-sent");
   $("qConfirmTitle").textContent = "Request received";
-  $("qDone").textContent = "You're all set! Your confidential test sample PDF is being generated and will be emailed to " + (Q.email || "your email") + " (and to Canboro Creations), usually within about 15 minutes. Check your spam folder if you don't see it.";
+  $("qDone").textContent = "You're all set! Your confidential test sample PDF is being generated and will be emailed to " + (Q.email || "your email") + " (and to Canboro Creations), within about 1 hour, after internal automated review. Check your spam folder if you don't see it.";
   $("qEmailBtn").hidden = true; $("qCopyBtn").hidden = true;
   if($("betaSendErr")) $("betaSendErr").hidden = true;
   if($("qPreviewNote")) $("qPreviewNote").hidden = true;
