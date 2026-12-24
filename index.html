@@ -1276,6 +1276,18 @@ form#cfg.panel{height:100%;min-height:0;overflow-x:hidden;overflow-y:auto;-webki
   .preview.mob-look-open .finish-rail-right .fr-break{display:block !important;flex:0 0 100% !important;width:100% !important;height:0 !important;margin:0 !important}
   #mobLookToggle{margin-top:3px !important}
 }
+  /* ===== Beta Test Sample PDF (removed at public launch) ===== */
+  .beta-test-card{border:1.5px dashed #B5472F;background:#FDF4F1;border-radius:8px;padding:16px 16px 14px;margin:0 0 18px;text-align:center}
+  .beta-test-card .bt-tag{display:inline-block;font-size:11px;letter-spacing:.16em;text-transform:uppercase;font-weight:700;color:#B5472F;margin:0 0 10px}
+  .btn.beta{width:100%;background:#B5472F;border-color:#B5472F;color:#fff;white-space:normal;line-height:1.3}
+  .btn.beta:hover{background:#9C3B26}
+  .beta-test-card .bt-notice{font-size:13px;font-weight:600;color:#8A3420;margin:10px 0 4px}
+  .beta-test-card .bt-sub{font-size:12.5px;color:var(--muted);margin:0;line-height:1.45}
+  .beta-agree{display:flex;gap:10px;align-items:flex-start;margin:14px 0 0;padding:12px 14px;border:1.5px solid #B5472F;background:#FDF4F1;border-radius:6px;font-size:13px;line-height:1.45;color:#3A2A26;cursor:pointer}
+  .beta-agree input{width:20px;height:20px;min-width:20px;margin:1px 0 0;accent-color:#B5472F;cursor:pointer}
+  .beta-agree.invalid{box-shadow:0 0 0 2px rgba(181,71,47,.35)}
+  #qBetaAgreeErr{color:#B5472F;font-weight:600}
+  .beta-mode-badge{display:inline-block;font-size:11px;letter-spacing:.14em;text-transform:uppercase;font-weight:700;color:#fff;background:#B5472F;border-radius:3px;padding:3px 8px;margin:0 0 8px}
 </style>
 </head>
 <body>
@@ -1511,6 +1523,12 @@ form#cfg.panel{height:100%;min-height:0;overflow-x:hidden;overflow-y:auto;-webki
           <p class="ps-scope">Construction-ready drawings for the physical building only, exactly as configured (no custom modifications; assumes min. 75 kPa soil bearing). Excludes site plans, lot grading, zoning/planning review, conservation/septic approvals, site visits, municipal permit submission, geotechnical/soil testing, mechanical/electrical design, municipal permit fees, and supplier-engineered roof truss shop drawings. Custom changes &amp; post-issuance support billed at $240/hr + HST (1-hour minimum).</p>
         </div>
     <section class="cta-wrap">
+      <div class="beta-test-card" id="betaTestCard">
+        <div class="bt-tag">Beta Testing</div>
+        <button type="button" class="btn beta" id="betaTestBtn">Generate Test Sample PDF (Beta)</button>
+        <p class="bt-notice">This button will be removed when the public version is released.</p>
+        <p class="bt-sub">Free confidential sample PDF for testing &amp; debugging — enters your details without payment and emails the watermarked PDF to you and Canboro Creations.</p>
+      </div>
       <button type="button" class="btn gold" id="quoteBtn">Request $249 + HST Contractor Pricing Set</button>
       <p class="fine">We'll review your selections and follow up with next steps. Questions? Call <a href="tel:9054010192" style="color:inherit">905-401-0192</a> or email <a href="mailto:info@canboro.com" style="color:inherit">info@canboro.com</a>.</p>
     </section>
@@ -1609,6 +1627,7 @@ form#cfg.panel{height:100%;min-height:0;overflow-x:hidden;overflow-y:auto;-webki
 <dialog class="modal" id="quoteModal" aria-labelledby="mTitle">
   <div class="m-head">
     <div class="k">Canboro Plan Engine</div>
+    <div class="beta-mode-badge" id="betaModeBadge" hidden>Beta Test Mode</div>
     <h2 id="mTitle" tabindex="-1" style="outline:none">Add your contact info to the plans</h2>
     <p>This information prints directly in the PDF title block on every sheet. Add your details below to include them with your plan request.</p>
   </div>
@@ -1631,6 +1650,8 @@ form#cfg.panel{height:100%;min-height:0;overflow-x:hidden;overflow-y:auto;-webki
         <label class="f full">Project Notes (optional)<textarea id="qNotes" placeholder="Anything else we should know about your project?"></textarea></label>
       </div>
       <p class="err" id="qErr" hidden>Please fill in your name, phone, email, street address, city, postal code and municipality.</p>
+      <label class="beta-agree" id="betaAgreeWrap" hidden><input type="checkbox" id="betaAgree" required><span>I understand I am testing a beta version of the Canboro Plan Engine. I agree that the generated sample PDF is strictly confidential, for testing and debugging only, and will not be used for pricing, construction, or shared with any outside sources. <span class="req">*</span></span></label>
+      <p class="err" id="qBetaAgreeErr" hidden>Please tick the confidentiality agreement checkbox to request your test sample PDF.</p>
     </div>
     <div class="q-confirm" id="qConfirm" hidden>
       <h3 id="qConfirmTitle">Your quote request is ready</h3>
@@ -9854,6 +9875,130 @@ $("qCopyBtn").addEventListener("click", function(){
   copyQuoteText(txt, function(ok){ $("qCopyMsg").textContent = ok ? "Copied" : "Copy failed — please use Send via Email"; setTimeout(function(){ $("qCopyMsg").textContent=""; }, 2400); });
 });
 $("modalClose").addEventListener("click", function(){ $("quoteModal").close(); });
+
+/* ================= Beta Test Sample PDF mode (shares #quoteModal; removed at public launch) ================= */
+var QUOTE_MODAL_MODE = "quote";
+var BETA_ORIG = null;
+function betaOrigTexts(){
+  if(BETA_ORIG) return BETA_ORIG;
+  var sub = $("mTitle") ? $("mTitle").nextElementSibling : null;
+  BETA_ORIG = {
+    title: $("mTitle").textContent,
+    sub: sub ? sub.textContent : "",
+    ok: $("modalOk").textContent,
+    email: $("qEmailBtn").textContent,
+    copy: $("qCopyBtn").textContent,
+    confirmTitle: $("qConfirmTitle").textContent,
+    note: $("qPreviewNote") ? $("qPreviewNote").textContent : "",
+    err: $("qErr").textContent
+  };
+  return BETA_ORIG;
+}
+function setQuoteModalMode(mode){
+  QUOTE_MODAL_MODE = mode;
+  var o = betaOrigTexts();
+  var beta = mode === "beta";
+  var sub = $("mTitle").nextElementSibling;
+  $("mTitle").textContent = beta ? "Request Confidential Test Sample PDF" : o.title;
+  if(sub) sub.textContent = beta ? "Testing & debugging mode — no payment required. Enter your details below to populate the title block. Your watermarked test PDF will be generated and emailed to both you and Ryan at Canboro Creations." : o.sub;
+  $("modalOk").textContent = beta ? "Prepare Test PDF Request" : o.ok;
+  $("qEmailBtn").textContent = beta ? "Send Test PDF Request (info@canboro.com)" : o.email;
+  $("qCopyBtn").textContent = beta ? "Copy Test Request" : o.copy;
+  $("qConfirmTitle").textContent = beta ? "Your confidential test PDF request is ready" : o.confirmTitle;
+  if($("qPreviewNote")) $("qPreviewNote").textContent = beta ? "Nothing is sent automatically. Use Send Test PDF Request, or copy your test request and email it to info@canboro.com. Your watermarked confidential test PDF will be emailed to you and Canboro Creations." : o.note;
+  $("qErr").textContent = o.err;
+  if($("betaModeBadge")) $("betaModeBadge").hidden = !beta;
+  if($("betaAgreeWrap")) $("betaAgreeWrap").hidden = !beta;
+  if($("qBetaAgreeErr")) $("qBetaAgreeErr").hidden = true;
+  if($("betaAgreeWrap")) $("betaAgreeWrap").classList.remove("invalid");
+  $("quoteModal").classList.toggle("beta-mode", beta);
+}
+function betaStudioBuildUrl(){
+  var code = "";
+  try { code = buildCodeNow(); } catch(e) {}
+  return "https://studio.canboro.com/#build=" + code;
+}
+function betaTestRequestText(){
+  readQuoteForm();
+  var code = "";
+  try { code = buildCodeNow(); } catch(e) {}
+  var oneLine = function(v){ return String(v || "").replace(/\s*\n\s*/g, " ").trim(); };
+  return [
+    "MODE: BETA_TEST_SAMPLE_PDF",
+    "BUILD_CODE: " + code,
+    "BUILD_URL: " + betaStudioBuildUrl(),
+    "OWNER_NAME: " + oneLine(Q.name),
+    "PHONE: " + oneLine(Q.phone),
+    "EMAIL: " + oneLine(Q.email),
+    "STREET: " + oneLine(Q.street),
+    "CITY: " + oneLine(Q.city),
+    "PROVINCE: " + oneLine(Q.province || "ON"),
+    "POSTAL_CODE: " + oneLine(Q.postal),
+    "MUNICIPALITY: " + oneLine((function(){ var mi = null; try { mi = municipalityInfo(Q.municipality); } catch(e){} return mi ? mi.name : Q.municipality; })()),
+    "PROJECT_TITLE: " + oneLine(Q.projTitle),
+    "NOTES: " + oneLine(Q.notes),
+    "BETA_CONFIDENTIALITY_AGREED: " + ($("betaAgree") && $("betaAgree").checked ? "YES" : "NO")
+  ].join("\n");
+}
+function betaTestMailto(){
+  var code = "";
+  try { code = buildCodeNow(); } catch(e) {}
+  var subject = "[BETA TEST PDF] " + (code ? code + " — " : "") + "Confidential Test Sample PDF Request" + (Q.name ? " — " + Q.name : "");
+  var body = "Hello Canboro Creations,\n\nPlease generate my confidential BETA TEST sample PDF (testing & debugging only, no payment) for the build below.\n\n" +
+    betaTestRequestText() + "\n\nI understand the sample PDF is confidential, for testing and debugging only, and not for pricing, construction, or sharing with outside sources.\n\nThank you.";
+  return "mailto:info@canboro.com?subject=" + encodeURIComponent(subject.replace(/\s+/g," ").trim()) + "&body=" + encodeURIComponent(body);
+}
+if($("betaTestBtn")) $("betaTestBtn").addEventListener("click", function(){
+  setQuoteModalMode("beta");
+  $("qConfirm").hidden = true; $("qErr").hidden = true; $("qCopyMsg").textContent = "";
+  refreshModalSummary();
+  $("quoteModal").showModal();
+  if($("mTitle")) $("mTitle").focus({ preventScroll: true });
+  $("quoteModal").scrollTop = 0;
+  var mb = $("quoteModal").querySelector(".m-body"); if(mb) mb.scrollTop = 0;
+});
+$("quoteBtn").addEventListener("click", function(){ setQuoteModalMode("quote"); });
+if($("betaAgree")) $("betaAgree").addEventListener("change", function(){
+  if($("betaAgree").checked){ $("qBetaAgreeErr").hidden = true; $("betaAgreeWrap").classList.remove("invalid"); }
+});
+/* Runs in the capture phase BEFORE the existing quote submit handler, so an unticked
+   confidentiality box (Beta mode only) blocks submission entirely. */
+$("modalOk").addEventListener("click", function(e){
+  if(QUOTE_MODAL_MODE !== "beta") return;
+  var agreed = $("betaAgree") && $("betaAgree").checked;
+  if(!agreed){
+    e.stopImmediatePropagation();
+    e.preventDefault();
+    $("qBetaAgreeErr").hidden = false;
+    $("betaAgreeWrap").classList.add("invalid");
+    $("qConfirm").hidden = true;
+    $("betaAgree").focus();
+  }
+}, true);
+/* Runs AFTER the existing quote submit handler; in Beta mode, swap in the structured test request. */
+$("modalOk").addEventListener("click", function(){
+  if(QUOTE_MODAL_MODE !== "beta") return;
+  if(!($("betaAgree") && $("betaAgree").checked)) return;
+  if($("qConfirm").hidden) return; /* validation failed in the quote handler */
+  var payload = buildQuotePayload();
+  payload.type = "CANBORO_BETA_TEST_PDF_REQUEST";
+  payload.mode = "BETA_TEST_SAMPLE_PDF";
+  payload.build_url = betaStudioBuildUrl();
+  payload.beta_confidentiality_agreed = true;
+  lastQuotePayload = payload;
+  lastBetaRequestText = betaTestRequestText();
+  $("qEmailBtn").setAttribute("href", betaTestMailto());
+  $("qDone").textContent = "Thanks, " + Q.name + ". Your confidential test PDF request is ready. Send it with the email button below, or copy your test request and email it to info@canboro.com. The watermarked test PDF will be generated and emailed to you and Ryan at Canboro Creations.";
+});
+var lastBetaRequestText = "";
+$("qCopyBtn").addEventListener("click", function(e){
+  if(QUOTE_MODAL_MODE !== "beta") return;
+  e.stopImmediatePropagation();
+  if(!lastQuotePayload) return;
+  copyQuoteText(lastBetaRequestText || betaTestRequestText(), function(ok){ $("qCopyMsg").textContent = ok ? "Copied" : "Copy failed — please use Send Test PDF Request"; setTimeout(function(){ $("qCopyMsg").textContent=""; }, 2400); });
+}, true);
+
+
 
 
 /* copy */
