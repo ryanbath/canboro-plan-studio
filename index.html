@@ -4127,15 +4127,41 @@ function minRoofSlope(){
 function shinglesBlockedBySlope(){ return Number(effRoofPitch()) < 2; }
 function effOvhFt(){ return S.style === "scandi" ? (1.0 / 12) : 1.0; }   /* Ryan Dec 23: Scandinavian overhangs tightened to 1" */
 function scandiDefaultPitch(w){ return Number(w) <= 14 ? 12 : 10; }   /* Ryan Dec 23: 12:12 on ≤14' wide, 10:12 on ≥16' wide */
+var lastTradSnapshot = null;   /* Dec 23: last Traditional build, restored when switching back from Scandinavian */
+function snapshotTradState(){
+  var o = JSON.parse(JSON.stringify(S));
+  delete o.view; delete o.elevWall; delete o.stepWall;   /* keep whatever view the user is looking at */
+  return o;
+}
+function restoreTradSnapshot(o){
+  var view = S.view, elevWall = S.elevWall, stepWall = S.stepWall;
+  Object.keys(S).forEach(function(k){ if(!(k in o)) delete S[k]; });
+  var c = JSON.parse(JSON.stringify(o));
+  Object.keys(c).forEach(function(k){ S[k] = c[k]; });
+  S.view = view; S.elevWall = elevWall; S.stepWall = stepWall;
+  S.style = "trad";
+  buildDims();
+  buildPresets();
+}
 function setStyleMode(st){
-  S.style = (st === "scandi") ? "scandi" : "trad";
-  if(S.style === "scandi"){
+  var want = (st === "scandi") ? "scandi" : "trad";
+  var cur = (S.style === "scandi") ? "scandi" : "trad";
+  /* Dec 23 fix: re-clicking the already-selected style must not change anything (it used to re-apply the
+     2-Car Garage 24'x26' / first Scandi preset and wipe the user's size and pitch). */
+  if(want === cur) return;
+  if(want === "scandi"){
+    lastTradSnapshot = snapshotTradState();
+    S.style = "scandi";
     S.scandiPitchTouched = false;
     if(S.cladding !== "siding_h" && S.cladding !== "bnb" && S.cladding !== "metal" && S.cladding !== "corrugated") S.cladding = "corrugated";
     applyStarterPreset(SCANDI_PRESETS[0].id);
     // default scandi windows to tall narrow single-lite 28x72 (fits the 8' wall, head 6'-8")
     if(S.ops){ [1,2,3,4].forEach(function(w){ (S.ops[w]||[]).forEach(function(o){ if(o.kind==="win") o.size="28x72"; }); }); }
+  } else if(lastTradSnapshot){
+    /* Dec 23: coming back to Traditional restores the user's last Traditional size, pitch and options */
+    restoreTradSnapshot(lastTradSnapshot);
   } else {
+    S.style = "trad";
     S.roofPitch = null;
     applyStarterPreset("2car_garage");
   }
@@ -4721,7 +4747,7 @@ $("pvTabsFlat").addEventListener("click", function(e){
 });
 document.addEventListener("click", function(e){
   var st = e.target.closest && e.target.closest("[data-starter]");
-  if(st){ applyStarterPreset(st.getAttribute("data-starter")); return; }
+  if(st){ var stId = st.getAttribute("data-starter"); if(stId === S.starterPreset && st.getAttribute("aria-pressed") === "true") return;   /* Dec 23: re-clicking the selected starter preset changes nothing */ applyStarterPreset(stId); return; }
   var lwd = e.target.closest && e.target.closest("[data-loftwindel]");
   if(lwd){ S.starterPreset = ""; ensureLoftWinObj(); S.loftWin[parseInt(lwd.getAttribute("data-loftwindel"),10)] = null; render(); return; }
   var lwr = e.target.closest && e.target.closest("[data-loftwinrestore]");
