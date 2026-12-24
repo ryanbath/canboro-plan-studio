@@ -6247,6 +6247,25 @@ function drawSchematic(){
       var hlT = ADJT[V].left === flatHighWall();
       fL = hlT ? wallTop - flatRise()*scale : wallTop; fR = hlT ? wallTop : wallTop - flatRise()*scale;
     }
+    /* Dec 23 fascia fix (Ryan: "the fascia band goes right across the doors"): split the frieze into the pieces
+       that remain after cutting out every opening (incl. its 4" casing) that reaches up into the band zTop..zBot (feet above grade) */
+    function friezeSegsPx(zTop, zBot){
+      var segs = [[x0, x1]];
+      openings.forEach(function(o){
+        if(o.kind!=="oh" && o.kind!=="man" && o.kind!=="win") return;
+        var oTop = (o.kind==="win" ? o.sill + o.h : o.h) / scale + 0.333;   /* o.h / o.sill are px */
+        var oBot = (o.kind==="win" ? o.sill / scale - 0.333 : 0);
+        if(!(oTop > zBot + 0.005 && oBot < zTop - 0.005)) return;
+        var ga = o.x - TW, gb = o.x + o.w + TW, ns = [];
+        segs.forEach(function(sg){
+          if(gb <= sg[0] || ga >= sg[1]){ ns.push(sg); return; }
+          if(ga > sg[0]) ns.push([sg[0], ga]);
+          if(gb < sg[1]) ns.push([gb, sg[1]]);
+        });
+        segs = ns;
+      });
+      return segs.filter(function(sg){ return sg[1] - sg[0] > 0.5; });
+    }
     var cbTopL, cbTopR;
     if(gableEndWall){
       /* gable end: corner boards run up to the rake; rake frieze follows the underside of the rakes */
@@ -6265,11 +6284,18 @@ function drawSchematic(){
         var xRetL = x0 - ovT*0.92, xRetR = x1 + ovT*0.92;
         out += '<polygon points="'+xRetL+','+wallTop+' '+x0+','+wallTop+' '+x0+','+(wallTop - ovT*0.92*pitch)+'" fill="#E4E0D8" stroke="#8C8880" stroke-width=".7" stroke-linejoin="miter"/>';
         out += '<polygon points="'+xRetR+','+wallTop+' '+x1+','+wallTop+' '+x1+','+(wallTop - ovT*0.92*pitch)+'" fill="#E4E0D8" stroke="#8C8880" stroke-width=".7" stroke-linejoin="miter"/>';
-        out += '<polygon points="'+x0+','+wallTop+' '+x1+','+wallTop+' '+x1+','+frB+' '+x0+','+frB+'" fill="'+tFill+'" stroke="'+tStroke+'" stroke-width=".8"/>';
+        var zTopG = (gradeY - wallTop) / scale;
+        friezeSegsPx(zTopG, zTopG - 0.333).forEach(function(sg){
+          out += '<polygon points="'+sg[0]+','+wallTop+' '+sg[1]+','+wallTop+' '+sg[1]+','+frB+' '+sg[0]+','+frB+'" fill="'+tFill+'" stroke="'+tStroke+'" stroke-width=".8"/>';
+        });
         cbTopL = frB; cbTopR = frB;
       }
     } else {
-      out += '<polygon points="'+x0+','+fL+' '+x1+','+fR+' '+x1+','+(fR+TW)+' '+x0+','+(fL+TW)+'" fill="'+tFill+'" stroke="'+tStroke+'" stroke-width=".8"/>';
+      var zTopL = (gradeY - fL) / scale, zTopR = (gradeY - fR) / scale;
+      friezeSegsPx(Math.max(zTopL, zTopR), Math.min(zTopL, zTopR) - 0.333).forEach(function(sg){
+        var yA = fL + (fR - fL) * (sg[0] - x0) / (x1 - x0), yB = fL + (fR - fL) * (sg[1] - x0) / (x1 - x0);
+        out += '<polygon points="'+sg[0]+','+yA+' '+sg[1]+','+yB+' '+sg[1]+','+(yB+TW)+' '+sg[0]+','+(yA+TW)+'" fill="'+tFill+'" stroke="'+tStroke+'" stroke-width=".8"/>';
+      });
       cbTopL = fL; cbTopR = fR;
     }
     trimRect(x0, cbTopL, TW, gradeY-cbTopL);
@@ -8415,6 +8441,23 @@ function t3build(){
         lbox(g, tt - (idx === 0 ? 0.02 : 0), 0, 0.008, tt + TW + (idx === 1 ? 0.02 : 0), top, 0.088, trimMat);
       });
 
+      /* Dec 23 fascia fix (Ryan: "the fascia band goes right across the doors"): frieze pieces left after cutting out
+         every opening (incl. its 4" casing) that reaches up into the band zBot..zTop */
+      function friezeSegs3(u0, u1, zBot, zTop){
+        var segs = [[u0, u1]];
+        recs.forEach(function(r){
+          var oTop = r.y1 + TW, oBot = (r.kind === "win" ? r.y0 - TW : 0);
+          if(!(oTop > zBot + 0.005 && oBot < zTop - 0.005)) return;
+          var ga = r.a - TW, gb = r.b + TW, ns = [];
+          segs.forEach(function(sg){
+            if(gb <= sg[0] || ga >= sg[1]){ ns.push(sg); return; }
+            if(ga > sg[0]) ns.push([sg[0], ga]);
+            if(gb < sg[1]) ns.push([gb, sg[1]]);
+          });
+          segs = ns;
+        });
+        return segs.filter(function(sg){ return sg[1] - sg[0] > 0.01; });
+      }
       /* Rake / frieze trim */
       if(scandiNoTrim){ /* Scandinavian: clean cladding straight to the roof edge */ }
       else if(gableEnd(w)){
@@ -8445,15 +8488,18 @@ function t3build(){
           g.add(m);
         });
         /* Horizontal frieze across gable base */
-        lbox(g, TW, H - TW, 0.008, Lw - TW, H, 0.068, trimMat);
+        friezeSegs3(TW, Lw - TW, H - TW, H).forEach(function(sg){ lbox(g, sg[0], H - TW, 0.008, sg[1], H, 0.068, trimMat); });
       } else if(!dualEave){
-        var fr = new THREE.Shape();
-        fr.moveTo(0, t0 - TW); fr.lineTo(Lw, t1 - TW); fr.lineTo(Lw, t1); fr.lineTo(0, t0); fr.closePath();
-        var fg = new THREE.ExtrudeGeometry(fr, { depth: 0.065, bevelEnabled: false });
-        var fm = new THREE.Mesh(fg, trimMat);
-        fm.position.z = 0.008;
-        fm.castShadow = true; fm.receiveShadow = true;
-        g.add(fm);
+        friezeSegs3(0, Lw, Math.min(t0, t1) - TW, Math.max(t0, t1)).forEach(function(sg){
+          var yA = t0 + (t1 - t0) * sg[0] / Lw, yB = t0 + (t1 - t0) * sg[1] / Lw;
+          var fr = new THREE.Shape();
+          fr.moveTo(sg[0], yA - TW); fr.lineTo(sg[1], yB - TW); fr.lineTo(sg[1], yB); fr.lineTo(sg[0], yA); fr.closePath();
+          var fg = new THREE.ExtrudeGeometry(fr, { depth: 0.065, bevelEnabled: false });
+          var fm = new THREE.Mesh(fg, trimMat);
+          fm.position.z = 0.008;
+          fm.castShadow = true; fm.receiveShadow = true;
+          g.add(fm);
+        });
       }
 
       /* Recessed openings */
@@ -9530,6 +9576,25 @@ function drawClay(){
         var ya = isGableEnd3(w) ? Math.min(topF(ta), topF(tb)) : Math.min(wallTopAt(w,ta), wallTopAt(w,tb));
         addFace([wp(w,ta,0,0.035), wp(w,tb,0,0.035), wp(w,tb,ya,0.035), wp(w,ta,ya,0.035)], TRIMF, {stroke:TRIMS, lw:1.3, bias:0.035, wall:w, kind:"trim"});
       });
+      /* Dec 23 fascia fix: side frieze pieces left after cutting out openings (incl. 4" casing) that reach into it */
+      function friezeSegsD(u0, u1, zBot, zTop){
+        var segs = [[u0, u1]];
+        (LAY.walls[w]||[]).forEach(function(it){
+          var oTop, oBot;
+          if(it.kind==="oh"){ oTop = sizeDims(it.size || S.doorSize).h + TW3; oBot = 0; }
+          else if(it.kind==="man"){ oTop = 80/12 + TW3; oBot = 0; }
+          else { oTop = WIN_HEAD + TW3; oBot = winSill(it.size) - TW3; }
+          if(!(oTop > zBot + 0.005 && oBot < zTop - 0.005)) return;
+          var ga = it.a - TW3, gb = it.b + TW3, ns = [];
+          segs.forEach(function(sg){
+            if(gb <= sg[0] || ga >= sg[1]){ ns.push(sg); return; }
+            if(ga > sg[0]) ns.push([sg[0], ga]);
+            if(gb < sg[1]) ns.push([gb, sg[1]]);
+          });
+          segs = ns;
+        });
+        return segs.filter(function(sg){ return sg[1] - sg[0] > 0.01; });
+      }
       /* frieze */
       if(scandiNoTrim3){ /* no frieze / rake trim */ }
       else if(isGableEnd3(w)){
@@ -9540,7 +9605,11 @@ function drawClay(){
         });
       } else {
         var tA = TW3, tB = Lw-TW3;
-        addFace([wp(w,tA,wallTopAt(w,tA)-TW3,0.035), wp(w,tB,wallTopAt(w,tB)-TW3,0.035), wp(w,tB,wallTopAt(w,tB),0.035), wp(w,tA,wallTopAt(w,tA),0.035)], TRIMF, {stroke:TRIMS, lw:1.3, bias:0.035, wall:w, kind:"trim"});
+        var zA0 = wallTopAt(w,tA), zB0 = wallTopAt(w,tB);
+        friezeSegsD(tA, tB, Math.min(zA0, zB0) - TW3, Math.max(zA0, zB0)).forEach(function(sg){
+          var zS = wallTopAt(w, sg[0]), zE = wallTopAt(w, sg[1]);
+          addFace([wp(w,sg[0],zS-TW3,0.035), wp(w,sg[1],zE-TW3,0.035), wp(w,sg[1],zE,0.035), wp(w,sg[0],zS,0.035)], TRIMF, {stroke:TRIMS, lw:1.3, bias:0.035, wall:w, kind:"trim"});
+        });
       }
       /* opening casings */
       (scandiNoTrim3 ? [] : (LAY.walls[w]||[])).forEach(function(it){
