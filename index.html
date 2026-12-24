@@ -2124,12 +2124,22 @@ body.embedded .pe-strip,body.embedded footer.site{display:none}
     padding:var(--s-2) var(--s-3) 0;
     overflow:hidden;
   }
+  /* Dec 24 mobwidth: main keeps align-items:start from the desktop grid, so in the
+     mobile flex column .preview was sized to its shrink-to-fit width. WebKit resolves the
+     SVG/canvas percentage widths to a narrower intrinsic width, leaving a gap on the right
+     on iPhone. Force the viewer to stretch to the full content width. */
+  main{align-items:stretch}
   .preview{
     order:-1;
     flex:0 0 auto;
     position:static;
     gap:0;
+    align-self:stretch;
+    width:100%;
+    max-width:100%;
   }
+  .pv-stage{width:100%;max-width:100%}
+  form#cfg.panel{align-self:stretch;width:100%;max-width:100%}
   .pv-stage{
     padding:var(--s-2);
     gap:var(--s-2);
