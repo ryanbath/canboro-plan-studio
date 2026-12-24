@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; media-src 'self'; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' https://api.web3forms.com; media-src 'self'; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="robots" content="noindex, nofollow">
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%2064%2064%22%3E%3Crect%20width=%2264%22%20height=%2264%22%20rx=%2212%22%20fill=%22%231C1E21%22/%3E%3Cpath%20d=%22M12%2032%20L32%2014%20L52%2032%22%20fill=%22none%22%20stroke=%22%23D0AC68%22%20stroke-width=%224.5%22%20stroke-linejoin=%22round%22%20stroke-linecap=%22round%22/%3E%3Cpath%20d=%22M18%2030%20V50%20H46%20V30%22%20fill=%22none%22%20stroke=%22%23F8F7F4%22%20stroke-width=%224%22%20stroke-linejoin=%22round%22/%3E%3Crect%20x=%2227%22%20y=%2238%22%20width=%2210%22%20height=%2212%22%20fill=%22%23D0AC68%22/%3E%3C/svg%3E">
 <title>Canboro Plan Engine — Canboro Creations Inc.</title>
@@ -1285,6 +1285,7 @@ form#cfg.panel{height:100%;min-height:0;overflow-x:hidden;overflow-y:auto;-webki
   .beta-test-card .bt-sub{font-size:12.5px;color:var(--muted);margin:0;line-height:1.45}
   .beta-agree{display:flex;gap:10px;align-items:flex-start;margin:14px 0 0;padding:12px 14px;border:1.5px solid #B5472F;background:#FDF4F1;border-radius:6px;font-size:13px;line-height:1.45;color:#3A2A26;cursor:pointer}
   .beta-agree input{width:20px;height:20px;min-width:20px;margin:1px 0 0;accent-color:#B5472F;cursor:pointer}
+  #betaSendErr{margin:12px 0 0}
   .beta-agree.invalid{box-shadow:0 0 0 2px rgba(181,71,47,.35)}
   #qBetaAgreeErr{color:#B5472F;font-weight:600}
   .beta-mode-badge{display:inline-block;font-size:11px;letter-spacing:.14em;text-transform:uppercase;font-weight:700;color:#fff;background:#B5472F;border-radius:3px;padding:3px 8px;margin:0 0 8px}
@@ -1661,6 +1662,7 @@ form#cfg.panel{height:100%;min-height:0;overflow-x:hidden;overflow-y:auto;-webki
       </div>
       <p class="err" id="qErr" hidden>Please fill in your name, phone, email, street address, city, postal code and municipality.</p>
       <label class="beta-agree" id="betaAgreeWrap" hidden><input type="checkbox" id="betaAgree" required><span>I understand I am testing a beta version of the Canboro Plan Engine. I agree that the generated sample PDF is strictly confidential, for testing and debugging only, and will not be used for pricing, construction, or shared with any outside sources. <span class="req">*</span></span></label>
+      <input type="checkbox" name="botcheck" id="betaBotcheck" class="beta-hp" tabindex="-1" autocomplete="off" aria-hidden="true" style="display:none !important">
       <p class="err" id="qBetaAgreeErr" hidden>Please tick the confidentiality agreement checkbox to request your test sample PDF.</p>
     </div>
     <div class="q-confirm" id="qConfirm" hidden>
@@ -1671,6 +1673,7 @@ form#cfg.panel{height:100%;min-height:0;overflow-x:hidden;overflow-y:auto;-webki
         <button type="button" class="btn ghost" id="qCopyBtn">Copy Quote</button>
         <span class="q-copy-msg" id="qCopyMsg" role="status"></span>
       </div>
+      <p class="err" id="betaSendErr" hidden></p>
     </div>
     <p class="m-note" id="qPreviewNote">Nothing is sent automatically. Use Send via Email, or copy your quote and email it to info@canboro.com.</p>
   </div>
@@ -10057,15 +10060,16 @@ function setQuoteModalMode(mode){
   var sub = $("mTitle").nextElementSibling;
   $("mTitle").textContent = beta ? "Request Confidential Test Sample PDF" : o.title;
   if(sub) sub.textContent = beta ? "Testing & debugging mode — no payment required. Enter your details below to populate the title block. Your watermarked test PDF will be generated and emailed to both you and Ryan at Canboro Creations." : o.sub;
-  $("modalOk").textContent = beta ? "Prepare Test PDF Request" : o.ok;
+  $("modalOk").textContent = beta ? "Request Test Sample PDF" : o.ok;
   $("qEmailBtn").textContent = beta ? "Send Test PDF Request (info@canboro.com)" : o.email;
   $("qCopyBtn").textContent = beta ? "Copy Test Request" : o.copy;
   $("qConfirmTitle").textContent = beta ? "Your confidential test PDF request is ready" : o.confirmTitle;
-  if($("qPreviewNote")) $("qPreviewNote").textContent = beta ? "Nothing is sent automatically. Use Send Test PDF Request, or copy your test request and email it to info@canboro.com. Your watermarked confidential test PDF will be emailed to you and Canboro Creations." : o.note;
+  if($("qPreviewNote")) $("qPreviewNote").textContent = beta ? "Your request is sent directly to Canboro Creations when you press Request Test Sample PDF. Your watermarked confidential test PDF will be emailed to you and Canboro Creations." : o.note;
   $("qErr").textContent = o.err;
   if($("betaModeBadge")) $("betaModeBadge").hidden = !beta;
   if($("betaAgreeWrap")) $("betaAgreeWrap").hidden = !beta;
   if($("qBetaAgreeErr")) $("qBetaAgreeErr").hidden = true;
+  betaResetSendUI();
   if($("betaAgreeWrap")) $("betaAgreeWrap").classList.remove("invalid");
   $("quoteModal").classList.toggle("beta-mode", beta);
 }
@@ -10131,11 +10135,117 @@ $("modalOk").addEventListener("click", function(e){
     $("betaAgree").focus();
   }
 }, true);
-/* Runs AFTER the existing quote submit handler; in Beta mode, swap in the structured test request. */
+/* Runs AFTER the existing quote submit handler; in Beta mode, submit the structured test request directly via Web3Forms. */
+var BETA_WEB3FORMS_KEY = "afc9c335-d25a-4f85-875f-b010b96f8a35";
+var BETA_WEB3FORMS_URL = "https://api.web3forms.com/submit";
+var BETA_SENDING = false;
+function betaResetSendUI(){
+  if($("betaSendErr")){ $("betaSendErr").hidden = true; $("betaSendErr").textContent = ""; }
+  if($("qConfirm")) $("qConfirm").classList.remove("beta-sent","beta-sending");
+  if($("qCopyBtn")) $("qCopyBtn").hidden = false;
+  if($("qEmailBtn")) $("qEmailBtn").hidden = false;
+  if($("qPreviewNote")) $("qPreviewNote").hidden = false;
+  var ok = $("modalOk");
+  if(ok && !BETA_SENDING){ ok.disabled = false; }
+}
+function betaStructuredFields(){
+  var out = {};
+  betaTestRequestText().split("\n").forEach(function(line){
+    var i = line.indexOf(": ");
+    if(i > 0) out[line.slice(0, i)] = line.slice(i + 2);
+    else if(/^[A-Z_]+:\s*$/.test(line)) out[line.replace(/:\s*$/, "")] = "";
+  });
+  return out;
+}
+function betaBuildingSummary(payload){
+  var bs = (payload && payload.building_summary) || {};
+  var size = String(bs.size || "").replace(/\s*·\s*[\d,]+\s*sq ft\s*$/i, "");
+  return (size + " " + String(bs.building_type || "")).replace(/\s+/g, " ").trim();
+}
+function betaDirectSubject(payload){
+  var code = (payload && payload.build_code) || "";
+  try { code = code || buildCodeNow(); } catch(e) {}
+  return ("[BETA TEST PDF] " + (Q.name || "") + " – " + betaBuildingSummary(payload) + " – " + code).replace(/\s+/g, " ").trim();
+}
+function betaWeb3FormsBody(payload){
+  var f = betaStructuredFields();
+  var lines = betaTestRequestText();
+  var body = {
+    access_key: BETA_WEB3FORMS_KEY,
+    subject: betaDirectSubject(payload),
+    from_name: "Canboro Plan Studio",
+    replyto: Q.email || "",
+    botcheck: ($("betaBotcheck") && $("betaBotcheck").checked) ? "true" : ""
+  };
+  Object.keys(f).forEach(function(k){ body[k] = f[k]; });
+  body.message = lines;
+  return body;
+}
+function betaShowSending(){
+  var c = $("qConfirm");
+  c.hidden = false;
+  c.classList.add("beta-sending"); c.classList.remove("beta-sent");
+  $("qConfirmTitle").textContent = "Sending your test PDF request…";
+  $("qDone").textContent = "Please wait a moment while we send your request to Canboro Creations.";
+  $("qEmailBtn").hidden = true; $("qCopyBtn").hidden = true;
+  if($("betaSendErr")) $("betaSendErr").hidden = true;
+  if($("qPreviewNote")) $("qPreviewNote").hidden = true;
+  $("modalOk").disabled = true;
+  $("modalOk").textContent = "Sending…";
+  c.scrollIntoView({block:"nearest"});
+}
+function betaShowSent(){
+  var c = $("qConfirm");
+  c.hidden = false;
+  c.classList.remove("beta-sending"); c.classList.add("beta-sent");
+  $("qConfirmTitle").textContent = "Request received";
+  $("qDone").textContent = "You're all set! Your confidential test sample PDF is being generated and will be emailed to " + (Q.email || "your email") + " (and to Canboro Creations), usually within about 15 minutes. Check your spam folder if you don't see it.";
+  $("qEmailBtn").hidden = true; $("qCopyBtn").hidden = true;
+  if($("betaSendErr")) $("betaSendErr").hidden = true;
+  if($("qPreviewNote")) $("qPreviewNote").hidden = true;
+  $("modalOk").disabled = true;
+  $("modalOk").textContent = "Request Sent";
+  c.scrollIntoView({block:"nearest"});
+}
+function betaShowSendFailed(){
+  var c = $("qConfirm");
+  c.hidden = false;
+  c.classList.remove("beta-sending","beta-sent");
+  $("qConfirmTitle").textContent = "We couldn't send your request automatically";
+  $("qDone").textContent = "Sorry, your test PDF request could not be sent directly. Please use the Send Test PDF Request button below to email it to info@canboro.com, so your request isn't lost.";
+  $("qEmailBtn").hidden = false;
+  $("qEmailBtn").textContent = "Send Test PDF Request (info@canboro.com)";
+  $("qEmailBtn").setAttribute("href", betaTestMailto());
+  $("qCopyBtn").hidden = true;
+  if($("betaSendErr")){ $("betaSendErr").hidden = false; $("betaSendErr").textContent = "Direct send failed. Your details are kept in this request — please send them with the email button above."; }
+  if($("qPreviewNote")) $("qPreviewNote").hidden = true;
+  $("modalOk").disabled = false;
+  $("modalOk").textContent = "Try Again";
+  c.scrollIntoView({block:"nearest"});
+}
+function betaSubmitDirect(payload){
+  if(BETA_SENDING) return;
+  BETA_SENDING = true;
+  betaShowSending();
+  var body = betaWeb3FormsBody(payload);
+  var ctrl = (typeof AbortController !== "undefined") ? new AbortController() : null;
+  var timer = ctrl ? setTimeout(function(){ try{ ctrl.abort(); }catch(e){} }, 25000) : null;
+  var opts = { method: "POST", headers: { "Content-Type": "application/json", "Accept": "application/json" }, body: JSON.stringify(body) };
+  if(ctrl) opts.signal = ctrl.signal;
+  fetch(BETA_WEB3FORMS_URL, opts)
+    .then(function(r){ return r.json().catch(function(){ return {}; }).then(function(j){ return { ok: r.ok, json: j || {} }; }); })
+    .then(function(res){
+      if(res.ok && res.json && res.json.success === true) betaShowSent();
+      else betaShowSendFailed();
+    })
+    .catch(function(){ betaShowSendFailed(); })
+    .then(function(){ BETA_SENDING = false; if(timer) clearTimeout(timer); });
+}
 $("modalOk").addEventListener("click", function(){
   if(QUOTE_MODAL_MODE !== "beta") return;
   if(!($("betaAgree") && $("betaAgree").checked)) return;
   if($("qConfirm").hidden) return; /* validation failed in the quote handler */
+  if(BETA_SENDING) return;
   var payload = buildQuotePayload();
   payload.type = "CANBORO_BETA_TEST_PDF_REQUEST";
   payload.mode = "BETA_TEST_SAMPLE_PDF";
@@ -10143,8 +10253,7 @@ $("modalOk").addEventListener("click", function(){
   payload.beta_confidentiality_agreed = true;
   lastQuotePayload = payload;
   lastBetaRequestText = betaTestRequestText();
-  $("qEmailBtn").setAttribute("href", betaTestMailto());
-  $("qDone").textContent = "Thanks, " + Q.name + ". Your confidential test PDF request is ready. Send it with the email button below, or copy your test request and email it to info@canboro.com. The watermarked test PDF will be generated and emailed to you and Ryan at Canboro Creations.";
+  betaSubmitDirect(payload);
 });
 var lastBetaRequestText = "";
 $("qCopyBtn").addEventListener("click", function(e){
