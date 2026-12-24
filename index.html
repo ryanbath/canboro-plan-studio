@@ -85,6 +85,9 @@
   .btn.gold:hover{background:#C6A05A}
   .btn.ghost{background:transparent;color:var(--ink);border-color:var(--line-strong)}
   .btn.small{padding:8px 14px;font-size:12px}
+  .arrival-note{font-size:12px;line-height:1.45;color:var(--muted);margin:8px 0 0;text-align:center}
+  .cta-wrap .arrival-note{margin:10px 0 0}
+  .q-confirm .arrival-note{margin:10px 0 0;text-align:left}
   .cta-wrap .fine{font-size:12.5px;color:var(--muted);margin:12px 0 0}
 
   .wall-seg{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
@@ -1541,6 +1544,7 @@ form#cfg.panel{height:100%;min-height:0;overflow-x:hidden;overflow-y:auto;-webki
         <p class="bt-sub">Free confidential sample PDF for testing &amp; debugging — enters your details without payment and emails the watermarked PDF to you and Canboro Creations.</p>
       </div>
       <button type="button" class="btn gold" id="quoteBtn">Request $249 + HST Contractor Pricing Set</button>
+      <p class="arrival-note" id="arrivalNoteCta">Pricing plans can take 10–30 minutes to arrive in your email.</p>
       <p class="fine">We'll review your selections and follow up with next steps. Questions? Call <a href="tel:9054010192" style="color:inherit">905-401-0192</a> or email <a href="mailto:info@canboro.com" style="color:inherit">info@canboro.com</a>.</p>
     </section>
       </div>
@@ -1673,8 +1677,10 @@ form#cfg.panel{height:100%;min-height:0;overflow-x:hidden;overflow-y:auto;-webki
         <button type="button" class="btn ghost" id="qCopyBtn">Copy Quote</button>
         <span class="q-copy-msg" id="qCopyMsg" role="status"></span>
       </div>
+      <p class="arrival-note" id="arrivalNoteDone">Pricing plans can take 10–30 minutes to arrive in your email.</p>
       <p class="err" id="betaSendErr" hidden></p>
     </div>
+    <p class="arrival-note" id="arrivalNoteModal">Pricing plans can take 10–30 minutes to arrive in your email.</p>
     <p class="m-note" id="qPreviewNote">Nothing is sent automatically. Use Send via Email, or copy your quote and email it to info@canboro.com.</p>
   </div>
   <div class="m-foot">
@@ -6527,7 +6533,7 @@ function drawSchematic(){
         out += '<rect x="'+fx0+'" y="'+roofTopWall+'" width="'+(fx1-fx0)+'" height="'+(roofTopOuter-roofTopWall)+'" fill="#4A4742" stroke="'+INK+'" stroke-width="1.1"/>';
         var seamStep = Math.max(9, 2.0*scale);
         if(S.roofMaterial==="shingles"){ for(var sy2=roofTopWall+7; sy2<roofTopOuter-2; sy2+=7) out += '<line x1="'+(fx0+1)+'" y1="'+sy2+'" x2="'+(fx1-1)+'" y2="'+sy2+'" stroke="#5E5A53" stroke-width=".7"/>'; }
-        else for(var sx2=fx0+seamStep; sx2<fx1-2; sx2+=seamStep) out += '<line x1="'+sx2+'" y1="'+(roofTopWall+1)+'" x2="'+sx2+'" y2="'+(roofTopOuter-1)+'" stroke="#6B665E" stroke-width=".8"/>';
+        else for(var sx2=fx0+seamStep; sx2<fx1-2; sx2+=seamStep) out += '<line x1="'+sx2+'" y1="'+(roofTopWall+1)+'" x2="'+sx2+'" y2="'+(roofTopOuter-1)+'" stroke="#A39E95" stroke-width="1"/>';
       }
       out += '<rect x="'+(fx0-3)+'" y="'+(lOut-lt)+'" width="'+(fx1-fx0+6)+'" height="'+lt+'" fill="'+trimHex()+'" stroke="'+trimStroke()+'" stroke-width="1.2"/>';
       out += '<rect x="'+fx0+'" y="'+lOut+'" width="'+(fx1-fx0)+'" height="'+beamD+'" fill="#A98A63" stroke="'+INK+'" stroke-width=".8"/>';
