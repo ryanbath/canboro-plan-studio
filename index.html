@@ -404,9 +404,27 @@ form#cfg.mode-simple .adv-step,
 form#cfg.mode-simple .adv-only{
   display:none !important;
 }
-form#cfg.mode-simple .dim-fields{
-  grid-template-columns:repeat(2,minmax(0,1fr));
+form#cfg.mode-advanced .simple-only{
+  display:none !important;
 }
+.simple-lean-meta{
+  margin-top:var(--s-3);
+  padding:var(--s-3) var(--s-4);
+  border:1px solid var(--border);
+  border-radius:var(--r-card);
+  background:var(--surface);
+  font-size:var(--t-label);
+  line-height:20px;
+  color:var(--ink);
+}
+.simple-lean-meta strong{font-weight:600}
+.simple-lean-meta .slm-sub{
+  margin-top:var(--s-1);
+  font-size:var(--t-caption);
+  line-height:16px;
+  color:var(--muted);
+}
+.cta-wrap.cta-top{margin-top:0;margin-bottom:var(--s-4)}
 
 /* ---------- Accordion steps ---------- */
 .step.acc{
@@ -1797,8 +1815,10 @@ dialog.modal::backdrop,dialog.qrmodal::backdrop{background:rgba(28,30,33,.52)}
   cursor:pointer;
 }
 
-/* Collapsed build summary inside modal */
+/* Build summary inside modal (expanded when reviewing order) */
+.m-body > *{flex-shrink:0}
 details.m-summary{
+  flex-shrink:0;
   border:1px solid var(--border);
   border-radius:var(--r-card);
   background:var(--surface);
@@ -1830,9 +1850,33 @@ details.m-summary > summary .ms-meta{
 details.m-summary > summary .ms-chev{font-size:var(--t-caption);color:var(--muted);transition:transform .15s ease}
 details.m-summary[open] > summary .ms-chev{transform:rotate(180deg)}
 details.m-summary .kv{
-  padding:0 var(--s-4) var(--s-3);
+  padding:var(--s-3) var(--s-4);
   background:var(--white);
   border-top:1px solid var(--line);
+  margin:0;
+  display:grid;
+  grid-template-columns:minmax(0,max-content) minmax(0,1fr);
+  column-gap:var(--s-4);
+  row-gap:var(--s-1);
+  font-size:var(--t-caption);
+  line-height:16px;
+  max-height:220px;
+  overflow-y:auto;
+}
+details.m-summary .kv dt{
+  color:var(--muted);
+  font-weight:500;
+  padding:2px 0;
+  border:0;
+}
+details.m-summary .kv dd{
+  color:var(--ink);
+  font-weight:500;
+  margin:0;
+  padding:2px 0;
+  border:0;
+  text-align:right;
+  word-break:break-word;
 }
 
 .q-confirm{
@@ -2124,7 +2168,7 @@ body.embedded .pe-strip,body.embedded footer.site{display:none}
         <div class="fields fields-3 dim-fields">
         <label class="f">Width (gable end)<select id="width"></select></label>
         <label class="f">Length (side wall)<select id="length"></select></label>
-        <label class="f adv-only">Wall Height<select id="wallHeight"></select></label>
+        <label class="f">Wall Height<select id="wallHeight"></select></label>
         </div>
         <p class="note warn" id="doorWallNote" role="status" hidden></p>
       <div class="ht-zoning" id="htZoning" aria-live="polite">
@@ -2227,7 +2271,7 @@ body.embedded .pe-strip,body.embedded footer.site{display:none}
         <div class="acc-next"><button type="button" class="next-btn" data-next="5">Next Step: Lean-To →</button></div>
       </div>
     </section>
-    <section class="step acc adv-step" data-step="5">
+    <section class="step acc" data-step="5">
       <button type="button" class="acc-head" aria-expanded="false" aria-controls="accBody5">
         <span class="step-num">05</span><span class="acc-title">Lean-To</span>
         <span class="acc-sum" id="accSum5"></span><span class="acc-chev" aria-hidden="true">▾</span>
@@ -2235,15 +2279,19 @@ body.embedded .pe-strip,body.embedded footer.site{display:none}
       <div class="acc-body" id="accBody5">
       <div class="seg gold" id="leanSeg"></div>
       <div class="lean-opts" id="leanOpts" hidden>
+        <div class="simple-lean-meta simple-only" id="simpleLeanMeta" role="status">
+          <div id="simpleLeanMetaMain">Auto-configured: <strong>1:12 slope</strong> · ledger locked just below the main wall eave.</div>
+          <div class="slm-sub">Switch to <button type="button" class="mode-inline-link" id="simpleLeanAdvLink">Advanced</button> to customize slope or beam height.</div>
+        </div>
         <div class="sub-label">Lean-To Side / Wall</div>
         <div class="seg wall-seg" id="leanWallSeg"></div>
         <div class="fields two">
           <label class="f">Lean-To Width (Projection)<select id="leanWidth"></select></label>
-          <label class="f">Beam Height (Top of Beam)<select id="leanBeamH"></select></label>
+          <label class="f adv-only" id="leanBeamHWrap">Beam Height (Top of Beam)<select id="leanBeamH"></select></label>
           <label class="f">Lean-To Length<select id="leanLength"></select></label>
         </div>
-        <div class="sub-label">Lean-To Slope</div>
-        <div class="seg" id="leanSlopeSeg">
+        <div class="sub-label adv-only" id="leanSlopeLabel">Lean-To Slope</div>
+        <div class="seg adv-only" id="leanSlopeSeg">
           <label class="choice"><input type="radio" name="leanSlope" value="0.25"><span class="box"><span class="t">1/4:12</span><span class="d">Flat / membrane</span></span></label>
           <label class="choice"><input type="radio" name="leanSlope" value="1"><span class="box"><span class="t">1:12</span><span class="d">Low-slope metal</span></span></label>
           <label class="choice"><input type="radio" name="leanSlope" value="2"><span class="box"><span class="t">2:12</span><span class="d">Low-slope / standing seam metal</span></span></label>
@@ -2288,7 +2336,17 @@ body.embedded .pe-strip,body.embedded footer.site{display:none}
         <span class="acc-sum" id="accSum7"></span><span class="acc-chev" aria-hidden="true">▾</span>
       </button>
       <div class="acc-body" id="accBody7">
-        <dl class="kv sum-kv" id="sumKv"></dl>
+    <section class="cta-wrap cta-top">
+      <button type="button" class="btn gold" id="quoteBtn">Review Order — $249 + HST Pricing Set</button>
+      <p class="arrival-note" id="arrivalNoteCta">Click above to review your full build summary and confirm your details. Plans can take up to 1 hour to be sent after internal automated review.</p>
+      <div class="beta-test-card" id="betaTestCard">
+        <div class="bt-tag">Beta Testing</div>
+        <button type="button" class="btn beta" id="betaTestBtn">Generate Test Sample PDF (Beta)</button>
+        <p class="bt-notice">This button will be removed when the public version is released.</p>
+        <p class="bt-sub">Free confidential sample PDF for testing &amp; debugging — review your build summary, enter your details without payment, and email the watermarked PDF to you and Canboro Creations.</p>
+      </div>
+      <p class="fine">Questions? Call <a href="tel:9054010192" style="color:inherit">905-401-0192</a> or email <a href="mailto:info@canboro.com" style="color:inherit">info@canboro.com</a>.</p>
+    </section>
         <ul class="flags" id="sumFlags" hidden></ul>
         <div class="price-card">
           <div><div class="pc-k">Step 2 — Concept &amp; Pricing Set PDF</div><div class="pc-p">$249 <span>+ HST</span></div><div class="pc-d">Floor plan, foundation plan, roof plan, all 4 elevations, door &amp; window schedules and a typical building section. <strong>100% credited</strong> toward Construction-Ready Permit Plans for the same project.</div></div>
@@ -2306,17 +2364,6 @@ body.embedded .pe-strip,body.embedded footer.site{display:none}
           </div>
           <p class="ps-scope">Construction-ready drawings for the physical building only, exactly as configured (no custom modifications; assumes min. 75 kPa soil bearing). Excludes site plans, lot grading, zoning/planning review, conservation/septic approvals, site visits, municipal permit submission, geotechnical/soil testing, mechanical/electrical design, municipal permit fees, and supplier-engineered roof truss shop drawings. Custom changes &amp; post-issuance support billed at $240/hr + HST (1-hour minimum).</p>
         </div>
-    <section class="cta-wrap">
-      <div class="beta-test-card" id="betaTestCard">
-        <div class="bt-tag">Beta Testing</div>
-        <button type="button" class="btn beta" id="betaTestBtn">Generate Test Sample PDF (Beta)</button>
-        <p class="bt-notice">This button will be removed when the public version is released.</p>
-        <p class="bt-sub">Free confidential sample PDF for testing &amp; debugging — enters your details without payment and emails the watermarked PDF to you and Canboro Creations.</p>
-      </div>
-      <button type="button" class="btn gold" id="quoteBtn">Request $249 + HST Contractor Pricing Set</button>
-      <p class="arrival-note" id="arrivalNoteCta">Plans can take up to 1 hour to be sent after internal automated review.</p>
-      <p class="fine">We'll review your selections and follow up with next steps. Questions? Call <a href="tel:9054010192" style="color:inherit">905-401-0192</a> or email <a href="mailto:info@canboro.com" style="color:inherit">info@canboro.com</a>.</p>
-    </section>
       </div>
     </section>
   </form>
@@ -2422,6 +2469,10 @@ body.embedded .pe-strip,body.embedded footer.site{display:none}
     <p>This information prints directly in the PDF title block on every sheet. Add your details below to include them with your plan request.</p>
   </div>
   <div class="m-body">
+    <details class="m-summary" id="modalSummaryDetails" open>
+      <summary><span>Review &amp; confirm your build</span><span class="ms-meta" id="modalSumMeta"></span><span class="ms-chev" aria-hidden="true">▾</span></summary>
+      <dl class="kv" id="modalKv"></dl>
+    </details>
     <div class="qf">
       <h3>Your details</h3>
       <p class="note">Fields marked <span class="req">*</span> are required.</p>
@@ -2442,10 +2493,6 @@ body.embedded .pe-strip,body.embedded footer.site{display:none}
       <input type="checkbox" name="botcheck" id="betaBotcheck" class="beta-hp" tabindex="-1" autocomplete="off" aria-hidden="true" style="display:none !important">
       <p class="err" id="qBetaAgreeErr" hidden>Please tick the confidentiality agreement checkbox to request your test sample PDF.</p>
     </div>
-    <details class="m-summary" id="modalSummaryDetails">
-      <summary><span>Review your build</span><span class="ms-meta" id="modalSumMeta"></span><span class="ms-chev" aria-hidden="true">▾</span></summary>
-      <dl class="kv" id="modalKv"></dl>
-    </details>
     <div class="q-confirm" id="qConfirm" hidden>
       <h3 id="qConfirmTitle">Your quote request is ready</h3>
       <p id="qDone"></p>
@@ -4784,7 +4831,7 @@ const CANBORO_QUOTE_ENDPOINT = '';
 
 /* ---------------- option data ---------------- */
 var TYPES = [
-  {id:"garage",   name:"Detached Garage / Workshop",   desc:"Stick-Frame or Pole Barn",   found:"slab",  wall:9,  preset:"2car", wallType:"2x6", clad:"siding_h"},
+  {id:"garage",   name:"Detached Garage / Workshop",   desc:"Stick-Frame or Pole Barn",   found:"frost", wall:9,  preset:"2car", wallType:"2x6", clad:"siding_h"},
   {id:"loft",     name:"1.5-Storey Loft Garage / Barn", desc:"Loft or carriage-house space", found:"frost", wall:10, preset:"loft1", wallType:"2x6", clad:"bnb"},
   {id:"ag",       name:"Large Ag / Storage Shop",    desc:"Stick-Frame or Pole Barn",    found:"frost", wall:16, preset:"ag1",  wallType:"2x6", clad:"metal"},
   {id:"pavilion", name:"Open Pavilion",              desc:"Post-frame timber shelter",   found:"piers", wall:9,  preset:"pv1",  wallType:"post", clad:"siding_h"}
@@ -4823,67 +4870,67 @@ function migrateLegacyPole(o){
   return o;
 }
 var STARTER_PRESETS = [
-  {id:"2car_garage", name:"2-Car Garage", desc:"24'×26'×10' · Slab · 2 OHDs", cfg:{
-    type:"garage", preset:"2car", width:24, length:26, wallHeight:10, foundation:"slab", foundationTouched:false,
-    wallType:"2x6", roof:"gable", loftPitch:10, vaulted:false, atticStorage:false, gableShelf:false,
+  {id:"2car_garage", name:"2-Car Garage", desc:"24'×26'×10' · Frost · 2 OHDs", cfg:{
+    type:"garage", style:"trad", roofPitch:null, scandiPitchTouched:false, preset:"2car", width:24, length:26, wallHeight:10, foundation:"frost", foundationTouched:false,
+    wallType:"2x6", roof:"gable", loftPitch:10, vaulted:false, ceilingPitch:0, ceilingLegacy:false, atticStorage:false, gableShelf:false, flatDir:"1-3", flatSlope:0.25, pavilionMode:"open",
     leanTo:false, leanWall:2, leanWidth:10, leanLength:null, leanOffset:0, leanSlope:0.25, leanSlopeTouched:false, leanBeamH:8,
-    insulation:"unheated", cladding:"siding_h", stoneSkirt:"none", roofMaterial:"metal",
+    insulation:"unheated", cladding:"siding_h", stoneSkirt:"none", roofMaterial:"metal", extColor:"clay", trimColor:"black", doorColor:"trim",
     doorCount:2, doorSize:"8x8", manDoors:1, windows:1, ohWall:1, manWall:2, winWall:2, ohPos:"center", manPos:"center", winPos:"even"
   }},
-  {id:"garage_leanto", name:"Garage + Lean-To", desc:"24'×26'×10' · 10' lean-to", cfg:{
-    type:"garage", preset:"2car", width:24, length:26, wallHeight:10, foundation:"slab", foundationTouched:false,
-    wallType:"2x6", roof:"gable", loftPitch:10, vaulted:false, atticStorage:false, gableShelf:false,
+  {id:"garage_leanto", name:"Garage + Lean-To", desc:"24'×26'×10' · Frost · 10' lean-to", cfg:{
+    type:"garage", style:"trad", roofPitch:null, scandiPitchTouched:false, preset:"2car", width:24, length:26, wallHeight:10, foundation:"frost", foundationTouched:false,
+    wallType:"2x6", roof:"gable", loftPitch:10, vaulted:false, ceilingPitch:0, ceilingLegacy:false, atticStorage:false, gableShelf:false, flatDir:"1-3", flatSlope:0.25, pavilionMode:"open",
     leanTo:true, leanWall:2, leanWidth:10, leanLength:26, leanOffset:0, leanSlope:0.25, leanSlopeTouched:false, leanBeamH:8,
-    insulation:"unheated", cladding:"siding_h", stoneSkirt:"none", roofMaterial:"metal",
+    insulation:"unheated", cladding:"siding_h", stoneSkirt:"none", roofMaterial:"metal", extColor:"clay", trimColor:"black", doorColor:"trim",
     doorCount:2, doorSize:"8x8", manDoors:1, windows:1, ohWall:1, manWall:2, winWall:2, ohPos:"center", manPos:"center", winPos:"center"
   }},
   {id:"loft_barn", name:"Loft Garage / Barn", desc:"28'×36'×10' · Frost · Loft", cfg:{
-    type:"loft", preset:"custom", width:28, length:36, wallHeight:10, foundation:"frost", foundationTouched:false,
-    wallType:"2x6", roof:"loft", loftPitch:10, loftWin:{1:"3x4",3:"3x4"}, loftWinInit:true, vaulted:false, atticStorage:false, gableShelf:false,
+    type:"loft", style:"trad", roofPitch:null, scandiPitchTouched:false, preset:"custom", width:28, length:36, wallHeight:10, foundation:"frost", foundationTouched:false,
+    wallType:"2x6", roof:"loft", loftPitch:10, loftWin:{1:"3x4",3:"3x4"}, loftWinInit:true, vaulted:false, ceilingPitch:0, ceilingLegacy:false, atticStorage:false, gableShelf:false, flatDir:"1-3", flatSlope:0.25, pavilionMode:"open",
     leanTo:false, leanWall:2, leanWidth:10, leanLength:null, leanOffset:0, leanSlope:0.25, leanSlopeTouched:false, leanBeamH:8,
-    insulation:"seasonal", cladding:"bnb", stoneSkirt:"none", roofMaterial:"metal",
+    insulation:"seasonal", cladding:"bnb", stoneSkirt:"none", roofMaterial:"metal", extColor:"clay", trimColor:"black", doorColor:"trim",
     doorCount:2, doorSize:"8x8", manDoors:1, windows:2, ohWall:1, manWall:2, winWall:2, ohPos:"center", manPos:"center", winPos:"center"
   }},
   {id:"pole_barn", name:"Pole Barn / Shop", desc:"30'×40'×12' · Post-frame", cfg:{
-    type:"garage", preset:"custom", width:30, length:40, wallHeight:12, foundation:"piers", foundationTouched:true,
-    wallType:"post", roof:"gable", loftPitch:10, vaulted:false, atticStorage:false, gableShelf:false,
+    type:"garage", style:"trad", roofPitch:null, scandiPitchTouched:false, preset:"custom", width:30, length:40, wallHeight:12, foundation:"piers", foundationTouched:true,
+    wallType:"post", roof:"gable", loftPitch:10, vaulted:false, ceilingPitch:0, ceilingLegacy:false, atticStorage:false, gableShelf:false, flatDir:"1-3", flatSlope:0.25, pavilionMode:"open",
     leanTo:false, leanWall:2, leanWidth:10, leanLength:null, leanOffset:0, leanSlope:0.25, leanSlopeTouched:false, leanBeamH:8,
-    insulation:"unheated", cladding:"metal", stoneSkirt:"none", roofMaterial:"metal",
+    insulation:"unheated", cladding:"metal", stoneSkirt:"none", roofMaterial:"metal", extColor:"clay", trimColor:"black", doorColor:"trim",
     doorCount:1, doorSize:"12x10", manDoors:1, windows:2, ohWall:1, manWall:1, winWall:2, ohPos:"center", manPos:"right", winPos:"even"
   }},
-  {id:"workshop", name:"Backyard Workshop", desc:"16'×24'×10' · 1 OHD + windows", cfg:{
-    type:"garage", preset:"custom", width:16, length:24, wallHeight:10, foundation:"slab", foundationTouched:false,
-    wallType:"2x6", roof:"gable", loftPitch:10, vaulted:false, atticStorage:false, gableShelf:false,
+  {id:"workshop", name:"Backyard Workshop", desc:"16'×24'×10' · Frost · 1 OHD", cfg:{
+    type:"garage", style:"trad", roofPitch:null, scandiPitchTouched:false, preset:"custom", width:16, length:24, wallHeight:10, foundation:"frost", foundationTouched:false,
+    wallType:"2x6", roof:"gable", loftPitch:10, vaulted:false, ceilingPitch:0, ceilingLegacy:false, atticStorage:false, gableShelf:false, flatDir:"1-3", flatSlope:0.25, pavilionMode:"open",
     leanTo:false, leanWall:2, leanWidth:10, leanLength:null, leanOffset:0, leanSlope:0.25, leanSlopeTouched:false, leanBeamH:8,
-    insulation:"seasonal", cladding:"siding_h", stoneSkirt:"none", roofMaterial:"metal",
+    insulation:"seasonal", cladding:"siding_h", stoneSkirt:"none", roofMaterial:"metal", extColor:"clay", trimColor:"black", doorColor:"trim",
     doorCount:1, doorSize:"8x8", manDoors:1, windows:2, ohWall:1, manWall:2, winWall:2, ohPos:"center", manPos:"left", winPos:"even"
   }},
-  {id:"backyard_studio", name:"Backyard Studio", desc:"16'\u00d724'\u00d710' \u00b7 Heated", cfg:{
-    type:"garage", preset:"studio", width:16, length:24, wallHeight:10, foundation:"slab", foundationTouched:false,
-    wallType:"2x6", roof:"gable", loftPitch:10, vaulted:false, atticStorage:false, gableShelf:false,
+  {id:"backyard_studio", name:"Backyard Studio", desc:"16'\u00d724'\u00d710' \u00b7 Frost \u00b7 Heated", cfg:{
+    type:"garage", style:"trad", roofPitch:null, scandiPitchTouched:false, preset:"studio", width:16, length:24, wallHeight:10, foundation:"frost", foundationTouched:false,
+    wallType:"2x6", roof:"gable", loftPitch:10, vaulted:false, ceilingPitch:0, ceilingLegacy:false, atticStorage:false, gableShelf:false, flatDir:"1-3", flatSlope:0.25, pavilionMode:"open",
     leanTo:false, leanWall:2, leanWidth:10, leanLength:null, leanOffset:0, leanSlope:0.25, leanSlopeTouched:false, leanBeamH:8,
-    insulation:"heated", cladding:"bnb", stoneSkirt:"none", roofMaterial:"metal",
+    insulation:"heated", cladding:"bnb", stoneSkirt:"none", roofMaterial:"metal", extColor:"clay", trimColor:"black", doorColor:"trim",
     doorCount:0, doorSize:"8x8", manDoors:1, windows:3, ohWall:1, manWall:1, winWall:2, ohPos:"center", manPos:"center", winPos:"even"
   }},
 ];
 var SCANDI_PRESETS = [
-  {id:"scandi_studio", name:"Scandi Studio / Bunkie", desc:"12'×16'×8' · Corrugated · 12:12", cfg:{
-    type:"garage", style:"scandi", preset:"custom", width:12, length:16, wallHeight:8, roofPitch:12,
-    foundation:"slab", foundationTouched:false, wallType:"2x6", roof:"gable", loftPitch:12, vaulted:false, atticStorage:false, gableShelf:false,
+  {id:"scandi_studio", name:"Scandi Studio / Bunkie", desc:"12'×16'×8' · Frost · 12:12", cfg:{
+    type:"garage", style:"scandi", preset:"custom", width:12, length:16, wallHeight:8, roofPitch:12, scandiPitchTouched:false,
+    foundation:"frost", foundationTouched:false, wallType:"2x6", roof:"gable", loftPitch:12, vaulted:false, ceilingPitch:0, ceilingLegacy:false, atticStorage:false, gableShelf:false, flatDir:"1-3", flatSlope:0.25, pavilionMode:"open",
     leanTo:false, leanWall:2, leanWidth:10, leanLength:null, leanOffset:0, leanSlope:2, leanSlopeTouched:false, leanBeamH:8,
     insulation:"heated", cladding:"corrugated", stoneSkirt:"none", roofMaterial:"metal", extColor:"darkgrey", trimColor:"black", doorColor:"black",
     doorCount:0, doorSize:"8x8", manDoors:1, windows:2, ohWall:1, manWall:1, winWall:2, ohPos:"center", manPos:"center", winPos:"even"
   }},
-  {id:"scandi_shop", name:"Scandi Single Garage / Shop", desc:"16'×24'×10' · Vert. Siding · 10:12", cfg:{
-    type:"garage", style:"scandi", preset:"custom", width:16, length:24, wallHeight:10, roofPitch:10,
-    foundation:"slab", foundationTouched:false, wallType:"2x6", roof:"gable", loftPitch:10, vaulted:false, atticStorage:false, gableShelf:false,
+  {id:"scandi_shop", name:"Scandi Single Garage / Shop", desc:"16'×24'×10' · Frost · 10:12", cfg:{
+    type:"garage", style:"scandi", preset:"custom", width:16, length:24, wallHeight:10, roofPitch:10, scandiPitchTouched:false,
+    foundation:"frost", foundationTouched:false, wallType:"2x6", roof:"gable", loftPitch:10, vaulted:false, ceilingPitch:0, ceilingLegacy:false, atticStorage:false, gableShelf:false, flatDir:"1-3", flatSlope:0.25, pavilionMode:"open",
     leanTo:false, leanWall:2, leanWidth:10, leanLength:null, leanOffset:0, leanSlope:2, leanSlopeTouched:false, leanBeamH:8,
     insulation:"seasonal", cladding:"bnb", stoneSkirt:"none", roofMaterial:"metal", extColor:"darkgrey", trimColor:"black", doorColor:"cedar",
     doorCount:1, doorSize:"8x8", manDoors:1, windows:2, ohWall:1, manWall:2, winWall:2, ohPos:"center", manPos:"left", winPos:"even"
   }},
-  {id:"scandi_garage", name:"Scandi Double Garage", desc:"24'×30'×10' · Black Metal · 10:12", cfg:{
-    type:"garage", style:"scandi", preset:"custom", width:24, length:30, wallHeight:10, roofPitch:10,
-    foundation:"slab", foundationTouched:false, wallType:"2x6", roof:"gable", loftPitch:12, vaulted:false, atticStorage:false, gableShelf:false,
+  {id:"scandi_garage", name:"Scandi Double Garage", desc:"24'×30'×10' · Frost · 10:12", cfg:{
+    type:"garage", style:"scandi", preset:"custom", width:24, length:30, wallHeight:10, roofPitch:10, scandiPitchTouched:false,
+    foundation:"frost", foundationTouched:false, wallType:"2x6", roof:"gable", loftPitch:12, vaulted:false, ceilingPitch:0, ceilingLegacy:false, atticStorage:false, gableShelf:false, flatDir:"1-3", flatSlope:0.25, pavilionMode:"open",
     leanTo:false, leanWall:2, leanWidth:10, leanLength:null, leanOffset:0, leanSlope:2, leanSlopeTouched:false, leanBeamH:8,
     insulation:"heated", cladding:"metal", stoneSkirt:"none", roofMaterial:"metal", extColor:"darkgrey", trimColor:"black", doorColor:"black",
     doorCount:2, doorSize:"8x8", manDoors:1, windows:3, ohWall:1, manWall:2, winWall:2, ohPos:"center", manPos:"left", winPos:"even"
@@ -4977,13 +5024,23 @@ function applyStarterPreset(id){
   Object.keys(c).forEach(function(k){
     S[k] = (c[k] && typeof c[k]==="object") ? Object.assign({}, c[k]) : c[k];
   });
+  S.style = c.style || "trad";
   S.orient = "gable";
   S.slabInsulation = (S.insulation === "heated");
   S.slabInsTouched = false;
   S.opsRebuild = true;
+  simpleLeanLocked = false;
+  simpleLeanBumpNote = "";
+  doorAutoZeroed = false;
+  vaultDropNote = "";
+  leanLedgerNote = "";
+  leanLedgerKey = "";
   if(S.roof === "loft"){
     S.loftWin = {1:"3x4", 3:"3x4"};
     S.loftWinInit = true;
+  } else {
+    S.loftWin = {1:"3x4", 3:"3x4"};
+    S.loftWinInit = false;
   }
   if(S.style === "scandi" && typeof opsFromLegacy === "function"){
     opsFromLegacy();
@@ -5161,7 +5218,7 @@ var S = {
   orient:"gable", doorCount:2, doorSize:"8x8", manDoors:1, windows:1,
   ohWall:1, ohPos:"center", manWall:2, manPos:"center", winWall:2, winPos:"even", elevWall:1, ops:null, stepWall:1,
   leanWall:2, leanWidth:10, leanLength:null, leanOffset:0, leanSlope:0.25, leanSlopeTouched:false, leanBeamH:8, flatDir:"1-3", flatSlope:0.25,
-  foundation:"slab", foundationTouched:false,
+  foundation:"frost", foundationTouched:false,
   roof:"gable", leanTo:false,
   wallType:"2x6", style:"trad", roofPitch:null, projectTitle:"", insulation:"unheated", cladding:"siding_h", stoneSkirt:"none", roofMaterial:"metal", slabInsulation:false, slabInsTouched:false, extColor:"clay", trimColor:"black", doorColor:"trim",
   loftPitch:10, loftWin:{1:"3x4",3:"3x4"}, loftWinInit:false, vaulted:false, ceilingPitch:0, atticStorage:false, gableShelf:false, pavilionMode:"open",
@@ -5430,7 +5487,12 @@ function syncControls(){
   (function(){ var sel = $("leanBeamH"); if(!sel) return; if(!sel.options.length){ sel.innerHTML = LEAN_BEAM_OPTS.map(function(v){ return '<option value="'+v+'">'+v+"'</option>"; }).join(""); }
     [].forEach.call(sel.options, function(o){ var v = parseInt(o.value,10); o.disabled = !leanBeamFits(v, S.leanWidth, S.leanSlope); });
     sel.value = String(S.leanBeamH); })();
-  $("leanNote").textContent = leanNote || (S.leanTo ? "Top of beam " + S.leanBeamH + "' · attaches to Wall " + S.leanWall + " at " + (Math.round(leanLedgerH()*100)/100) + "' (" + (leanTieInfo().tie==="roof" ? "ties into the main roof slope" : "wall ledger tie-in") + ")." : "");
+  var _lg = S.leanTo ? leanLedgerGeom() : null;
+  var _slm = $("simpleLeanMetaMain");
+  if(_slm && S.leanTo && _lg){
+    _slm.innerHTML = "Auto-configured: <strong>" + leanSlopeLabel(S.leanSlope) + " slope</strong> · ledger at <strong>" + fmtFtIn(_lg.attach) + "</strong> (under " + fmtFtIn(S.wallHeight) + " eave), <strong>" + fmtFtIn(S.leanBeamH) + "</strong> outer beam.";
+  }
+  $("leanNote").textContent = [simpleLeanBumpNote, leanNote].filter(Boolean).join(" ") || (S.leanTo ? "Top of beam " + S.leanBeamH + "' · attaches to Wall " + S.leanWall + " at " + fmtFtIn(_lg ? _lg.attach : leanLedgerH()) + " (" + (leanTieInfo().tie==="roof" ? "ties into the main roof slope" : "wall ledger tie-in") + ")." : "");
   if(!lsOk){ $("roofNote").textContent = "Lean-to needs main walls at least 8.17' so the top of beam can stay at the 8'-0\" minimum."; }
 //  $("manDoors").disabled = pavilion; $("windows").disabled = pavilion;
 }
@@ -5531,8 +5593,37 @@ document.getElementById("cfg").addEventListener("change", function(e){
       buildDims();
     }
   }
-  else if(id==="leanTo"){ S.leanTo = t.checked; if(S.leanTo){ S.leanWall = 2; S.leanSlopeTouched = false; S.leanWidth = 10; S.leanBeamH = 8; S.leanSlope = 0.25; S.leanLength = wallLen(2); S.leanOffset = 0; leanWant = null; leanWantWall = 2; leanSeenLen = S.leanLength; } }
-  else if(id==="leanWidth"){ S.leanWidth = parseInt(t.value,10); }
+  else if(id==="leanTo"){
+    S.leanTo = t.checked;
+    simpleLeanBumpNote = "";
+    if(S.leanTo){
+      S.leanWall = 2; S.leanWidth = 10; S.leanLength = wallLen(2); S.leanOffset = 0; leanWant = null; leanWantWall = 2; leanSeenLen = S.leanLength;
+      if(window.__UI_MODE === "simple"){
+        simpleLeanLocked = true;
+        if(S.wallHeight < 10){
+          var prevH = S.wallHeight;
+          S.wallHeight = 10;
+          simpleLeanBumpNote = "Main wall height raised from " + prevH + "' to 10' so the lean-to fits at a 1:12 slope with an 8'-0\" minimum beam.";
+        }
+        S.leanSlope = 1;
+        S.leanSlopeTouched = true;
+        S.leanBeamH = simpleLeanAutoBeamH(S.leanWidth, 1);
+      } else {
+        simpleLeanLocked = false;
+        S.leanSlopeTouched = false; S.leanBeamH = 8; S.leanSlope = 0.25;
+      }
+    } else {
+      simpleLeanLocked = false;
+    }
+  }
+  else if(id==="leanWidth"){
+    S.leanWidth = parseInt(t.value,10);
+    if(S.leanTo && simpleLeanLocked && window.__UI_MODE === "simple"){
+      S.leanSlope = 1;
+      S.leanSlopeTouched = true;
+      S.leanBeamH = simpleLeanAutoBeamH(S.leanWidth, 1);
+    }
+  }
   else if(id==="leanBeamH"){ S.leanBeamH = Math.max(8, parseInt(t.value,10) || 8); }
   else if(id==="flatDir"){ S.flatDir = t.value; }
   else if(id==="flatSlope"){ S.flatSlope = parseFloat(t.value); }
@@ -5550,7 +5641,20 @@ document.getElementById("cfg").addEventListener("change", function(e){
     var match = PRESETS[S.type].filter(function(x){return x[2]===S.width && x[3]===S.length;})[0];
     S.preset = match ? match[0] : "custom";
   }
-  else if(id==="wallHeight"){ S.wallHeight = parseInt(t.value,10); }
+  else if(id==="wallHeight"){
+    S.wallHeight = parseInt(t.value,10);
+    simpleLeanBumpNote = "";
+    if(S.leanTo && simpleLeanLocked && window.__UI_MODE === "simple"){
+      if(S.wallHeight < 10){
+        var prevWH = S.wallHeight;
+        S.wallHeight = 10;
+        simpleLeanBumpNote = "Main wall height raised from " + prevWH + "' to 10' so the lean-to fits at a 1:12 slope with an 8'-0\" minimum beam.";
+      }
+      S.leanSlope = 1;
+      S.leanSlopeTouched = true;
+      S.leanBeamH = simpleLeanAutoBeamH(S.leanWidth, 1);
+    }
+  }
   else if(id==="doorCount"){
     S.doorCount = parseInt(t.value,10); doorAutoZeroed = false;
     if(S.doorCount>0 && !comboFits(S.doorCount, S.doorSize)){
@@ -5567,7 +5671,7 @@ document.getElementById("cfg").addEventListener("change", function(e){
   else if(id==="wallType"){
     S.wallType = t.value;
     if(S.wallType==="post" && S.foundation!=="piers"){ S.foundation = "piers"; S.foundationTouched = true; }
-    else if(S.wallType!=="post" && S.foundation==="piers"){ S.foundation = "slab"; S.foundationTouched = true; }
+    else if(S.wallType!=="post" && S.foundation==="piers"){ S.foundation = "frost"; S.foundationTouched = true; }
   }
   else if(id){ S[id] = t.value; }
   if(S.starterPreset) S.starterPreset = "";
@@ -5665,7 +5769,21 @@ function leanStep(){ return (S.type==="pole" || S.type==="ag") ? 8 : 2; }
 /* v2.4 lean-to beam-height rules (Ryan): top of outer beam >= 8'-0" (never lower);
    upper attachment on the main wall = beam height + projection * slope/12, and must be <= main wall height. */
 var leanNote = "";
+var simpleLeanLocked = false;
+var simpleLeanBumpNote = "";
 var LEAN_BEAM_OPTS = [8,9,10,11,12,13,14];
+function simpleLeanAutoBeamH(depth, slope){
+  depth = depth === undefined ? S.leanWidth : depth;
+  slope = slope === undefined ? 1 : slope;
+  var best = 8;
+  for(var i = 0; i < LEAN_BEAM_OPTS.length; i++){
+    var bh = LEAN_BEAM_OPTS[i];
+    if(bh > S.wallHeight) continue;
+    var g = leanLedgerGeom(bh, depth, slope);
+    if(!g.clamped && g.attach <= S.wallHeight + 1e-6 && leanBeamFits(bh, depth, slope)) best = bh;
+  }
+  return best;
+}
 function leanBeamH(){ return Math.max(8, S.leanBeamH || 8); }
 function leanOuterH(depth, slope){ return leanBeamH(); }
 function leanLedgerH(depth, slope){ return leanBeamH() + (depth===undefined ? S.leanWidth : depth) * ((slope||S.leanSlope)/12); }
@@ -10435,9 +10553,10 @@ function renderDoorWallRule(){
     });
     sel.value = S.wallHeight;
   }
-  var dwn3 = [doorWallNote, leanLedgerNote].filter(Boolean).join(" ");
+  var dwn3 = [doorWallNote, leanLedgerNote, simpleLeanBumpNote].filter(Boolean).join(" ");
+  var dwn1 = [doorWallNote, (leanLedgerNote && /wall height raised/i.test(leanLedgerNote) ? leanLedgerNote : ""), simpleLeanBumpNote].filter(Boolean).join(" ");
   var n1 = $("doorWallNote");
-  if(n1){ n1.textContent = doorWallNote; n1.hidden = !doorWallNote; }
+  if(n1){ n1.textContent = dwn1; n1.hidden = !dwn1; }
   var n3 = $("doorWallNote3");
   if(n3){ n3.textContent = dwn3; n3.hidden = !dwn3; }
   var ln = $("leanNote");
@@ -10549,6 +10668,45 @@ function leanOpItem(w, opObj){
   } catch(e){}
   return null;
 }
+function leanLedgerGeomAtH(H, beam, depth, slope){
+  beam = Math.max(8, beam || 8);
+  var postLine = Math.max(0, depth - LEAN_OVH_FT);
+  var rd = leanRafterVertFt(depth, slope);
+  var ml = slope / 12;
+  var attach = beam + postLine * ml + rd;
+  return { beam: beam, attach: attach, ledgerUnder: attach - rd, rd: rd, fitsEave: attach <= H + 1e-6 && beam <= H + 1e-6 };
+}
+function bestLeanAdjustmentFor(H, depth, curSlope, curBeam, needMin){
+  /* Candidate slopes: keep current slope first (never drop below 1:12 when changing slope!).
+     If curSlope is 0.25 (explicit 1/4:12 membrane), try raising beam at 0.25 first, then >= 1:12 slopes. */
+  var slopes = [];
+  if(Math.abs(curSlope - 0.25) < 1e-6) slopes.push(0.25);
+  var stdSlopes = [1, 2, 3, 4];
+  if(curSlope >= 1 - 1e-6) slopes.push(curSlope);
+  stdSlopes.slice().sort(function(a, b){ return Math.abs(a - curSlope) - Math.abs(b - curSlope); }).forEach(function(sl){
+    if(slopes.every(function(x){ return Math.abs(x - sl) > 1e-6; })) slopes.push(sl);
+  });
+  for(var si = 0; si < slopes.length; si++){
+    var sl = slopes[si];
+    /* Try beams in LEAN_BEAM_OPTS: prefer lowest beam >= curBeam that clears; if none >= curBeam fits under eave, try lower beam >= 8 with steeper slope */
+    var beamOrder = LEAN_BEAM_OPTS.filter(function(b){ return b >= curBeam - 1e-9; })
+      .concat(LEAN_BEAM_OPTS.filter(function(b){ return b < curBeam - 1e-9; }).reverse());
+    for(var bi = 0; bi < beamOrder.length; bi++){
+      var bh = beamOrder[bi];
+      var gt = leanLedgerGeomAtH(H, bh, depth, sl);
+      if(gt.fitsEave && gt.ledgerUnder + 1e-6 >= needMin){
+        return { H: H, bh: bh, sl: sl, g: gt };
+      }
+    }
+  }
+  return null;
+}
+function opHumanName(o){
+  if(!o) return "opening";
+  if(o.kind === "oh"){ var d = sizeDims(o.size || S.doorSize); return d.w + "' × " + d.h + "' overhead door"; }
+  if(o.kind === "man") return '36" × 80" man door';
+  return (o.size || "window") + " window";
+}
 function enforceLeanLedgerRule(){
   if(!S.leanTo || isOpenPavilion() || !S.ops){
     leanLedgerNote = ""; leanLedgerKey = ""; return;
@@ -10567,69 +10725,128 @@ function enforceLeanLedgerRule(){
     return it && it.a < lsp.s1 - 1e-6 && it.b > lsp.s0 + 1e-6;
   });
   if(!overlapping.length) return;
-  var msgs = [];
-  var changed = false;
+
   var g = leanLedgerGeom();
-  overlapping.forEach(function(o){
-    if(o.kind !== "oh") return;
-    var d = sizeDims(o.size || S.doorSize);
-    var minH = leanMinOhForWidth(d.w);
-    if(d.h > g.ledgerUnder - LEAN_LEDGER_HDR_OH + 1e-6 && minH > g.ledgerUnder - LEAN_LEDGER_HDR_OH + 1e-6){
-      var prevB = leanBeamH();
-      var needMin = minH + LEAN_LEDGER_HDR_OH;
-      var raised = null;
-      for(var i = 0; i < LEAN_BEAM_OPTS.length; i++){
-        var bh = LEAN_BEAM_OPTS[i];
-        if(bh <= prevB + 1e-9) continue;
-        var gt = leanLedgerGeom(bh, S.leanWidth, S.leanSlope);
-        if(!gt.clamped && gt.ledgerUnder + 1e-6 >= needMin && leanBeamFits(bh, S.leanWidth, S.leanSlope)){
-          raised = { bh: bh, g: gt };
-          break;
-        }
-      }
-      if(raised){
-        S.leanBeamH = raised.bh;
-        g = raised.g;
-        changed = true;
-        msgs.push("Lean-to beam height raised from " + fmtFtIn(prevB) + " to " + fmtFtIn(raised.bh) + ": the " + d.w + "' × " + d.h + "' overhead door (Wall " + lw + ") overlaps the lean-to and needs at least " + fmtFtIn(needMin) + " under the ledger (door + 12\" header allowance).");
-      }
-    }
-  });
-  g = leanLedgerGeom();
-  overlapping.forEach(function(o){
+  var conflicts = overlapping.filter(function(o){
     var hdrD = opHeaderDepthFt(o);
     var maxH = g.ledgerUnder - hdrD;
     if(o.kind === "win"){
       var wd = winDims(o.size || "3x4");
       var wHead = 80 / 12;
       var wSill = Math.max(0, wHead - wd.h);
-      if(wSill >= g.attach - 1e-6) return;
-      if(wHead > maxH + 1e-6){
-        msgs.push("Window on Wall " + lw + " overlaps the lean-to and exceeds the ledger underside (" + fmtFtIn(g.ledgerUnder) + " minus 7-1/4\" header allowance).");
-      }
-      return;
+      if(wSill >= g.attach - 1e-6) return false;
+      return wHead > maxH + 1e-6;
     }
-    if(o.kind === "man"){
-      if(80 / 12 > maxH + 1e-6){
-        msgs.push("36\" × 80\" man door on Wall " + lw + " exceeds the lean-to ledger underside (" + fmtFtIn(g.ledgerUnder) + " minus 7-1/4\" header allowance).");
-      }
-      return;
+    if(o.kind === "man") return (80 / 12) > maxH + 1e-6;
+    if(o.kind === "oh"){ return sizeDims(o.size || S.doorSize).h > maxH + 1e-6; }
+    return false;
+  });
+  if(!conflicts.length) return;
+
+  /* Compute the required underside-of-ledger height to keep ALL overlapping openings intact */
+  var needLedgerUnder = 0;
+  var tallestOp = conflicts[0];
+  conflicts.forEach(function(o){
+    var hReq = (o.kind === "oh" ? sizeDims(o.size || S.doorSize).h : 80 / 12) + opHeaderDepthFt(o);
+    if(hReq > needLedgerUnder){ needLedgerUnder = hReq; tallestOp = o; }
+  });
+
+  var prevH = S.wallHeight, prevB = leanBeamH(), prevSl = S.leanSlope;
+  var msgs = [];
+  var changed = false;
+  var opLabel = opHumanName(tallestOp);
+
+  /* Priority (1): keep the opening and raise the lean-to ledger/attachment height up to just below the main wall eave
+     (keeping at least 1:12 slope when adjusting slope; lowering outer beam only if paired with a steeper slope while keeping clearance). */
+  var sol = bestLeanAdjustmentFor(prevH, S.leanWidth, prevSl, prevB, needLedgerUnder);
+
+  /* Priority (2): if it still doesn't fit under the current main wall eave, raise the main wall height to the next allowed value
+     (respecting the door-to-wall rule) and re-solve lean-to beam/slope. */
+  if(!sol){
+    var wallOpts = [8, 9, 10, 12, 14, 16];
+    var minDoorH = Math.max(prevH, minWallForDoors());
+    for(var wi = 0; wi < wallOpts.length; wi++){
+      var hCand = wallOpts[wi];
+      if(hCand <= prevH + 1e-9 || hCand < minDoorH - 1e-9) continue;
+      var s2 = bestLeanAdjustmentFor(hCand, S.leanWidth, prevSl, prevB, needLedgerUnder);
+      if(s2){ sol = s2; break; }
     }
-    if(o.kind === "oh"){
-      var d = sizeDims(o.size || S.doorSize);
-      if(d.h > maxH + 1e-6){
+  }
+
+  if(sol){
+    var parts = [];
+    if(sol.H !== prevH){
+      S.wallHeight = sol.H;
+      parts.push("main wall height raised from " + fmtFtIn(prevH) + " to " + fmtFtIn(sol.H));
+      changed = true;
+    }
+    if(sol.bh !== prevB){
+      S.leanBeamH = sol.bh;
+      parts.push("lean-to outer beam " + (sol.bh > prevB ? "raised" : "lowered") + " from " + fmtFtIn(prevB) + " to " + fmtFtIn(sol.bh));
+      changed = true;
+    }
+    if(Math.abs(sol.sl - prevSl) > 1e-6){
+      S.leanSlope = sol.sl;
+      S.leanSlopeTouched = true;
+      parts.push("lean-to slope adjusted from " + leanSlopeLabel(prevSl) + " to " + leanSlopeLabel(sol.sl));
+      changed = true;
+    }
+    g = leanLedgerGeom();
+    if(parts.length){
+      msgs.push("Kept the " + opLabel + " on Wall " + lw + ": " + parts.join(", ") + " so the lean-to ledger underside (" + fmtFtIn(g.ledgerUnder) + ") clears the opening + header allowance (" + fmtFtIn(needLedgerUnder) + ").");
+    }
+  } else {
+    /* Priority (3): even at the 16' max main wall height, raise wall & lean-to ledger as high as fits under the eave FIRST
+       so we minimize any opening cap (e.g. 12'×14' -> 12'×12' instead of 12'×8'). */
+    var maxWall = 16;
+    var bestFallback = null;
+    var fbSlopes = [];
+    if(Math.abs(prevSl - 0.25) < 1e-6) fbSlopes.push(0.25);
+    if(prevSl >= 1 - 1e-6) fbSlopes.push(prevSl);
+    [1,2,3,4].forEach(function(sl){ if(fbSlopes.every(function(x){ return Math.abs(x - sl) > 1e-6; })) fbSlopes.push(sl); });
+    var tryH = (prevH < maxWall) ? [maxWall] : [prevH];
+    tryH.forEach(function(hF){
+      fbSlopes.forEach(function(sl){
+        LEAN_BEAM_OPTS.forEach(function(bh){
+          var gt = leanLedgerGeomAtH(hF, bh, S.leanWidth, sl);
+          if(gt.fitsEave){
+            if(!bestFallback || gt.ledgerUnder > bestFallback.g.ledgerUnder + 1e-6 || (Math.abs(gt.ledgerUnder - bestFallback.g.ledgerUnder) <= 1e-6 && Math.abs(sl - prevSl) < Math.abs(bestFallback.sl - prevSl))){
+              bestFallback = { H: hF, bh: bh, sl: sl, g: gt };
+            }
+          }
+        });
+      });
+    });
+    if(bestFallback && bestFallback.g.ledgerUnder > leanLedgerGeom().ledgerUnder + 1e-6){
+      var fbParts = [];
+      if(bestFallback.H !== prevH){ S.wallHeight = bestFallback.H; fbParts.push("main wall height raised from " + fmtFtIn(prevH) + " to " + fmtFtIn(bestFallback.H)); changed = true; }
+      if(bestFallback.bh !== prevB){ S.leanBeamH = bestFallback.bh; fbParts.push("lean-to outer beam " + (bestFallback.bh > prevB ? "raised" : "lowered") + " from " + fmtFtIn(prevB) + " to " + fmtFtIn(bestFallback.bh)); changed = true; }
+      if(Math.abs(bestFallback.sl - prevSl) > 1e-6){ S.leanSlope = bestFallback.sl; S.leanSlopeTouched = true; fbParts.push("lean-to slope adjusted from " + leanSlopeLabel(prevSl) + " to " + leanSlopeLabel(bestFallback.sl)); changed = true; }
+      if(fbParts.length) msgs.push("Raised clearance as high as allowed (" + fbParts.join(", ") + ").");
+    }
+    g = leanLedgerGeom();
+    conflicts.forEach(function(o){
+      var hdrD = opHeaderDepthFt(o);
+      var maxH = g.ledgerUnder - hdrD;
+      if(o.kind === "win"){
+        msgs.push("Window on Wall " + lw + " overlaps the lean-to and exceeds the ledger underside (" + fmtFtIn(g.ledgerUnder) + " minus 7-1/4\" header allowance) even at the 16' max main wall height.");
+      } else if(o.kind === "man"){
+        msgs.push("36\" × 80\" man door on Wall " + lw + " exceeds the lean-to ledger underside (" + fmtFtIn(g.ledgerUnder) + " minus 7-1/4\" header allowance) even at the 16' max main wall height.");
+      } else if(o.kind === "oh"){
+        var d = sizeDims(o.size || S.doorSize);
         var best = bestOhSizeForHeight(o.size || S.doorSize, maxH);
         if(best){
           var oldLbl = d.w + "' × " + d.h + "'";
           o.size = best[0];
           changed = true;
-          msgs.push("Overhead door on Wall " + lw + " resized from " + oldLbl + " to " + best[1] + "' × " + best[2] + "': it overlaps the lean-to on Wall " + lw + ", where the underside of the ledger is " + fmtFtIn(g.ledgerUnder) + " (allows up to " + fmtFtIn(maxH) + " door height with a 12\" header allowance). Raise the lean-to beam height or slope, or move the door outside the lean-to footprint, for a taller door.");
+          msgs.push("Overhead door on Wall " + lw + " capped from " + oldLbl + " to " + best[1] + "' × " + best[2] + "': even at the 16' max main wall height and adjusted lean-to slope/beam, the ledger underside (" + fmtFtIn(g.ledgerUnder) + ") cannot clear the " + oldLbl + " door + 12\" header allowance. Move the door outside the lean-to or reduce the lean-to projection for a taller door.");
         } else {
-          msgs.push("Overhead door (" + d.w + "' × " + d.h + "') on Wall " + lw + " overlaps the lean-to, where the underside of the ledger is " + fmtFtIn(g.ledgerUnder) + " (allows up to " + fmtFtIn(maxH) + " door height with a 12\" header allowance). Raise the wall height, beam height, or slope, or move the door outside the lean-to.");
+          msgs.push("Overhead door (" + d.w + "' × " + d.h + "') on Wall " + lw + " overlaps the lean-to and cannot clear the ledger underside (" + fmtFtIn(g.ledgerUnder) + ") even at the 16' max main wall height. Move the door outside the lean-to or reduce the lean-to projection.");
         }
       }
-    }
-  });
+    });
+  }
+
   if(changed){
     syncLegacyFromOps();
     leanLedgerNote = msgs.join(" ");
@@ -11879,7 +12096,7 @@ function getTrustedCanboroParentOrigin(){
 /* ================= Dec 24 UI System: Simple/Advanced toggle, grouped mobile view bar, modal UX ================= */
 (function(){
   var UI_MODE = "simple";
-  var SIMPLE_STEPS = [1, 3, 6, 7];
+  var SIMPLE_STEPS = [1, 3, 5, 6, 7];
   var ADV_STEPS = [1, 2, 3, 4, 5, 6, 7];
   var STEP_TITLES = {
     1: "Building & Size",
@@ -11907,7 +12124,7 @@ function getTrustedCanboroParentOrigin(){
     var help = document.getElementById("uiModeHelp");
     if(help){
       if(UI_MODE === "simple"){
-        help.innerHTML = 'Showing essentials. Switch to <button type="button" class="mode-inline-link" id="uiModeSwitchLink">Advanced</button> for wall height, foundation, roof pitch, ceiling vault &amp; lean-to.';
+        help.innerHTML = 'Showing essentials. Switch to <button type="button" class="mode-inline-link" id="uiModeSwitchLink">Advanced</button> for foundation, roof pitch, ceiling vault, and lean-to slope/beam height.';
       } else {
         help.innerHTML = 'Showing all options. Switch to <button type="button" class="mode-inline-link" id="uiModeSwitchLink">Simple</button> for a streamlined view (keeps all your settings).';
       }
@@ -11927,6 +12144,9 @@ function getTrustedCanboroParentOrigin(){
         }
       }
     });
+    if(UI_MODE === "advanced" && typeof simpleLeanLocked !== "undefined"){
+      simpleLeanLocked = false;
+    }
     /* If switching to Simple while an advanced-only step is open, open Step 01 without touching any state values */
     if(UI_MODE === "simple" && typeof ACC_OPEN !== "undefined" && SIMPLE_STEPS.indexOf(ACC_OPEN) < 0 && typeof accSet === "function"){
       accSet(1);
@@ -11939,6 +12159,8 @@ function getTrustedCanboroParentOrigin(){
     if(mBtn){ applyUiMode(mBtn.getAttribute("data-uimode")); return; }
     var lk = e.target.closest ? e.target.closest("#uiModeSwitchLink") : null;
     if(lk){ applyUiMode(UI_MODE === "simple" ? "advanced" : "simple"); return; }
+    var slk = e.target.closest ? e.target.closest("#simpleLeanAdvLink") : null;
+    if(slk){ applyUiMode("advanced"); return; }
   });
 
   /* Sync mobile grouped view bar (Plan | Walls | 3D) with #pvTabsFlat */
@@ -12021,7 +12243,7 @@ function getTrustedCanboroParentOrigin(){
     var el = document.getElementById(id);
     if(el) el.addEventListener("click", function(){
       var det = document.getElementById("modalSummaryDetails");
-      if(det) det.open = false;
+      if(det) det.open = true;
       var ok = document.getElementById("modalOk");
       if(ok) ok.hidden = false;
       var cl = document.getElementById("modalClose");
