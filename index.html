@@ -8336,10 +8336,16 @@ function reconcileOpsWithLegacy(){
 }
 /* ================= v2.0 Step 03 per-wall UI ================= */
 var step3Note = "";
-function opSizeOptions(w, current){
+function opSizeOptions(w, current, opObj){
+  var it = opObj ? leanOpItem(w, opObj) : null;
+  var overL = it ? leanOverlapItem(it, w) : false;
+  var maxLH = overL ? leanMaxOhHeight() : 1e9;
   return doorSizeList().map(function(ds){
     var okH = S.wallHeight >= minWallHeightFor(ds[2]);
-    return '<option value="'+ds[0]+'"'+(ds[0]===current?' selected':'')+'>'+ds[1]+"' × "+ds[2]+"'"+(okH?'':' (raises walls to '+ft(minWallHeightFor(ds[2]))+')')+'</option>';
+    var okL = !overL || ds[2] <= maxLH + 1e-6;
+    var dis = (!okL && ds[0] !== current) ? ' disabled' : '';
+    var suffix = !okL ? ' (above lean-to ledger · max '+fmtFtIn(maxLH)+')' : (okH ? '' : ' (raises walls to '+ft(minWallHeightFor(ds[2]))+')');
+    return '<option value="'+ds[0]+'"'+(ds[0]===current?' selected':'')+dis+'>'+ds[1]+"' × "+ds[2]+"'"+suffix+'</option>';
   }).join("");
 }
 function renderStep3(){
@@ -8363,7 +8369,7 @@ function renderStep3(){
   var counts = {oh:0, man:0, win:0};
   list.innerHTML = rows.map(function(o, idx){
     counts[o.kind]++;
-    var sizeCell = o.kind==="oh" ? '<select class="op-size" data-opsize="'+o.id+'" aria-label="Overhead door size">'+opSizeOptions(w, o.size)+'</select>' : (o.kind==="win" ? '<select class="op-size" data-opsize="'+o.id+'" aria-label="Window size">'+winSizeOptions(o.size)+'</select>' : '<span class="op-size"></span>');
+    var sizeCell = o.kind==="oh" ? '<select class="op-size" data-opsize="'+o.id+'" aria-label="Overhead door size">'+opSizeOptions(w, o.size, o)+'</select>' : (o.kind==="win" ? '<select class="op-size" data-opsize="'+o.id+'" aria-label="Window size">'+winSizeOptions(o.size)+'</select>' : '<span class="op-size"></span>');
     var pos = ["left","center","right"].map(function(pn){ return '<button type="button" data-oppos="'+o.id+'" data-pos="'+pn+'" aria-pressed="'+(o.pos===pn)+'">'+pn.charAt(0).toUpperCase()+pn.slice(1)+'</button>'; }).join("");
     var ordBtns = '<span class="op-ord"><button type="button" data-opmove="'+o.id+'" data-mdir="-1" aria-label="Move opening left / up" title="Move left (up in list)"'+(idx===0?' disabled':'')+'>▲</button><button type="button" data-opmove="'+o.id+'" data-mdir="1" aria-label="Move opening right / down" title="Move right (down in list)"'+(idx===rows.length-1?' disabled':'')+'>▼</button></span>';
     return '<div class="op-row" data-op="'+o.id+'"><span class="op-name"><i style="background:'+colors[o.kind]+'"></i>'+names[o.kind]+(counts[o.kind]>1 || rows.filter(function(x){return x.kind===o.kind;}).length>1 ? ' '+counts[o.kind] : '')+'</span>'+sizeCell+'<span class="op-nudge">'+ordBtns+'<span class="op-shift"><button type="button" data-opnudge="'+o.id+'" data-dir="-1" aria-label="Nudge 6 inches left" title="Nudge 6&quot; left">◀ 6"</button><button type="button" data-opnudge="'+o.id+'" data-dir="1" aria-label="Nudge 6 inches right" title="Nudge 6&quot; right">6" ▶</button></span><span class="op-off'+(o.nudgeFt ? '' : ' is-zero')+'" aria-hidden="'+(o.nudgeFt ? 'false' : 'true')+'">'+(o.nudgeFt ? fmtNudgeV27(o.nudgeFt) : '+0"')+'</span></span><span class="op-pos" role="group" aria-label="Position">'+pos+'</span><button type="button" class="op-x" data-opdel="'+o.id+'" aria-label="Remove" title="Remove">×</button></div>';
@@ -10429,16 +10435,208 @@ function renderDoorWallRule(){
     });
     sel.value = S.wallHeight;
   }
-  ["doorWallNote", "doorWallNote3"].forEach(function(id){
-    var n = $(id);
-    if(n){ n.textContent = doorWallNote; n.hidden = !doorWallNote; }
-  });
+  var dwn3 = [doorWallNote, leanLedgerNote].filter(Boolean).join(" ");
+  var n1 = $("doorWallNote");
+  if(n1){ n1.textContent = doorWallNote; n1.hidden = !doorWallNote; }
+  var n3 = $("doorWallNote3");
+  if(n3){ n3.textContent = dwn3; n3.hidden = !dwn3; }
+  var ln = $("leanNote");
+  if(ln && leanLedgerNote){
+    var ltCur = ln.textContent || "";
+    ln.textContent = leanLedgerNote + (ltCur && ltCur.indexOf(leanLedgerNote) < 0 ? " · " + ltCur : "");
+  }
   /* repeat under the preview so the note is visible whichever step is open */
   var pd = $("pvDropNote");
-  if(pd && doorWallNote){
+  if(pd && dwn3){
     var cur = pd.hidden ? "" : pd.textContent;
-    pd.textContent = doorWallNote + (cur && cur.indexOf(doorWallNote) < 0 ? " " + cur : "");
+    pd.textContent = dwn3 + (cur && cur.indexOf(dwn3) < 0 ? " " + cur : "");
     pd.hidden = false;
+  }
+}
+
+/* ================= Dec 24 lean-to door/window ledger rule (Ryan) =================
+   On a wall hosting a lean-to, any door or window overlapping the lean-to's horizontal
+   footprint must have its top + header depth at or below the underside of the lean-to
+   ledger/roof framing where it meets the wall. Matches generate_concept_pdf.py lean_geom()
+   (LEAN_OVH = 1', rafter depth perpendicular to slope). Clerestory windows sitting entirely
+   above the lean-to roof top are allowed. */
+var LEAN_OVH_FT = 1.0;
+var LEAN_LEDGER_HDR_OH = 1.0;        /* 12" conservative (covers 2x12 / 11-7/8" LVL) */
+var LEAN_LEDGER_HDR_SM = 7.25 / 12;  /* 2x8 conservative for man doors & windows */
+var leanLedgerNote = "";
+var leanLedgerKey = "";
+function leanRafterDepthIn(proj){
+  if(proj <= 10 + 1e-9) return 5.5;
+  if(proj <= 12 + 1e-9) return 7.25;
+  if(proj <= 16 + 1e-9) return 9.25;
+  return 11.25;
+}
+function leanRafterVertFt(proj, slope){
+  return (leanRafterDepthIn(proj) / 12) / Math.cos(Math.atan((slope || 0.25) / 12));
+}
+function leanLedgerGeom(beam, depth, slope){
+  beam = beam === undefined ? leanBeamH() : Math.max(8, beam || 8);
+  depth = depth === undefined ? S.leanWidth : depth;
+  slope = slope === undefined ? S.leanSlope : slope;
+  var postLine = Math.max(0, depth - LEAN_OVH_FT);
+  var rd = leanRafterVertFt(depth, slope);
+  var ml = slope / 12;
+  var attach = beam + postLine * ml + rd;
+  var clamped = false;
+  var H = S.wallHeight;
+  var roof = S.roof;
+  var hostIsEave = (roof !== "flat") && !wallIsGable(S.leanWall);
+  var mMain = roof !== "flat" ? leanMainPitch() : 0;
+  if(attach > H + 1e-6){
+    var heel = ((roof === "loft" ? 7.25 : 3.5) / 12) / Math.cos(Math.atan(mMain));
+    if(hostIsEave && ml < mMain - 1e-9 && attach > H + heel + 1e-6){
+      var dInt = (attach - H) / (mMain - ml);
+      var zInt = H + dInt * mMain;
+      var zLim = leanRidgeH() - 0.5;
+      if(zInt > zLim){
+        zInt = zLim;
+        dInt = (zInt - H) / mMain;
+        attach = zInt - dInt * ml;
+        beam = Math.max(8, attach - postLine * ml - rd);
+        clamped = true;
+      }
+    } else {
+      var lim = (roof !== "flat" && wallIsGable(S.leanWall)) ? (leanRidgeH() - 0.5)
+              : (hostIsEave ? (H + heel) : H);
+      if(attach > lim){
+        attach = lim;
+        beam = Math.max(8, attach - postLine * ml - rd);
+        clamped = true;
+      }
+    }
+  }
+  return { beam: beam, attach: attach, ledgerUnder: attach - rd, rd: rd, clamped: clamped };
+}
+function opHeaderDepthFt(o){ return (o && o.kind === "oh") ? LEAN_LEDGER_HDR_OH : LEAN_LEDGER_HDR_SM; }
+function leanOverlapItem(it, lw){
+  if(!S.leanTo || isOpenPavilion() || lw !== S.leanWall || !it) return false;
+  var lsp = leanSpanFt(lw);
+  return it.a < lsp.s1 - 1e-6 && it.b > lsp.s0 + 1e-6;
+}
+function leanMaxOhHeight(beam){
+  return leanLedgerGeom(beam, S.leanWidth, S.leanSlope).ledgerUnder - LEAN_LEDGER_HDR_OH;
+}
+function leanMinOhForWidth(wFt){
+  var list = doorSizeList().filter(function(ds){ return ds[1] === wFt; });
+  if(!list.length) return (S.style === "scandi") ? 7 : 8;
+  return Math.min.apply(null, list.map(function(ds){ return ds[2]; }));
+}
+function bestOhSizeForHeight(curSize, maxH){
+  var d = sizeDims(curSize);
+  var list = doorSizeList().filter(function(ds){ return ds[1] === d.w && ds[2] <= maxH + 1e-6; })
+                           .sort(function(a, b){ return b[2] - a[2]; });
+  return list.length ? list[0] : null;
+}
+function leanLedgerRuleSig(){
+  if(!S.leanTo) return "";
+  return [S.wallHeight, S.leanWall, S.leanWidth, S.leanLength, S.leanOffset, S.leanSlope, S.leanBeamH, S.style, S.roof, effRoofPitch(),
+    JSON.stringify((S.ops && S.ops[S.leanWall]) || [])].join("|");
+}
+function leanOpItem(w, opObj){
+  if(!opObj) return null;
+  var items = (LAYOUT && LAYOUT.walls && LAYOUT.walls[w]) ? LAYOUT.walls[w] : null;
+  if(items){
+    for(var i = 0; i < items.length; i++){ if(items[i].id === opObj.id) return items[i]; }
+  }
+  try {
+    var r = layoutWallV2(w).items;
+    for(var j = 0; j < r.length; j++){ if(r[j].id === opObj.id) return r[j]; }
+  } catch(e){}
+  return null;
+}
+function enforceLeanLedgerRule(){
+  if(!S.leanTo || isOpenPavilion() || !S.ops){
+    leanLedgerNote = ""; leanLedgerKey = ""; return;
+  }
+  var curSig = leanLedgerRuleSig();
+  if(leanLedgerNote && leanLedgerKey !== curSig) leanLedgerNote = "";
+  var lw = S.leanWall;
+  var wops = S.ops[lw] || [];
+  if(!wops.length) return;
+  var items = layoutWallV2(lw).items;
+  var byId = {};
+  items.forEach(function(it){ byId[it.id] = it; });
+  var lsp = leanSpanFt(lw);
+  var overlapping = wops.filter(function(o){
+    var it = byId[o.id];
+    return it && it.a < lsp.s1 - 1e-6 && it.b > lsp.s0 + 1e-6;
+  });
+  if(!overlapping.length) return;
+  var msgs = [];
+  var changed = false;
+  var g = leanLedgerGeom();
+  overlapping.forEach(function(o){
+    if(o.kind !== "oh") return;
+    var d = sizeDims(o.size || S.doorSize);
+    var minH = leanMinOhForWidth(d.w);
+    if(d.h > g.ledgerUnder - LEAN_LEDGER_HDR_OH + 1e-6 && minH > g.ledgerUnder - LEAN_LEDGER_HDR_OH + 1e-6){
+      var prevB = leanBeamH();
+      var needMin = minH + LEAN_LEDGER_HDR_OH;
+      var raised = null;
+      for(var i = 0; i < LEAN_BEAM_OPTS.length; i++){
+        var bh = LEAN_BEAM_OPTS[i];
+        if(bh <= prevB + 1e-9) continue;
+        var gt = leanLedgerGeom(bh, S.leanWidth, S.leanSlope);
+        if(!gt.clamped && gt.ledgerUnder + 1e-6 >= needMin && leanBeamFits(bh, S.leanWidth, S.leanSlope)){
+          raised = { bh: bh, g: gt };
+          break;
+        }
+      }
+      if(raised){
+        S.leanBeamH = raised.bh;
+        g = raised.g;
+        changed = true;
+        msgs.push("Lean-to beam height raised from " + fmtFtIn(prevB) + " to " + fmtFtIn(raised.bh) + ": the " + d.w + "' × " + d.h + "' overhead door (Wall " + lw + ") overlaps the lean-to and needs at least " + fmtFtIn(needMin) + " under the ledger (door + 12\" header allowance).");
+      }
+    }
+  });
+  g = leanLedgerGeom();
+  overlapping.forEach(function(o){
+    var hdrD = opHeaderDepthFt(o);
+    var maxH = g.ledgerUnder - hdrD;
+    if(o.kind === "win"){
+      var wd = winDims(o.size || "3x4");
+      var wHead = 80 / 12;
+      var wSill = Math.max(0, wHead - wd.h);
+      if(wSill >= g.attach - 1e-6) return;
+      if(wHead > maxH + 1e-6){
+        msgs.push("Window on Wall " + lw + " overlaps the lean-to and exceeds the ledger underside (" + fmtFtIn(g.ledgerUnder) + " minus 7-1/4\" header allowance).");
+      }
+      return;
+    }
+    if(o.kind === "man"){
+      if(80 / 12 > maxH + 1e-6){
+        msgs.push("36\" × 80\" man door on Wall " + lw + " exceeds the lean-to ledger underside (" + fmtFtIn(g.ledgerUnder) + " minus 7-1/4\" header allowance).");
+      }
+      return;
+    }
+    if(o.kind === "oh"){
+      var d = sizeDims(o.size || S.doorSize);
+      if(d.h > maxH + 1e-6){
+        var best = bestOhSizeForHeight(o.size || S.doorSize, maxH);
+        if(best){
+          var oldLbl = d.w + "' × " + d.h + "'";
+          o.size = best[0];
+          changed = true;
+          msgs.push("Overhead door on Wall " + lw + " resized from " + oldLbl + " to " + best[1] + "' × " + best[2] + "': it overlaps the lean-to on Wall " + lw + ", where the underside of the ledger is " + fmtFtIn(g.ledgerUnder) + " (allows up to " + fmtFtIn(maxH) + " door height with a 12\" header allowance). Raise the lean-to beam height or slope, or move the door outside the lean-to footprint, for a taller door.");
+        } else {
+          msgs.push("Overhead door (" + d.w + "' × " + d.h + "') on Wall " + lw + " overlaps the lean-to, where the underside of the ledger is " + fmtFtIn(g.ledgerUnder) + " (allows up to " + fmtFtIn(maxH) + " door height with a 12\" header allowance). Raise the wall height, beam height, or slope, or move the door outside the lean-to.");
+        }
+      }
+    }
+  });
+  if(changed){
+    syncLegacyFromOps();
+    leanLedgerNote = msgs.join(" ");
+    leanLedgerKey = leanLedgerRuleSig();
+  } else if(msgs.length){
+    leanLedgerNote = msgs.join(" ");
+    leanLedgerKey = leanLedgerRuleSig();
   }
 }
 
@@ -10481,10 +10679,12 @@ function render(){
   growBackShrunkU75();
   restoreAutoRemovedOps();
   enforceVaultPitch();
+  clampLeanSlopeAndDepth();
+  clampLean();
+  enforceLeanLedgerRule();
   enforceDoorWallRule();
   enforceDoorFit();
   reconcileOpsWithLegacy();
-  clampLeanSlopeAndDepth();
   computeLayout();
   renderStarterCards();
   syncControls();
