@@ -2094,6 +2094,79 @@ body.embedded .pe-strip,body.embedded footer.site{display:none}
   .preview{position:static}
   #schematic,.render-slot{height:auto;border:0}
 }
+
+/* =====================================================================
+   PHONE PINNED VIEWER (Dec 24, mobsticky): the page becomes a fixed-height
+   flex shell; the view bars + drawing/3D canvas stay pinned at the top and
+   the controls panel (form#cfg) scrolls independently underneath.
+   Secondary preview bits (banner, brand strip, Finishes fold, summary pills,
+   view label, footer) are moved into form#cfg by the script at the end of body.
+   ===================================================================== */
+@media (max-width:767px){
+  html,body{
+    height:100vh;
+    height:100dvh;
+    overflow:hidden;
+    overscroll-behavior:none;
+  }
+  body{
+    display:flex;
+    flex-direction:column;
+    min-height:0;
+  }
+  main{
+    flex:1 1 auto;
+    min-height:0;
+    width:100%;
+    display:flex;
+    flex-direction:column;
+    gap:var(--s-2);
+    padding:var(--s-2) var(--s-3) 0;
+    overflow:hidden;
+  }
+  .preview{
+    order:-1;
+    flex:0 0 auto;
+    position:static;
+    gap:0;
+  }
+  .pv-stage{
+    padding:var(--s-2);
+    gap:var(--s-2);
+  }
+  .pv-group-bar button,.pv-tabs-flat button{min-height:40px}
+  #schematic,.render-slot{
+    height:clamp(200px,36dvh,320px);
+    min-height:0;
+  }
+  form#cfg.panel{
+    flex:1 1 auto;
+    min-height:0;
+    overflow-y:auto;
+    overflow-x:hidden;
+    -webkit-overflow-scrolling:touch;
+    overscroll-behavior:contain;
+    padding:var(--s-1) 0 calc(var(--s-6) + env(safe-area-inset-bottom,0px));
+    scroll-padding-top:var(--s-2);
+  }
+  form#cfg > .mob-banner{border-radius:var(--r-ctl)}
+  form#cfg > .pe-strip{
+    border:1px solid var(--line);
+    border-radius:var(--r-card);
+    padding:var(--s-2) var(--s-3);
+  }
+  form#cfg.panel > *{flex-shrink:0}
+  form#cfg > .mob-fold{flex:0 0 auto}
+  form#cfg > .look-strip{flex:0 0 auto}
+  form#cfg.mob-look-open #pvLook,.preview.mob-look-open #pvLook{display:flex}
+  #mobShareToggle{display:none}
+  form#cfg > footer.site{margin-top:var(--s-2)}
+  dialog.modal{max-height:92dvh}
+}
+@media print{
+  html,body{height:auto !important;overflow:visible !important;display:block !important}
+  main{display:block !important;overflow:visible !important}
+}
 </style>
 </head>
 <body>
@@ -12258,6 +12331,41 @@ function getTrustedCanboroParentOrigin(){
   /* Collapse #buildBar properly on mobile when toggled, keep #finishRailR inert */
   applyUiMode("simple");
   syncPvGroup();
+})();
+</script>
+
+<script>
+/* Dec 24 mobsticky: on phones the viewer is pinned; move the banner, brand strip, Finishes fold,
+   summary pills, view label and footer into the scrolling controls panel (form#cfg). */
+(function(){
+  var form=document.querySelector('form#cfg'); if(!form) return;
+  var mq=window.matchMedia('(max-width:767px)');
+  var ids=['mobBanner','peStrip','mobLookToggle','pvLook','pills','pvDropNote'];
+  var items=[];
+  ids.forEach(function(id){ var el=document.getElementById(id); if(el) items.push(el); });
+  var foot=document.querySelector('.preview .pv-foot'); if(foot) items.push(foot);
+  var siteFoot=document.querySelector('footer.site'); if(siteFoot) items.push(siteFoot);
+  items.forEach(function(el){ el.__msHome=el.parentNode; el.__msNext=el.nextSibling; });
+  var look=document.getElementById('mobLookToggle');
+  if(look) look.addEventListener('click', function(){
+    setTimeout(function(){ var pv=document.querySelector('.preview'); form.classList.toggle('mob-look-open', !!(pv && pv.classList.contains('mob-look-open'))); }, 0);
+  });
+  function place(){
+    if(mq.matches){
+      var ref=form.firstChild;
+      items.forEach(function(el){ if(el===siteFoot) return; if(el.parentNode!==form) form.insertBefore(el, ref); });
+      if(siteFoot && siteFoot.parentNode!==form) form.appendChild(siteFoot);
+    } else {
+      for(var i=items.length-1;i>=0;i--){
+        var el=items[i];
+        if(el.parentNode===form){ var n=(el.__msNext && el.__msNext.parentNode===el.__msHome)?el.__msNext:null; el.__msHome.insertBefore(el,n); }
+      }
+    }
+    if(typeof render==='function'){ try{ render(); }catch(e){} }
+  }
+  if(mq.addEventListener) mq.addEventListener('change', place); else mq.addListener(place);
+  place();
+  window.addEventListener('load', function(){ if(mq.matches && typeof render==='function'){ try{ render(); }catch(e){} } });
 })();
 </script>
 </body>
