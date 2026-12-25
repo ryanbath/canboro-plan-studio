@@ -7,11 +7,14 @@
 <meta name="robots" content="noindex, nofollow">
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%2064%2064%22%3E%3Crect%20width=%2264%22%20height=%2264%22%20rx=%2212%22%20fill=%22%231C1E21%22/%3E%3Cpath%20d=%22M12%2032%20L32%2014%20L52%2032%22%20fill=%22none%22%20stroke=%22%23D0AC68%22%20stroke-width=%224.5%22%20stroke-linejoin=%22round%22%20stroke-linecap=%22round%22/%3E%3Cpath%20d=%22M18%2030%20V50%20H46%20V30%22%20fill=%22none%22%20stroke=%22%23F8F7F4%22%20stroke-width=%224%22%20stroke-linejoin=%22round%22/%3E%3Crect%20x=%2227%22%20y=%2238%22%20width=%2210%22%20height=%2212%22%20fill=%22%23D0AC68%22/%3E%3C/svg%3E">
 <title>Canboro Plan Engine — Canboro Creations Inc.</title>
-<meta name="description" content="Configure a customizable, code-ready detached garage, workshop, pole barn, loft barn, or timber pavilion for Ontario with Canboro Creations Inc.">
+<meta name="description" content="Configure a customizable, Ontario-ready detached garage, workshop, pole barn, or 1.5-storey loft barn with Canboro Plan Engine by Canboro Creations Inc.">
+<link rel="canonical" href="https://studio.canboro.com/">
 <meta property="og:site_name" content="Canboro Creations Inc.">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Canboro Plan Engine — Canboro Creations Inc.">
-<meta property="og:description" content="Design your detached garage, workshop, pole barn, loft barn, or pavilion online and request a contractor pricing set from Canboro Creations.">
+<meta property="og:url" content="https://studio.canboro.com/">
+<meta property="og:title" content="Canboro Plan Engine — Canboro Creations Inc.">
+<meta property="og:description" content="Design your detached garage, workshop, pole barn, or 1.5-storey loft barn online and order a Concept &amp; Pricing Set PDF from Canboro Creations Inc.">
 <style>
 /* =====================================================================
    Canboro Plan Studio — Unified Design System (Dec 24, 2026)
@@ -2178,8 +2181,29 @@ body.embedded .pe-strip,body.embedded footer.site{display:none}
   main{display:block !important;overflow:visible !important}
 }
 </style>
+<style id="printLockStyles">
+/* Dec 25 print lock: browser printing shows only a Canboro notice, never the build, drawings, specs or pricing. */
+#printBlockedNotice{display:none}
+#printLockToast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(12px);z-index:2147483000;max-width:min(440px,calc(100vw - 32px));padding:12px 16px;border-radius:10px;background:#1C1E21;color:#F4F1EA;border:1px solid #D0AC68;font:500 14px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;box-shadow:0 8px 24px rgba(0,0,0,.35);opacity:0;pointer-events:none;transition:opacity .2s ease,transform .2s ease;text-align:center}
+#printLockToast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+@media print{
+  html,body{background:#fff !important;height:auto !important;min-height:0 !important;overflow:visible !important;display:block !important;margin:0 !important;padding:0 !important}
+  body > *{display:none !important;visibility:hidden !important}
+  body > #printBlockedNotice{display:flex !important;visibility:visible !important;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:14px;min-height:80vh;padding:48px 32px;box-sizing:border-box;color:#1C1E21;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+  body > #printBlockedNotice *{visibility:visible !important}
+  #printBlockedNotice .pbn-title{font-size:20px;font-weight:700;letter-spacing:.02em;color:#1C1E21;padding-bottom:10px;border-bottom:2px solid #D0AC68}
+  #printBlockedNotice .pbn-msg{font-size:14px;line-height:1.55;max-width:520px;color:#3E3B36}
+  #printBlockedNotice .pbn-contact{font-size:12px;color:#5A564E;letter-spacing:.02em}
+}
+</style>
 </head>
 <body>
+<div id="printBlockedNotice" aria-hidden="true">
+  <div class="pbn-title">Canboro Creations Inc. — Canboro Plan Studio</div>
+  <div class="pbn-msg">Browser printing is disabled. Engineered 11×17 Concept &amp; Pricing Set drawings ($395 + HST, 100% credited toward Permit Plans) are available at studio.canboro.com.</div>
+  <div class="pbn-contact">studio.canboro.com · info@canboro.com · 905-401-0192</div>
+</div>
+<div id="printLockToast" role="status" aria-live="polite" hidden></div>
 <div class="mob-banner" id="mobBanner" role="note"><span><span class="mb-long">Best experienced on a larger screen (tablet or computer) — configure here or copy your link to finish later.</span><span class="mb-short">Best experienced on a tablet or computer</span></span><button type="button" id="mobBannerClose" aria-label="Dismiss notice">×</button></div>
 <header class="site">
   <div class="brand">
@@ -2508,7 +2532,6 @@ body.embedded .pe-strip,body.embedded footer.site{display:none}
         <button type="button" class="bb-btn" id="bbCopyLink">Copy Link</button>
         <button type="button" class="bb-btn" id="bbQr" aria-haspopup="dialog">QR Code</button>
         <button type="button" class="bb-btn" id="bbLoadToggle" aria-expanded="false" aria-controls="bbLoadRow">Load Build</button>
-        <button type="button" class="bb-btn" id="bbPrint" title="Print or save your build summary as PDF">Print</button>
         <button type="button" class="bb-btn bb-reset" id="bbReset" title="Start a fresh default build">Reset</button>
         <span class="bb-code" id="bbCode" title="Current build code"></span>
       </div>
@@ -12047,8 +12070,6 @@ window.CanboroBuild = { setStyle: setStyleMode, stateLive: function(){ return S;
   var hm = (location.hash || "").match(/#build=([A-Za-z0-9_\-]+)/) || (location.search || "").match(/[?&]b=([A-Za-z0-9_\-]+)/);
   if(hm){ try{ applyBuild(parseBuildInput(hm[1])); loaded = true; bbMsg("Build loaded from shared link."); }catch(e){ bbMsg("The build link isn't valid — showing the default build.", true); } }
   if(!loaded){ try{ var st = localStorage.getItem(BUILD_STORE); if(st){ applyBuild(parseBuildInput(st)); } }catch(e){} }
-  var pr = $("bbPrint");
-  if(pr) pr.addEventListener("click", function(){ window.print(); });
   BUILD_READY = true;
   saveBuildLocal();
   updateAccordionSummaries();
@@ -12145,12 +12166,14 @@ function getTrustedCanboroParentOrigin(){
     b.addEventListener('click', function(){ var o=pv.classList.toggle(cls); b.setAttribute('aria-expanded', o?'true':'false'); window.dispatchEvent(new Event('resize')); }); }
   wire('mobLookToggle','mob-look-open'); wire('mobShareToggle','mob-share-open');
   function summ(){ var el=document.getElementById('mobLookSum'); if(!el) return;
-    var pick=function(sel){ var x=document.querySelector('#pvLook '+sel+'[aria-pressed="true"]'); return x ? (x.getAttribute('title')||x.textContent||'').trim() : ''; };
     var lab=function(sel){ var x=document.querySelector('#pvLook '+sel+'[aria-pressed="true"]'); if(!x) return ''; var c=x.cloneNode(true); c.querySelectorAll('[aria-hidden="true"], i').forEach(function(n){ n.remove(); }); return (c.textContent||'').replace(/\s+/g,' ').trim(); };
-    var parts=[lab('.lk-group .lk-pill'), lab('.swatch'), lab('.trim-pill')].filter(Boolean);
+    var sw=document.querySelector('#pvLook .swatch[aria-pressed="true"]');
+    var extCol=sw ? ((sw.getAttribute('aria-label')||sw.getAttribute('title')||'').replace(/\s*\(default\)\s*$/i,'').trim()) : '';
+    var parts=[lab('.lk-group .lk-pill'), extCol].filter(Boolean);
     el.textContent=parts.join(' · ');
   }
   document.addEventListener('click', function(){ setTimeout(summ, 60); });
+  document.addEventListener('change', function(){ setTimeout(summ, 60); });
   window.addEventListener('load', function(){ setTimeout(summ, 400); });
   setTimeout(summ, 1200);
 })();
@@ -12376,6 +12399,29 @@ function getTrustedCanboroParentOrigin(){
   if(mq.addEventListener) mq.addEventListener('change', place); else mq.addListener(place);
   place();
   window.addEventListener('load', function(){ if(mq.matches && typeof render==='function'){ try{ render(); }catch(e){} } });
+})();
+</script>
+<script id="printLockScript">
+/* Dec 25 print lock: intercept Ctrl+P / Cmd+P and explain how to get the engineered PDF set. */
+(function(){
+  var t = null, timer = null;
+  function showNotice(){
+    t = t || document.getElementById('printLockToast');
+    if(!t) return;
+    t.textContent = 'Browser printing is disabled. Engineered 11\u00d717 PDF sets are available via Order Concept & Pricing Set ($395 + HST).';
+    t.hidden = false;
+    t.classList.add('show');
+    clearTimeout(timer);
+    timer = setTimeout(function(){ t.classList.remove('show'); setTimeout(function(){ if(!t.classList.contains('show')) t.hidden = true; }, 250); }, 5000);
+  }
+  window.addEventListener('keydown', function(e){
+    if((e.ctrlKey || e.metaKey) && !e.altKey && String(e.key || '').toLowerCase() === 'p'){
+      e.preventDefault();
+      e.stopPropagation();
+      showNotice();
+    }
+  }, true);
+  window.__printLockNotice = showNotice;
 })();
 </script>
 </body>
