@@ -13,7 +13,6 @@
 <meta property="og:type" content="website">
 <meta property="og:title" content="Canboro Plan Engine — Canboro Creations Inc.">
 <meta property="og:url" content="https://studio.canboro.com/">
-<meta property="og:title" content="Canboro Plan Engine — Canboro Creations Inc.">
 <meta property="og:description" content="Design your detached garage, workshop, pole barn, or 1.5-storey loft barn online and order a Concept &amp; Pricing Set PDF from Canboro Creations Inc.">
 <style>
 /* =====================================================================
@@ -8956,6 +8955,15 @@ function t3init(){
     lab.style.cssText = "position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none;";
     cv.insertAdjacentElement("afterend", lab);
     T3.labels = lab;
+    if(!cv.__t3CtxLostBound){
+      cv.__t3CtxLostBound = true;
+      cv.addEventListener("webglcontextlost", function(ev){
+        ev.preventDefault();
+        T3.ok = false;
+        T3.failed = true;
+        if(window.console) console.warn("WebGL context lost; switching to 2D fallback.");
+      }, false);
+    }
     T3.ok = true;
   }catch(e){
     T3.failed = true; T3.ok = false;
@@ -9796,7 +9804,25 @@ function t3Render(){
   T3.camera.aspect = cssW / cssH;
   if(T3.root){
     T3.scene.remove(T3.root);
-    T3.root.traverse(function(o){ if(o.geometry) o.geometry.dispose(); });
+    var cachedTex = [];
+    Object.keys(T3.tex || {}).forEach(function(k){ if(T3.tex[k]) cachedTex.push(T3.tex[k]); });
+    var seenMat = [];
+    var texSlots = ["map","bumpMap","normalMap","roughnessMap","metalnessMap","emissiveMap","alphaMap"];
+    T3.root.traverse(function(o){
+      if(o.geometry && o.geometry.dispose) o.geometry.dispose();
+      if(o.material){
+        var mats = Array.isArray(o.material) ? o.material : [o.material];
+        mats.forEach(function(m){
+          if(!m || seenMat.indexOf(m) >= 0) return;
+          seenMat.push(m);
+          texSlots.forEach(function(sl){
+            var tx = m[sl];
+            if(tx && cachedTex.indexOf(tx) < 0 && tx.dispose) tx.dispose();
+          });
+          if(m.dispose) m.dispose();
+        });
+      }
+    });
   }
   T3.root = t3build();
   T3.scene.add(T3.root);
@@ -9886,6 +9912,7 @@ function drawClay(){
   if(t3Render()) return;
   var cv = $("clayCanvas"); if(!cv) return;
   var ctx = cv.getContext("2d");
+  if(!ctx) return;
   var CW = cv.width, CH = cv.height;
   ctx.setTransform(1,0,0,1,0,0);
   ctx.clearRect(0,0,CW,CH);
@@ -10166,7 +10193,7 @@ function drawClay(){
     var scandiNoTrim3 = (S.style === "scandi");   /* Ryan Dec 23: Scandinavian = zero trim */
     if(scandiNoTrim3) TW3 = 0;
     var isGableRoof = (S.roof==="gable" || S.roof==="loft");
-    var gPitch = S.roof==="loft" ? ((S.loftPitch===12?12:10)/12) : (S.style==="scandi" ? 6/12 : effRoofPitch()/12);
+    var gPitch = S.roof==="loft" ? ((S.loftPitch===12?12:10)/12) : (effRoofPitch()/12);
     function isGableEnd3(w){ return isGableRoof && (w===1 || w===3); }
     function wallTopFn(w){
       /* returns function t -> top of wall (below roof) */
@@ -11111,20 +11138,26 @@ function copyQuoteText(txt, done){
   if(navigator.clipboard && navigator.clipboard.writeText){ navigator.clipboard.writeText(txt).then(function(){ done(true); }, fallback); } else fallback();
 }
 var lastQuotePayload = null;
+var QUOTE_VALIDATION_OK = false;
+function isValidPhone(p){ return String(p || "").replace(/\D/g, "").length >= 7; }
+function isValidEmail(em){ return !!(em && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em)); }
 $("quoteBtn").addEventListener("click", function(){
   $("qConfirm").hidden = true; $("qCopyMsg").textContent = "";
 });
 $("modalOk").addEventListener("click", function(){
+  QUOTE_VALIDATION_OK = false;
   readQuoteForm();
   var bad = [];
-  [["qName", Q.name],["qPhone", Q.phone],["qEmail", Q.email && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(Q.email)],["qStreet", Q.street || Q.address],["qCity", Q.city || Q.address],["qPostal", Q.postal || Q.address]].forEach(function(f){
+  [["qName", Q.name],["qPhone", isValidPhone(Q.phone)],["qEmail", isValidEmail(Q.email)],["qStreet", Q.street],["qCity", Q.city],["qPostal", Q.postal]].forEach(function(f){
     if(!f[1]){ bad.push(f[0]); $(f[0]).classList.add("invalid"); } else $(f[0]).classList.remove("invalid");
   });
   $("qErr").hidden = bad.length===0;
   if(bad.length){ $(bad[0]).focus(); return; }
+  QUOTE_VALIDATION_OK = true;
   refreshModalSummary();
   var payload = buildQuotePayload();
   lastQuotePayload = payload;
+  if(QUOTE_MODAL_MODE === "beta") return;
   /* Embedded in a Wix iframe on canboro.com: hand the full structured payload to Wix Velo */
   try {
     var parentOrigin = getTrustedCanboroParentOrigin();
@@ -11363,7 +11396,7 @@ function betaSubmitDirect(payload){
 $("modalOk").addEventListener("click", function(){
   if(QUOTE_MODAL_MODE !== "beta") return;
   if(!($("betaAgree") && $("betaAgree").checked)) return;
-  if($("qConfirm").hidden) return; /* validation failed in the quote handler */
+  if(!QUOTE_VALIDATION_OK) return; /* validation failed in the quote handler */
   if(BETA_SENDING) return;
   var payload = buildQuotePayload();
   payload.type = "CANBORO_BETA_TEST_PDF_REQUEST";
@@ -11396,7 +11429,7 @@ $("copyBtn").addEventListener("click", function(){
 }
 
 /* expose for testing */
-window.CanboroConfigurator = { postLayout:function(w){return postLayout(w);}, state:S, spec:function(){return buildSpec().spec;}, layout:function(){return LAYOUT;}, loftGableGeom:loftGableGeom, activeLoftWin:activeLoftWin, leanSpanFt:leanSpanFt, applyStarterPreset:applyStarterPreset, render:render };
+window.CanboroConfigurator = { postLayout:function(w){return postLayout(w);}, state:S, types:TYPES, label:label, spec:function(){return buildSpec().spec;}, layout:function(){return LAYOUT;}, loftGableGeom:loftGableGeom, activeLoftWin:activeLoftWin, leanSpanFt:leanSpanFt, applyStarterPreset:applyStarterPreset, render:render, unlockSimpleLean:function(){ simpleLeanLocked = false; }, getAccOpen:function(){ return ACC_OPEN; }, accSet:function(n){ return accSet(n); } };
 
 buildStatic();
 render();
@@ -11457,7 +11490,7 @@ function permitTierInfo(){
   if(S.type==="loft" || S.roof==="loft" || area > 2400){
     return {tier:3, price:2695, label:"Tier 3 · 1.5-Storey Loft or Large Ag / Storage Shop (> 2,400 sq ft)"};
   }
-  if(S.type==="pole" || S.leanTo || area > 1200){
+  if(S.type==="pole" || (S.foundation==="piers" && S.type!=="pavilion") || S.leanTo || area > 1200){
     return {tier:2, price:1995, label:"Tier 2 · Pole Barn, Lean-To, or single-storey 1,200–2,400 sq ft"};
   }
   return {tier:1, price:1495, label:"Tier 1 · Standard single-storey Garage / Workshop ≤ 1,200 sq ft, no lean-to"};
@@ -12030,10 +12063,10 @@ function downloadQrPng(){
   document.addEventListener("click", function(e){
     var sb = e.target.closest && e.target.closest("[data-style]");
     if(sb && typeof setStyleMode === "function"){ setStyleMode(sb.getAttribute("data-style")); setTimeout(updateHeightZoning, 30); return; }
-    var pc = e.target.closest && e.target.closest("[data-ptitle]");
+    var pc = e.target.closest && e.target.closest("[data-proj]");
     if(pc){
       var inp = document.getElementById("qProjTitle");
-      if(inp){ inp.value = pc.getAttribute("data-ptitle"); if(typeof Q!=="undefined") Q.projTitle = inp.value; }
+      if(inp){ inp.value = pc.getAttribute("data-proj"); if(typeof Q!=="undefined") Q.projTitle = inp.value; }
       Array.prototype.forEach.call(document.querySelectorAll(".proj-chip"), function(b){ b.setAttribute("aria-pressed", b===pc?"true":"false"); });
       if(typeof refreshModalSummary === "function") refreshModalSummary();
     }
@@ -12250,12 +12283,14 @@ function getTrustedCanboroParentOrigin(){
         }
       }
     });
-    if(UI_MODE === "advanced" && typeof simpleLeanLocked !== "undefined"){
-      simpleLeanLocked = false;
+    var api = window.CanboroConfigurator;
+    if(UI_MODE === "advanced" && api && typeof api.unlockSimpleLean === "function"){
+      api.unlockSimpleLean();
     }
     /* If switching to Simple while an advanced-only step is open, open Step 01 without touching any state values */
-    if(UI_MODE === "simple" && typeof ACC_OPEN !== "undefined" && SIMPLE_STEPS.indexOf(ACC_OPEN) < 0 && typeof accSet === "function"){
-      accSet(1);
+    if(UI_MODE === "simple" && api && typeof api.getAccOpen === "function" && typeof api.accSet === "function"){
+      var curAcc = api.getAccOpen();
+      if(SIMPLE_STEPS.indexOf(curAcc) < 0) api.accSet(1);
     }
   }
   window.setPlanStudioUiMode = applyUiMode;
@@ -12341,9 +12376,11 @@ function getTrustedCanboroParentOrigin(){
   }
   function updateModalMeta(){
     var meta = document.getElementById("modalSumMeta");
-    if(!meta || typeof S === "undefined") return;
-    var ty = (typeof TYPES !== "undefined" && typeof label === "function") ? label(TYPES, S.type) : "";
-    meta.textContent = S.width + "' × " + S.length + "'" + (ty ? " · " + ty : "");
+    var api = window.CanboroConfigurator;
+    if(!meta || !api || !api.state) return;
+    var st = api.state;
+    var ty = (api.types && typeof api.label === "function") ? api.label(api.types, st.type) : "";
+    meta.textContent = st.width + "' × " + st.length + "'" + (ty ? " · " + ty : "");
   }
   ["quoteBtn","betaTestBtn"].forEach(function(id){
     var el = document.getElementById(id);
@@ -12394,11 +12431,12 @@ function getTrustedCanboroParentOrigin(){
         if(el.parentNode===form){ var n=(el.__msNext && el.__msNext.parentNode===el.__msHome)?el.__msNext:null; el.__msHome.insertBefore(el,n); }
       }
     }
-    if(typeof render==='function'){ try{ render(); }catch(e){} }
+    var rf = (typeof render==='function') ? render : (window.CanboroConfigurator && window.CanboroConfigurator.render);
+    if(typeof rf==='function'){ try{ rf(); }catch(e){} }
   }
   if(mq.addEventListener) mq.addEventListener('change', place); else mq.addListener(place);
   place();
-  window.addEventListener('load', function(){ if(mq.matches && typeof render==='function'){ try{ render(); }catch(e){} } });
+  window.addEventListener('load', function(){ var rf = (typeof render==='function') ? render : (window.CanboroConfigurator && window.CanboroConfigurator.render); if(mq.matches && typeof rf==='function'){ try{ rf(); }catch(e){} } });
 })();
 </script>
 <script id="printLockScript">
@@ -12421,6 +12459,15 @@ function getTrustedCanboroParentOrigin(){
       showNotice();
     }
   }, true);
+  window.addEventListener('beforeprint', function(){ showNotice(); });
+  try {
+    Object.defineProperty(window, 'print', {
+      configurable: true,
+      value: function(){ showNotice(); }
+    });
+  } catch(e) {
+    try { window.print = function(){ showNotice(); }; } catch(e2) {}
+  }
   window.__printLockNotice = showNotice;
 })();
 </script>
