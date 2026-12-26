@@ -2179,6 +2179,14 @@ body.embedded .pe-strip,body.embedded footer.site{display:none}
   html,body{height:auto !important;overflow:visible !important;display:block !important}
   main{display:block !important;overflow:visible !important}
 }
+
+/* Dec 25 (Ryan): optional Project Pro add-on (+$195 + HST, $590 + HST total) inside the Order modal */
+.mto-addon{margin-top:var(--s-3);padding:var(--s-3);border:1px solid var(--border);border-radius:var(--r-card);background:var(--surface)}
+.mto-addon .mto-check{display:flex;align-items:flex-start;gap:var(--s-3);cursor:pointer;font-size:var(--t-caption);line-height:18px;color:var(--ink)}
+.mto-addon .mto-check input[type="checkbox"]{width:24px;height:24px;min-width:24px;margin:0;accent-color:var(--ink);cursor:pointer}
+.mto-addon .mto-note{display:block;margin-top:4px;opacity:.8}
+.mto-addon .mto-total{margin-top:var(--s-2);padding-top:var(--s-2);border-top:1px solid var(--border);font-size:var(--t-caption);display:flex;justify-content:space-between;gap:var(--s-2);flex-wrap:wrap}
+.mto-addon .mto-total strong{font-size:1.05em}
 </style>
 <style id="printLockStyles">
 /* Dec 25 print lock: browser printing shows only a Canboro notice, never the build, drawings, specs or pricing. */
@@ -2199,7 +2207,7 @@ body.embedded .pe-strip,body.embedded footer.site{display:none}
 <body>
 <div id="printBlockedNotice" aria-hidden="true">
   <div class="pbn-title">Canboro Creations Inc. — Canboro Plan Studio</div>
-  <div class="pbn-msg">Browser printing is disabled. Engineered 11×17 Concept &amp; Pricing Set drawings ($395 + HST, 100% credited toward Permit Plans) are available at studio.canboro.com.</div>
+  <div class="pbn-msg">Browser printing is disabled. Engineered 11×17 Concept &amp; Pricing Set drawings ($395 + HST) are available at studio.canboro.com.</div>
   <div class="pbn-contact">studio.canboro.com · info@canboro.com · 905-401-0192</div>
 </div>
 <div id="printLockToast" role="status" aria-live="polite" hidden></div>
@@ -2455,20 +2463,20 @@ body.embedded .pe-strip,body.embedded footer.site{display:none}
     </section>
         <ul class="flags" id="sumFlags" hidden></ul>
         <div class="price-card">
-          <div><div class="pc-k">Step 2 — Concept &amp; Pricing Set PDF</div><div class="pc-p">$395 <span>+ HST</span></div><div class="pc-d">Floor plan, foundation plan, roof plan, all 4 elevations, door &amp; window schedules and a typical building section. <strong>100% credited</strong> toward Construction-Ready Permit Plans for the same project.</div></div>
+          <div><div class="pc-k">Step 2 — Concept &amp; Pricing Set PDF</div><div class="pc-p">$395 <span>+ HST</span></div><div class="pc-d">Floor plan, foundation plan, roof plan, all 4 elevations, door &amp; window schedules and a typical building section. Includes your <strong>11×17 engineered PDF drawing set</strong>. Optional <strong>Project Pro add-on: +$195 + HST</strong> ($590 + HST total) adds <strong>1-year access to the Canboro Project Dashboard</strong> to plan, quote, and manage your build (optional annual renewal), <strong>Sheet A8 Material Take-Off (PDF)</strong>, and <strong>1 extra building option (Rev 2)</strong> stamped to the same owner &amp; project address — 2 designs for 1 price. Additional building options (3rd and later) within your year: $125 + HST each, added straight to your dashboard.</div></div>
         </div>
         <div class="permit-strip" id="permitStrip">
           <div class="ps-head">
             <div class="ps-k">Step 3 — Construction-Ready Permit Plans (No Modifications)</div>
-            <div class="ps-p" id="permitPrice">$1,495 <span>+ HST</span></div>
+            <div class="ps-p" id="permitPrice">$1,195 <span>+ HST</span></div>
           </div>
-          <div class="ps-tier" id="permitTierDesc">Tier 1 · Standard single-storey Garage / Workshop ≤ 1,200 sq ft (net $1,100 + HST after $395 credit)</div>
+          <div class="ps-tier" id="permitTierDesc">Tier 1 · Standard single-storey Garage / Workshop ≤ 1,200 sq ft · Material Take-Off included free</div>
           <div class="ps-tiers" id="permitTiers">
-            <div class="ps-t" data-ptier="1"><strong>$1,495 + HST</strong>Standard single-storey ≤ 1,200 sq ft, no lean-to</div>
-            <div class="ps-t" data-ptier="2"><strong>$1,995 + HST</strong>Pole Barns, Lean-To, or 1,200–2,400 sq ft</div>
-            <div class="ps-t" data-ptier="3"><strong>$2,695 + HST</strong>1.5-Storey Lofts or Ag Shops &gt; 2,400 sq ft</div>
+            <div class="ps-t" data-ptier="1"><strong>$1,195 + HST</strong>Standard single-storey ≤ 1,200 sq ft, no lean-to</div>
+            <div class="ps-t" data-ptier="2"><strong>$1,695 + HST</strong>Pole Barns, Lean-To, or 1,200–2,400 sq ft</div>
+            <div class="ps-t" data-ptier="3"><strong>$2,395 + HST</strong>1.5-Storey Lofts or Ag Shops &gt; 2,400 sq ft</div>
           </div>
-          <p class="ps-scope">Construction-ready drawings for the physical building only, exactly as configured (no custom modifications; assumes min. 75 kPa soil bearing). Excludes site plans, lot grading, zoning/planning review, conservation/septic approvals, site visits, municipal permit submission, geotechnical/soil testing, mechanical/electrical design, municipal permit fees, and supplier-engineered roof truss shop drawings. Custom changes &amp; post-issuance support billed at $240/hr + HST (1-hour minimum).</p>
+          <p class="ps-scope">Material Take-Off (Sheet A8) included free on all Permit Plans. Construction-ready drawings for the physical building only, exactly as configured (no custom modifications; assumes min. 75 kPa soil bearing). Excludes site plans, lot grading, zoning/planning review, conservation/septic approvals, site visits, municipal permit submission, geotechnical/soil testing, mechanical/electrical design, municipal permit fees, and supplier-engineered roof truss shop drawings. Custom changes &amp; post-issuance support billed at $240/hr + HST (1-hour minimum).</p>
         </div>
       </div>
     </section>
@@ -2609,6 +2617,11 @@ body.embedded .pe-strip,body.embedded footer.site{display:none}
       <p class="arrival-note" id="arrivalNoteDone">Plans can take up to 1 hour to be sent after internal automated review.</p>
       <p class="err" id="betaSendErr" hidden></p>
     </div>
+      <div class="mto-addon" id="mtoAddon">
+        <label class="mto-check" for="includeMto"><input type="checkbox" id="includeMto" name="include_mto"><span><strong>Add Project Pro — +$195 + HST ($590 + HST total)</strong><span class="mto-note">Includes 1-year Paid Project Dashboard, Sheet A8 Preliminary Material Take-Off PDF (concrete, framing, sheathing, cladding, openings &amp; Simpson hardware — trusses excluded/by supplier; for quoting only), and 1 extra building option (Rev 2).</span></span></label>
+        <div class="mto-total" id="mtoTotalRow"><span>Concept &amp; Pricing Set total</span><strong id="mtoTotal">$395 + HST</strong></div>
+        <div class="mto-note" id="mtoBreakdown" hidden>$395 base + $195 Project Pro</div>
+      </div>
     <p class="m-note" id="qPreviewNote">Nothing is sent automatically. Use Send via Email, or copy your quote and email it to info@canboro.com.</p>
   </div>
   <div class="m-foot">
@@ -11488,18 +11501,18 @@ function updateAccordionSummaries(){
 function permitTierInfo(){
   var area = S.width * S.length;
   if(S.type==="loft" || S.roof==="loft" || area > 2400){
-    return {tier:3, price:2695, label:"Tier 3 · 1.5-Storey Loft or Large Ag / Storage Shop (> 2,400 sq ft)"};
+    return {tier:3, price:2395, label:"Tier 3 · 1.5-Storey Loft or Large Ag / Storage Shop (> 2,400 sq ft)"};
   }
   if(S.type==="pole" || (S.foundation==="piers" && S.type!=="pavilion") || S.leanTo || area > 1200){
-    return {tier:2, price:1995, label:"Tier 2 · Pole Barn, Lean-To, or single-storey 1,200–2,400 sq ft"};
+    return {tier:2, price:1695, label:"Tier 2 · Pole Barn, Lean-To, or single-storey 1,200–2,400 sq ft"};
   }
-  return {tier:1, price:1495, label:"Tier 1 · Standard single-storey Garage / Workshop ≤ 1,200 sq ft, no lean-to"};
+  return {tier:1, price:1195, label:"Tier 1 · Standard single-storey Garage / Workshop ≤ 1,200 sq ft, no lean-to"};
 }
 function updatePermitStrip(){
   var info = permitTierInfo();
   var pe = $("permitPrice"), de = $("permitTierDesc");
   if(pe) pe.innerHTML = "$" + info.price.toLocaleString() + " <span>+ HST</span>";
-  if(de) de.textContent = info.label + " (net $" + (info.price - 395).toLocaleString() + " + HST after $395 Concept Set credit)";
+  if(de) de.textContent = info.label + " · Material Take-Off included free";
   [].forEach.call(document.querySelectorAll('#permitTiers .ps-t'), function(el){
     el.classList.toggle("active", parseInt(el.getAttribute("data-ptier"),10) === info.tier);
   });
@@ -12187,6 +12200,33 @@ function getTrustedCanboroParentOrigin(){
   }
   document.addEventListener("click", function(){ setTimeout(function(){ try{ syncTradPitch(); }catch(e){} }, 0); });
   setTimeout(function(){ try{ syncTradPitch(); }catch(e){} }, 50);
+})();
+
+
+/* ================= Dec 25 (Ryan): Project Pro add-on checkbox (+$195 + HST) — $395 <-> $590 ================= */
+function mtoIncluded(){ var c = $("includeMto"); return !!(c && c.checked); }
+function mtoTotalLabel(){ return mtoIncluded() ? "$590 + HST" : "$395 + HST"; }
+function updateMtoUI(){
+  var on = mtoIncluded();
+  if($("mtoTotal")) $("mtoTotal").textContent = mtoTotalLabel();
+  if($("mtoBreakdown")) $("mtoBreakdown").hidden = !on;
+  MTO_ON_CHANGE.forEach(function(fn){ try { fn(on); } catch(e){} });
+}
+var MTO_ON_CHANGE = [];
+if($("includeMto")) $("includeMto").addEventListener("change", updateMtoUI);
+
+/* Beta: pass include_mto in the Web3Forms payload so beta test requests can be generated with --include-mto. */
+(function(){
+  var orig = betaWeb3FormsBody;
+  betaWeb3FormsBody = function(payload){
+    var body = orig(payload);
+    var on = mtoIncluded();
+    body.include_mto = on ? "true" : "false";
+    body.PROJECT_PRO = on ? "true" : "false";
+    body.ORDER_TOTAL = on ? "$590 + HST ($395 base + $195 Project Pro)" : "$395 + HST";
+    if(typeof body.message === "string") body.message += "\nINCLUDE_MTO: " + body.include_mto + "\nPROJECT_PRO: " + body.PROJECT_PRO + "\nORDER_TOTAL: " + body.ORDER_TOTAL;
+    return body;
+  };
 })();
 
 })();
