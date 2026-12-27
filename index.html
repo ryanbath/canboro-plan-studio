@@ -868,6 +868,38 @@ label.f select.invalid,
 }
 .lean-nudge button:hover,.lean-ctr-btn:hover{border-color:var(--ink);background:var(--surface)}
 
+
+/* ---------- PPS-20: additional lean-to cards (up to 4, one per wall) ---------- */
+#extraLeanHost{margin-top:var(--s-4);display:flex;flex-direction:column;gap:var(--s-3)}
+#extraLeanHost[hidden]{display:none}
+.lean-card{border:1px solid var(--line);border-radius:var(--r-card);background:var(--white);min-width:0}
+.lean-card-primary{padding:var(--s-2) var(--s-3)}
+.lean-card-head{display:flex;align-items:center;justify-content:space-between;gap:var(--s-2);flex-wrap:wrap}
+.lean-card-t{font-size:var(--t-label);line-height:20px;font-weight:600;color:var(--ink)}
+.lean-card-d{font-size:var(--t-caption);line-height:16px;color:var(--muted);margin-left:auto;text-align:right}
+.lean-card-sum{display:flex;align-items:center;gap:var(--s-2);min-height:var(--tap-lg);padding:var(--s-2) var(--s-3);cursor:pointer;list-style:none}
+.lean-card-sum::-webkit-details-marker{display:none}
+.lean-card-body{padding:0 var(--s-3) var(--s-3)}
+.lean-card-body .lean-card-head{justify-content:flex-end;margin-bottom:var(--s-2)}
+.lean-remove-btn,.lean-add-btn{min-height:var(--tap);padding:0 var(--s-3);border:1px solid var(--border);border-radius:var(--r-ctl);background:var(--white);color:var(--ink);font-size:var(--t-label);line-height:20px;font-weight:500;cursor:pointer}
+.lean-remove-btn:hover{border-color:var(--ink)}
+.lean-add-btn{width:100%;border-style:dashed;font-weight:600}
+.lean-add-btn:hover{border-color:var(--ink);background:var(--surface)}
+.lean-add-help{margin:0}
+.xl-wall-seg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--s-2)}
+.xl-wall-seg .choice{min-width:0}
+.xl-wall-seg .choice .box{flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:2px;min-height:var(--tap-lg);padding:var(--s-2) var(--s-1)}
+.xl-wall-seg .choice .t{display:block;white-space:nowrap;font-size:var(--t-label);line-height:20px;font-weight:600}
+.xl-wall-seg .choice .d{display:block;white-space:nowrap;font-size:var(--t-caption);line-height:16px;font-weight:400;color:var(--muted)}
+.xl-wall-seg .choice input:checked + .box{background:var(--ink);border-color:var(--ink);color:var(--white)}
+.xl-wall-seg .choice input:checked + .box .t{color:var(--white)}
+.xl-wall-seg .choice input:checked + .box .d{color:#E4E1DA}
+.xl-wall-seg .choice input:disabled + .box{opacity:.45;cursor:not-allowed}
+.xl-slope-seg{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:var(--s-2)}
+.xl-slope-seg .choice .box{min-height:var(--tap);align-items:center;justify-content:center;text-align:center;padding:var(--s-2) var(--s-1)}
+.xl-slope-seg .choice .t{white-space:nowrap}
+@media (max-width:767px){.xl-wall-seg{grid-template-columns:repeat(2,minmax(0,1fr))}.xl-slope-seg{grid-template-columns:repeat(3,minmax(0,1fr))}}
+
 /* ---------- Step 03: Walls & Openings ---------- */
 .wall-tabs{
   display:grid;
@@ -2524,6 +2556,7 @@ body.embedded .pe-strip,body.embedded footer.site{display:none}
         </div>
         <p class="note" id="leanNote"></p>
       </div>
+      <div id="extraLeanHost" hidden></div>
         <p class="note">Optional. The lean-to beam is at least 8'-0" to the top of beam; lower beam heights are not offered.</p>
         <div class="acc-next"><button type="button" class="next-btn" data-next="6">Next Step: Exterior Finishes →</button></div>
       </div>
@@ -5181,6 +5214,7 @@ function snapWholePitch(v){ var n = Math.round(Number(v)); if(!isFinite(n)) retu
 function minRoofSlope(){
   var m = Number(effRoofPitch());
   if(S.leanTo) m = Math.min(m, Number(S.leanSlope));
+  if(S.leanTo) extraLeans().forEach(function(x){ m = Math.min(m, Number(x.slope)); });
   return m;
 }
 function shinglesBlockedBySlope(){ return Number(effRoofPitch()) < 2; }
@@ -5260,6 +5294,7 @@ function applyStarterPreset(id){
   S.slabInsTouched = false;
   S.opsRebuild = true;
   simpleLeanLocked = false;
+  S.extraLeans = [];
   simpleLeanBumpNote = "";
   doorAutoZeroed = false;
   vaultDropNote = "";
@@ -5449,7 +5484,7 @@ var S = {
   ohWall:1, ohPos:"center", manWall:2, manPos:"center", winWall:2, winPos:"even", elevWall:1, ops:null, stepWall:1,
   leanWall:2, leanWidth:10, leanLength:null, leanOffset:0, leanSlope:0.25, leanSlopeTouched:false, leanBeamH:8, flatDir:"1-3", flatSlope:0.25,
   foundation:"frost", foundationTouched:false,
-  roof:"gable", leanTo:false,
+  roof:"gable", leanTo:false, extraLeans:[],
   wallType:"2x6", style:"trad", roofPitch:null, projectTitle:"", insulation:"unheated", cladding:"siding_h", stoneSkirt:"none", roofMaterial:"shingles", slabInsulation:false, slabInsTouched:false, extColor:"clay", trimColor:"black", doorColor:"trim",
   loftPitch:10, loftWin:{1:"3x4",3:"3x4"}, loftWinInit:false, vaulted:false, ceilingPitch:0, atticStorage:false, gableShelf:false, pavilionMode:"open",
   starterPreset:"2car_garage",
@@ -5724,6 +5759,7 @@ function syncControls(){
   }
   $("leanNote").textContent = [simpleLeanBumpNote, leanNote].filter(Boolean).join(" ") || (S.leanTo ? "Top of beam " + S.leanBeamH + "' · attaches to Wall " + S.leanWall + " at " + fmtFtIn(_lg ? _lg.attach : leanLedgerH()) + " (" + (leanTieInfo().tie==="roof" ? "ties into the main roof slope" : "wall ledger tie-in") + ")." : "");
   if(!lsOk){ $("roofNote").textContent = "Lean-to needs main walls at least 8.17' so the top of beam can stay at the 8'-0\" minimum."; }
+  renderExtraLeanUI();
 //  $("manDoors").disabled = pavilion; $("windows").disabled = pavilion;
 }
 
@@ -5738,6 +5774,7 @@ function syncWallControls(){
 //  $("manWallSeg").innerHTML = wallSegHtml("manWall", S.manWall);
 //  $("winWallSeg").innerHTML = wallSegHtml("winWall", S.winWall);
   $("leanWallSeg").innerHTML = wallSegHtml("leanWall", S.leanWall);
+  (function(){ var usedX = {}; extraLeans().forEach(function(x){ usedX[x.wall] = 1; }); [].forEach.call($("leanWallSeg").querySelectorAll('input[name="leanWall"]'), function(r){ var w = parseInt(r.value,10); if(usedX[w] && w !== S.leanWall){ r.disabled = true; var d = r.parentNode.querySelector(".d"); if(d) d.textContent = "Has lean-to"; } }); })();
   [["ohPos",S.ohPos],["manPos",S.manPos],["winPos",S.winPos]].forEach(function(p){ var el=document.querySelector('input[name="'+p[0]+'"][value="'+p[1]+'"]'); if(el) el.checked=true; });
   $("leanWidth").value = S.leanWidth;
   var L = wallLen(S.leanWall), step = leanStep(), opts = [], seen = {};
@@ -5770,6 +5807,7 @@ function syncWallControls(){
 document.getElementById("cfg").addEventListener("submit", function(e){ e.preventDefault(); });
 document.getElementById("cfg").addEventListener("change", function(e){
   var t = e.target, n = t.name, id = t.id;
+  if(handleExtraLeanChange(t)) return;
   if(n==="type"){
     S.opsRebuild = true;
     var ty = TYPES.filter(function(x){return x.id===t.value;})[0];
@@ -5781,7 +5819,7 @@ document.getElementById("cfg").addEventListener("change", function(e){
     var p = PRESETS[S.type].filter(function(x){return x[0]===S.preset;})[0];
     S.width = p[2]; S.length = p[3];
     buildDims();
-    S.vaulted = false; S.atticStorage = false; S.gableShelf = false; S.leanTo = false; S.slabInsulation = false; S.slabInsTouched = false; S.loftPitch = 10; if(S.type==="pole") S.stoneSkirt = "none";
+    S.vaulted = false; S.atticStorage = false; S.gableShelf = false; S.leanTo = false; S.extraLeans = []; S.slabInsulation = false; S.slabInsTouched = false; S.loftPitch = 10; if(S.type==="pole") S.stoneSkirt = "none";
     S.insulation = DEFAULT_INSULATION[S.type] || "unheated";
     if(S.type==="pavilion"){ S.pavilionMode = "open"; S.doorCount = 0; S.roof = (S.roof==="flat") ? "flat" : "gable"; }
     else { S.doorCount = (S.type==="pole"||S.type==="ag") ? 1 : 2; S.orient = "gable"; }
@@ -5812,7 +5850,7 @@ document.getElementById("cfg").addEventListener("change", function(e){
   else if(n==="manPos"){ S.manPos = t.value; }
   else if(n==="winWall"){ S.winWall = parseInt(t.value,10); }
   else if(n==="winPos"){ S.winPos = t.value; }
-  else if(n==="leanWall"){ S.leanWall = parseInt(t.value,10); S.leanLength = wallLen(S.leanWall); S.leanOffset = 0; leanWant = null; leanWantWall = S.leanWall; leanSeenLen = S.leanLength; }
+  else if(n==="leanWall"){ if(extraLeans().some(function(x){ return x.wall === parseInt(t.value,10); })){ render(); return; } S.leanWall = parseInt(t.value,10); S.leanLength = wallLen(S.leanWall); S.leanOffset = 0; leanWant = null; leanWantWall = S.leanWall; leanSeenLen = S.leanLength; }
   else if(n==="orient"){ S.orient = t.value; S.ohWall = t.value==="gable" ? 1 : 2; }
   else if(n==="roof"){
     var prevRoof = S.roof;
@@ -5844,6 +5882,7 @@ document.getElementById("cfg").addEventListener("change", function(e){
       }
     } else {
       simpleLeanLocked = false;
+      S.extraLeans = [];
     }
   }
   else if(id==="leanWidth"){
@@ -5927,6 +5966,7 @@ document.addEventListener("click", function(e){
   if(lwd){ S.starterPreset = ""; ensureLoftWinObj(); S.loftWin[parseInt(lwd.getAttribute("data-loftwindel"),10)] = null; render(); return; }
   var lwr = e.target.closest && e.target.closest("[data-loftwinrestore]");
   if(lwr){ S.starterPreset = ""; ensureLoftWinObj(); S.loftWin[parseInt(lwr.getAttribute("data-loftwinrestore"),10)] = "3x4"; render(); return; }
+  if(handleExtraLeanClick(e)) return;
   var ln = e.target.closest && e.target.closest("[data-leannudge]");
   if(ln){
     S.starterPreset = "";
@@ -7206,6 +7246,276 @@ function postLayout(w){
 }
 function leanPostCount(){ return Math.max(2, Math.round(S.leanLength/10)+1); }
 
+
+/* ================= PPS-20: up to 4 lean-tos (one per wall) =================
+   Lean-To 1 stays in the original S.lean* fields (full backward compatibility).
+   Lean-Tos 2-4 live in S.extraLeans = [{wall,width,length,offset,slope,slopeTouched,beamH,want,wantWall,seenLen}].
+   Existing single-lean-to code runs unchanged for Lean-To 1; extra lean-tos are processed by temporarily
+   swapping an extra lean-to into the S.lean* fields (withLeanSlot) and restoring afterwards. */
+var MAX_LEAN_TOTAL = 4;
+var leanSwapDepth = 0;
+function extraLeans(){ if(!Array.isArray(S.extraLeans)) S.extraLeans = []; return S.extraLeans; }
+function leanTotalCount(){ return (S.leanTo ? 1 : 0) + (S.leanTo ? extraLeans().length : 0); }
+function leanUsedWalls(exceptSlot){
+  var used = {};
+  if(S.leanTo && exceptSlot !== 0) used[S.leanWall] = true;
+  extraLeans().forEach(function(x, j){ if(exceptSlot !== j + 1) used[x.wall] = true; });
+  return used;
+}
+function leanProjOnWall(w){
+  if(!S.leanTo) return 0;
+  var p = (S.leanWall === w) ? (Number(S.leanWidth) || 0) : 0;
+  extraLeans().forEach(function(x){ if(x.wall === w) p = Math.max(p, Number(x.width) || 0); });
+  return p;
+}
+function leanSlotWall(i){ return i === 0 ? S.leanWall : (extraLeans()[i-1] ? extraLeans()[i-1].wall : null); }
+function captureLeanCtx(){
+  return {leanTo:S.leanTo, leanWall:S.leanWall, leanWidth:S.leanWidth, leanLength:S.leanLength, leanOffset:S.leanOffset,
+          leanSlope:S.leanSlope, leanSlopeTouched:S.leanSlopeTouched, leanBeamH:S.leanBeamH,
+          want:leanWant, wantWall:leanWantWall, seen:leanSeenLen};
+}
+function restoreLeanCtx(c){
+  S.leanTo=c.leanTo; S.leanWall=c.leanWall; S.leanWidth=c.leanWidth; S.leanLength=c.leanLength; S.leanOffset=c.leanOffset;
+  S.leanSlope=c.leanSlope; S.leanSlopeTouched=c.leanSlopeTouched; S.leanBeamH=c.leanBeamH;
+  leanWant=c.want; leanWantWall=c.wantWall; leanSeenLen=c.seen;
+}
+function loadLeanSlot(i){
+  if(i === 0) return;
+  var x = extraLeans()[i-1]; if(!x) return;
+  S.leanTo = true; S.leanWall = x.wall; S.leanWidth = x.width; S.leanLength = x.length; S.leanOffset = Number(x.offset) || 0;
+  S.leanSlope = x.slope; S.leanSlopeTouched = !!x.slopeTouched; S.leanBeamH = x.beamH;
+  leanWant = (typeof x.want === "number") ? x.want : null; leanWantWall = x.wall; leanSeenLen = (x.seenLen === undefined ? x.length : x.seenLen);
+}
+function storeLeanSlot(i){
+  if(i === 0) return;
+  var x = extraLeans()[i-1]; if(!x) return;
+  x.wall = S.leanWall; x.width = S.leanWidth; x.length = S.leanLength; x.offset = S.leanOffset;
+  x.slope = S.leanSlope; x.slopeTouched = !!S.leanSlopeTouched; x.beamH = S.leanBeamH;
+  x.want = leanWant; x.wantWall = leanWantWall; x.seenLen = leanSeenLen;
+}
+function withLeanSlot(i, fn){
+  if(!i) return fn();
+  var c = captureLeanCtx();
+  loadLeanSlot(i);
+  leanSwapDepth++;
+  try { return fn(); }
+  finally { leanSwapDepth--; storeLeanSlot(i); restoreLeanCtx(c); }
+}
+/* Call fn(i) once per active lean-to with that lean-to loaded into S.lean*. */
+function forEachLeanSlot(fn){
+  if(!S.leanTo) return;
+  fn(0);
+  var n = extraLeans().length;
+  for(var i = 1; i <= n; i++){ if(extraLeans()[i-1]) withLeanSlot(i, function(){ fn(i); }); }
+}
+function leanSlotsList(){
+  var out = [];
+  if(!S.leanTo) return out;
+  out.push({wall:S.leanWall, width:S.leanWidth, length:S.leanLength, offset:S.leanOffset, slope:S.leanSlope, beamH:S.leanBeamH});
+  extraLeans().forEach(function(x){ out.push({wall:x.wall, width:x.width, length:x.length, offset:x.offset, slope:x.slope, beamH:x.beamH}); });
+  return out;
+}
+function normalizeExtraLeans(){
+  if(!S.leanTo || isOpenPavilion()){ S.extraLeans = []; return; }
+  var seen = {}; seen[S.leanWall] = true;
+  var keep = [];
+  extraLeans().forEach(function(x){
+    if(!x || typeof x !== "object") return;
+    var w = parseInt(x.wall, 10);
+    if(!(w >= 1 && w <= 4) || seen[w]) return;
+    seen[w] = true;
+    keep.push(x);
+  });
+  S.extraLeans = keep.slice(0, MAX_LEAN_TOTAL - 1);
+}
+function nextFreeLeanWall(){
+  var used = leanUsedWalls(-1);
+  var order = [4, 1, 3, 2], opp = {1:3, 3:1, 2:4, 4:2};
+  var pref = opp[S.leanWall];
+  if(pref && !used[pref]) return pref;
+  for(var i=0;i<order.length;i++) if(!used[order[i]]) return order[i];
+  return null;
+}
+function addExtraLean(){
+  if(!S.leanTo || leanTotalCount() >= MAX_LEAN_TOTAL) return;
+  var w = nextFreeLeanWall(); if(!w) return;
+  var L = wallLen(w);
+  extraLeans().push({wall:w, width:S.leanWidth || 10, length:L, offset:0, slope:S.leanSlope, slopeTouched:!!S.leanSlopeTouched, beamH:S.leanBeamH || 8, want:null, wantWall:w, seenLen:L});
+}
+function removeLeanSlot(i){
+  if(i === 0){
+    var ex = extraLeans();
+    if(ex.length){
+      var nx = ex.shift();
+      S.leanWall = nx.wall; S.leanWidth = nx.width; S.leanLength = nx.length; S.leanOffset = Number(nx.offset) || 0;
+      S.leanSlope = nx.slope; S.leanSlopeTouched = !!nx.slopeTouched; S.leanBeamH = nx.beamH;
+      leanWant = (typeof nx.want === "number") ? nx.want : null; leanWantWall = nx.wall; leanSeenLen = nx.length;
+      S.leanTo = true;
+    } else {
+      S.leanTo = false; S.extraLeans = [];
+    }
+  } else {
+    extraLeans().splice(i - 1, 1);
+  }
+}
+/* Roof-tie lookup across all lean-tos: returns {wall,dInt,attach,slope} for a full-length roof-tied lean-to on eave wall 2 or 4. */
+function leanRoofTieOnWall(wall){
+  var res = null;
+  if(wall !== 2 && wall !== 4) return null;
+  forEachLeanSlot(function(){
+    if(res) return;
+    if(S.leanTo && S.leanWall === wall && leanSpanFt(wall).full && !(S.roof === "gable" && S.gableShelf)){
+      var t = leanTieInfo();
+      if(t.tie === "roof" && t.dInt > 0) res = {wall:wall, dInt:t.dInt, attach:t.attach, slope:S.leanSlope};
+    }
+  });
+  return res;
+}
+function leanDescText(x, idx, total){
+  return (total > 1 ? "Lean-To " + (idx + 1) + ": " : "") + "Wall " + x.wall + ", " + x.width + "' projection x " + x.length + "' long" + (x.offset ? " (" + fmtNudgeV27(x.offset) + " offset)" : "") + ", " + leanSlopeLabel(x.slope) + ", " + Math.max(8, x.beamH || 8) + "' top of beam";
+}
+function leanSummaryAll(){
+  var L = leanSlotsList();
+  return L.map(function(x, i){ return leanDescText(x, i, L.length); }).join("; ");
+}
+/* ---- extra lean-to cards UI ---- */
+function extraLeanCardHtml(x, i){
+  var n = i + 1;
+  var used = leanUsedWalls(i);
+  var walls = [1,2,3,4].map(function(w){
+    var dis = !!used[w];
+    return '<label class="choice"><input type="radio" name="xlWall'+i+'" data-xl="wall" data-i="'+i+'" value="'+w+'"'+(w===x.wall?' checked':'')+(dis?' disabled':'')+'>'+
+      '<span class="box"><span class="t">Wall '+w+'</span><span class="d">'+esc((dis && w!==x.wall) ? "Has lean-to" : (wallIsGable(w)?"Gable":"Eave")+" · "+ft(wallLen(w)))+'</span></span></label>';
+  }).join("");
+  var wopts = [8,10,12,14,16,18].map(function(v){ return '<option value="'+v+'"'+(v===x.width?' selected':'')+'>'+v+'\'</option>'; }).join("");
+  var bopts = LEAN_BEAM_OPTS.map(function(v){ return '<option value="'+v+'"'+(v===x.beamH?' selected':'')+'>'+v+'\'</option>'; }).join("");
+  var L = wallLen(x.wall), step = leanStep(), lopts = [], seen = {};
+  for(var v=8; v<L; v+=step){ lopts.push(v); seen[v]=1; }
+  if(!seen[L]) lopts.push(L);
+  if(lopts.indexOf(x.length) < 0 && x.length) lopts.push(x.length);
+  lopts.sort(function(a,b){ return a-b; });
+  var lhtml = lopts.map(function(v){ return '<option value="'+v+'"'+(v===x.length?' selected':'')+'>'+v+"'"+(v>=L?' (full wall)':'')+'</option>'; }).join("");
+  var slopes = [[0.25,"1/4:12"],[1,"1:12"],[2,"2:12"],[3,"3:12"],[4,"4:12"]].map(function(s){
+    return '<label class="choice"><input type="radio" name="xlSlope'+i+'" data-xl="slope" data-i="'+i+'" value="'+s[0]+'"'+(Math.abs(s[0]-x.slope)<1e-9?' checked':'')+'><span class="box"><span class="t">'+s[1]+'</span></span></label>';
+  }).join("");
+  var sp = withLeanSlot(i, function(){ return leanSpanFt(S.leanWall); });
+  var pos = "";
+  if(!sp.full){
+    pos = '<div class="lean-pos-wrap"><div class="sub-label first">Lean-To Position (along Wall '+x.wall+')</div><div class="op-nudge lean-nudge">'+
+      '<button type="button" data-xlnudge="-1" data-i="'+i+'" aria-label="Move lean-to '+n+' 1 foot left"'+(sp.off <= -sp.maxOff + 1e-6?' disabled':'')+'>◀ 1\'</button>'+
+      '<button type="button" data-xlnudge="1" data-i="'+i+'" aria-label="Move lean-to '+n+' 1 foot right"'+(sp.off >= sp.maxOff - 1e-6?' disabled':'')+'>1\' ▶</button>'+
+      '<span class="op-off lean-off'+(sp.off?'':' is-zero')+'">'+(sp.off ? fmtNudgeV27(sp.off) : '+0"')+'</span>'+
+      '<button type="button" class="lean-ctr-btn" data-xlcenter="'+i+'"'+(Math.abs(sp.off)<1e-6?' disabled':'')+'>Center</button></div></div>';
+  }
+  var info = withLeanSlot(i, function(){ var g = leanLedgerGeom(); return "Top of beam " + S.leanBeamH + "' · attaches to Wall " + S.leanWall + " at " + fmtFtIn(g.attach) + " (" + (leanTieInfo().tie==="roof" ? "ties into the main roof slope" : "wall ledger tie-in") + ")."; });
+  return '<details class="lean-card" data-leancard="'+i+'" open><summary class="lean-card-sum"><span class="lean-card-t">Lean-To '+n+'</span><span class="lean-card-d">Wall '+x.wall+' · '+ft(x.width)+' × '+ft(x.length)+' · '+leanSlopeLabel(x.slope)+'</span><span class="acc-chev" aria-hidden="true">▾</span></summary>'+
+    '<div class="lean-card-body"><div class="lean-card-head"><button type="button" class="lean-remove-btn" data-xlremove="'+i+'" aria-label="Remove Lean-To '+n+'">Remove Lean-To '+n+'</button></div>'+
+    '<div class="sub-label">Lean-To Side / Wall</div><div class="seg wall-seg xl-wall-seg">'+walls+'</div>'+
+    '<div class="fields two"><label class="f">Lean-To Width (Projection)<select data-xl="width" data-i="'+i+'">'+wopts+'</select></label>'+
+    '<label class="f adv-only">Beam Height (Top of Beam)<select data-xl="beam" data-i="'+i+'">'+bopts+'</select></label>'+
+    '<label class="f">Lean-To Length<select data-xl="length" data-i="'+i+'">'+lhtml+'</select></label></div>'+
+    '<div class="sub-label adv-only">Lean-To Slope</div><div class="seg xl-slope-seg adv-only">'+slopes+'</div>'+
+    pos + '<p class="note">'+esc(info)+'</p></div></details>';
+}
+var leanCardOpen = {};
+function renderExtraLeanUI(){
+  var host = $("extraLeanHost"); if(!host) return;
+  if(!S.leanTo){ host.innerHTML = ""; host.hidden = true; return; }
+  host.hidden = false;
+  [].forEach.call(host.querySelectorAll("details[data-leancard]"), function(d){ leanCardOpen[d.getAttribute("data-leancard")] = d.open; });
+  var ex = extraLeans();
+  var html = "";
+  if(ex.length){
+    html += '<div class="lean-card lean-card-primary"><div class="lean-card-head"><span class="lean-card-t">Lean-To 1 · Wall '+S.leanWall+'</span><button type="button" class="lean-remove-btn" data-xlremove="0" aria-label="Remove Lean-To 1">Remove Lean-To 1</button></div></div>';
+  }
+  ex.forEach(function(x, j){ html += extraLeanCardHtml(x, j + 1); });
+  var total = leanTotalCount();
+  if(total < MAX_LEAN_TOTAL && nextFreeLeanWall()){
+    html += '<button type="button" class="lean-add-btn" id="addLeanBtn">+ Add Another Lean-To</button><p class="ctl-help lean-add-help">'+total+' of 4 lean-tos · one lean-to per wall.</p>';
+  } else {
+    html += '<p class="ctl-help lean-add-help">4 of 4 lean-tos · one on each wall.</p>';
+  }
+  host.innerHTML = html;
+  [].forEach.call(host.querySelectorAll("details[data-leancard]"), function(d){ var k = d.getAttribute("data-leancard"); if(leanCardOpen[k] === false) d.open = false; });
+  /* disable widths / slopes that cannot keep the 8'-0" beam minimum */
+  ex.forEach(function(x, j){
+    withLeanSlot(j + 1, function(){
+      var card = host.querySelector('details[data-leancard="'+(j+1)+'"]'); if(!card) return;
+      [].forEach.call(card.querySelectorAll('select[data-xl="width"] option'), function(o){ o.disabled = parseInt(o.value,10) > leanMaxDepth(); });
+      [].forEach.call(card.querySelectorAll('input[data-xl="slope"]'), function(r){ r.disabled = leanMaxDepth(parseFloat(r.value)) < 8 - 1e-9; r.parentNode.style.opacity = r.disabled ? ".45" : ""; });
+      [].forEach.call(card.querySelectorAll('select[data-xl="beam"] option'), function(o){ o.disabled = !leanBeamFits(parseInt(o.value,10), S.leanWidth, S.leanSlope); });
+    });
+  });
+}
+function handleExtraLeanChange(t){
+  var kind = t.getAttribute && t.getAttribute("data-xl");
+  if(!kind) return false;
+  var i = parseInt(t.getAttribute("data-i"), 10);
+  if(!(i >= 1) || !extraLeans()[i-1]) return true;
+  withLeanSlot(i, function(){
+    if(kind === "wall"){
+      var w = parseInt(t.value, 10);
+      if(leanUsedWalls(i)[w]) return;
+      S.leanWall = w; S.leanLength = wallLen(w); S.leanOffset = 0; leanWant = null; leanWantWall = w; leanSeenLen = S.leanLength;
+    } else if(kind === "width"){ S.leanWidth = parseInt(t.value, 10) || S.leanWidth; }
+    else if(kind === "beam"){ S.leanBeamH = Math.max(8, parseInt(t.value, 10) || 8); }
+    else if(kind === "length"){ S.leanLength = parseInt(t.value, 10); leanWant = (S.leanLength >= wallLen(S.leanWall)) ? null : S.leanLength; leanWantWall = S.leanWall; leanSeenLen = S.leanLength; clampLeanOffset(); }
+    else if(kind === "slope"){ S.leanSlope = parseFloat(t.value); S.leanSlopeTouched = true; }
+  });
+  S.starterPreset = "";
+  render();
+  return true;
+}
+function handleExtraLeanClick(e){
+  var tg = e.target; if(!tg || !tg.closest) return false;
+  var add = tg.closest("#addLeanBtn");
+  if(add){ S.starterPreset = ""; addExtraLean(); render(); return true; }
+  var rm = tg.closest("[data-xlremove]");
+  if(rm){ S.starterPreset = ""; removeLeanSlot(parseInt(rm.getAttribute("data-xlremove"), 10)); render(); return true; }
+  var nd = tg.closest("[data-xlnudge]");
+  if(nd){
+    var i = parseInt(nd.getAttribute("data-i"), 10), dir = parseInt(nd.getAttribute("data-xlnudge"), 10);
+    withLeanSlot(i, function(){
+      var curL = Number(S.leanOffset) || 0, mL = leanMaxOffset(S.leanWall);
+      var nxtL = curL + dir * 1.0;
+      if(dir > 0 && nxtL > mL && curL < mL - 1e-6) nxtL = mL;
+      if(dir < 0 && nxtL < -mL && curL > -mL + 1e-6) nxtL = -mL;
+      S.leanOffset = nxtL; clampLeanOffset();
+    });
+    S.starterPreset = ""; render(); return true;
+  }
+  var ct = tg.closest("[data-xlcenter]");
+  if(ct){ withLeanSlot(parseInt(ct.getAttribute("data-xlcenter"), 10), function(){ S.leanOffset = 0; }); S.starterPreset = ""; render(); return true; }
+  return false;
+}
+function processExtraLeans(){
+  normalizeExtraLeans();
+  if(!S.leanTo) return;
+  var notes = [];
+  for(var i = 1; i <= extraLeans().length; i++){
+    withLeanSlot(i, function(){
+      clampLeanSlopeAndDepth();
+      if(leanNote) notes.push("Lean-To " + (i + 1) + ": " + leanNote);
+      clampLean();
+    });
+  }
+  if(notes.length) leanNote = [leanNote].concat(notes).filter(Boolean).join(" ");
+}
+function enforceExtraLeanLedgerRules(){
+  if(!S.leanTo || extraLeans().length === 0) return;
+  var base = leanLedgerNote;
+  var notes = base ? [base] : [];
+  for(var i = 1; i <= extraLeans().length; i++){
+    withLeanSlot(i, function(){
+      leanLedgerNote = ""; leanLedgerKey = "";
+      enforceLeanLedgerRule();
+      if(leanLedgerNote) notes.push("Lean-To " + (i + 1) + ": " + leanLedgerNote);
+    });
+  }
+  leanLedgerNote = notes.join(" ");
+}
+
+/* PPS-20 stage2 */
 function drawSchematic(){
   var W=760, H=860, out="";
   var pavilion = isOpenPavilion();
@@ -7234,12 +7544,15 @@ function drawSchematic(){
   var gradeY = 372;
   var peakAllowance = isFlat ? flat.fascia_in/12 + flatRise() + 1.6 : (S.roof==="hip" ? Math.min(S.width,S.length)/2 : (gableView ? S.width/2 : depthFt/2)) * pitch + 2.4;   /* eave-side views: ridge rise = half the cross-span (depthFt) x pitch */
   var sideLeanFt = (leanSide==="left" || leanSide==="right") ? leanProj : 0;
+  var leftLeanFtX = leanProjOnWall(ADJ[V].left), rightLeanFtX = leanProjOnWall(ADJ[V].right);
+  sideLeanFt = leftLeanFtX + rightLeanFtX;
+  var hasLeftLeanX = leftLeanFtX > 0, hasRightLeanX = rightLeanFtX > 0;
   var scale = Math.min(712/(faceFt + sideLeanFt + 4.5), (gradeY - 50)/(S.wallHeight + peakAllowance));
   scale = Math.max(3.0, Math.min(scale, 34));
 
   var leanW = sideLeanFt*scale;
   var faceW = faceFt*scale;
-  var leftLean = leanSide==="left" ? leanW : 0, rightLean = leanSide==="right" ? leanW : 0;
+  var leftLean = leftLeanFtX*scale, rightLean = rightLeanFtX*scale;
   var left = (W - faceW - leftLean - rightLean)/2 + leftLean;
   var x0 = left, x1 = left + faceW;
   var wallH = S.wallHeight*scale;
@@ -7553,13 +7866,13 @@ function drawSchematic(){
         out += P([[x0-fov, tL],[x1+fov, tR],[x1+fov, tR-fh],[x0-fov, tL-fh]]) + ' fill="'+fasciaFill+'" stroke="'+INK+'" stroke-width="1.4" stroke-linejoin="miter"/>';
         out += P([[x0-fov, tL-fh],[x1+fov, tR-fh],[x1+fov, tR-fh+Math.max(2, fh*0.16)],[x0-fov, tL-fh+Math.max(2, fh*0.16)]]) + ' fill="#5A564F"/>';
       } else if(flatRole==="low" && riseR > 0.5 && S.flatSlope >= 1){
-        /* low wall: sloped roof plane visible rising behind, fascia at the top of the high side */
+        /* low wall: sloped roof plane visible rising behind; the top edge is a thin cap/drip line (no thick fascia band) */
         var topBack = wallTop - riseR;
-        out += '<rect x="'+x0+'" y="'+(topBack-fh)+'" width="'+faceW+'" height="'+(riseR+fh)+'" fill="#A9A49B" stroke="'+INK+'" stroke-width="1"/>';
+        out += '<rect x="'+x0+'" y="'+topBack+'" width="'+faceW+'" height="'+riseR+'" fill="#A9A49B" stroke="'+INK+'" stroke-width="1"/>';
         var seamF = Math.max(9, 1.5*scale);
         if(S.roofMaterial==="shingles"){ for(var fyS=topBack+7; fyS<wallTop-fh*0.6-3; fyS+=7) out += '<line x1="'+(x0+1)+'" y1="'+fyS+'" x2="'+(x1-1)+'" y2="'+fyS+'" stroke="#BCB7AE" stroke-width=".7"/>'; }
         else for(var fx=x0+seamF; fx<x1-2; fx+=seamF) out += '<line x1="'+fx+'" y1="'+(topBack+1)+'" x2="'+fx+'" y2="'+(wallTop-fh*0.6-1)+'" stroke="#BCB7AE" stroke-width=".7"/>';
-        out += '<rect x="'+(x0-fov)+'" y="'+(topBack-fh)+'" width="'+(faceW+2*fov)+'" height="'+fh+'" fill="'+fasciaFill+'" stroke="'+INK+'" stroke-width="1.4"/>';
+        out += '<rect class="shed-top-cap" x="'+x0+'" y="'+(topBack-Math.max(1.5, fh*0.18))+'" width="'+faceW+'" height="'+Math.max(1.5, fh*0.18)+'" fill="'+fasciaFill+'" stroke="'+INK+'" stroke-width="0.8"/>';
         out += '<rect x="'+(x0-fov)+'" y="'+(wallTop-fh*0.6)+'" width="'+(faceW+2*fov)+'" height="'+(fh*0.6)+'" fill="'+fasciaFill+'" stroke="'+INK+'" stroke-width="1.2"/>';
         out += '<line x1="'+(x0-fov)+'" y1="'+wallTop+'" x2="'+(x1+fov)+'" y2="'+wallTop+'" stroke="'+INK+'" stroke-width="1.6"/>';
       } else {
@@ -7592,7 +7905,19 @@ function drawSchematic(){
             yDualWall = wallTop - (tieC.attach - S.wallHeight)*scale;
           }
         }
-        var gabD = dualC==="right"
+        var dualLX = null, dualRX = null;
+        if(!shelfOn && gableView){
+          var tieL_ = leanRoofTieOnWall(ADJ[V].left), tieR_ = leanRoofTieOnWall(ADJ[V].right);
+          if(tieL_) dualLX = {xInt: x0 + tieL_.dInt*scale, yInt: wallTop - tieL_.dInt*pitch*scale - tv, yWall: wallTop - (tieL_.attach - S.wallHeight)*scale};
+          if(tieR_) dualRX = {xInt: x1 - tieR_.dInt*scale, yInt: wallTop - tieR_.dInt*pitch*scale - tv, yWall: wallTop - (tieR_.attach - S.wallHeight)*scale};
+          if(dualLX && dualRX) dualC = "both";
+          else if(dualLX){ dualC = "left"; xIntC = dualLX.xInt; yIntC = dualLX.yInt; yDualWall = dualLX.yWall; }
+          else if(dualRX){ dualC = "right"; xIntC = dualRX.xInt; yIntC = dualRX.yInt; yDualWall = dualRX.yWall; }
+          else dualC = null;
+        }
+        var gabD = dualC==="both"
+          ? 'M'+x0+' '+wallTop+' L'+x0+' '+dualLX.yWall+' L'+dualLX.xInt+' '+(dualLX.yInt+tv)+' L'+cx+' '+peakU+' L'+dualRX.xInt+' '+(dualRX.yInt+tv)+' L'+x1+' '+dualRX.yWall+' L'+x1+' '+wallTop
+          : dualC==="right"
           ? 'M'+x0+' '+wallTop+' L'+x0+' '+yWallU+' L'+cx+' '+peakU+' L'+xIntC+' '+(yIntC+tv)+' L'+x1+' '+yDualWall+' L'+x1+' '+wallTop
           : dualC==="left"
           ? 'M'+x0+' '+wallTop+' L'+x0+' '+yDualWall+' L'+xIntC+' '+(yIntC+tv)+' L'+cx+' '+peakU+' L'+x1+' '+yWallU+' L'+x1+' '+wallTop
@@ -7601,7 +7926,9 @@ function drawSchematic(){
         out += claddingPattern(gab, S.cladding, x0, x1, peakU, wallTop, wallTop+1);
         /* v1.9.1: stroke the gable outline WITHOUT closing across the bottom, so no line crosses the gable siding */
         out += '<path d="'+gabD+'" fill="none" stroke="'+INK+'" stroke-width="1.2" stroke-linejoin="miter"/>';
-        if(dualC==="right"){
+        if(dualC==="both"){
+          out += P([[dualLX.xInt, dualLX.yInt],[cx, peakU-tv],[dualRX.xInt, dualRX.yInt],[dualRX.xInt, dualRX.yInt+tv],[cx, peakU],[dualLX.xInt, dualLX.yInt+tv]]) + ' fill="'+fasciaFill+'" stroke="'+fasciaStroke+'" stroke-width="1.3" stroke-linejoin="miter"/>';
+        } else if(dualC==="right"){
           out += P([[xL, wallTop-tv],[cx, peakU-tv],[xIntC, yIntC],[xIntC, yIntC+tv],[cx, peakU],[xL, wallTop]]) + ' fill="'+fasciaFill+'" stroke="'+fasciaStroke+'" stroke-width="1.3" stroke-linejoin="miter"/>';
         } else if(dualC==="left"){
           out += P([[xIntC, yIntC],[cx, peakU-tv],[xR, wallTop-tv],[xR, wallTop],[cx, peakU],[xIntC, yIntC+tv]]) + ' fill="'+fasciaFill+'" stroke="'+fasciaStroke+'" stroke-width="1.3" stroke-linejoin="miter"/>';
@@ -7701,6 +8028,11 @@ function drawSchematic(){
 
   function fdSafe(){ return Math.max(5, Math.min((5.5/12)*scale, 11)) + 2; }
   /* lean-to (v2.4): top of outer beam at leanToBeamHeight (>= 8'), rising at slope:12 to the attachment on the main wall */
+  var leanCtxSaveA = captureLeanCtx(), leanSideSaveA = leanSide, leanWLSaveA = leanW;
+  for(var leanSlotA = 0; leanSlotA < leanTotalCount(); leanSlotA++){
+  loadLeanSlot(leanSlotA);
+  leanSide = S.leanTo ? (S.leanWall===V ? "front" : (ADJ[V].left===S.leanWall ? "left" : (ADJ[V].right===S.leanWall ? "right" : null))) : null;
+  leanW = ((leanSide==="left" || leanSide==="right") ? S.leanWidth : 0) * scale;
   if(S.leanTo && leanSide){
     var lt = Math.max(5, Math.min(0.6*scale, 10));
     var lTie = leanTieInfo();
@@ -7763,6 +8095,8 @@ function drawSchematic(){
   if(S.leanTo && leanSide==="front" && !pavilion){
     leanFooterLbl = "Lean-to "+leanSlopeLabel()+" · "+leanBeamH()+"' beam";
   }
+  }
+  restoreLeanCtx(leanCtxSaveA); leanSide = leanSideSaveA; leanW = leanWLSaveA;
   /* ---------- Dec 23 (Ryan: "gutters dont show up on the elevations"): eave gutters on the 2D Wall 1-4 elevations (no downspouts) ---------- */
   if(!pavilion){
     var gFill = trimHex(), gStroke = trimStroke();
@@ -7786,6 +8120,10 @@ function drawSchematic(){
     if(S.leanTo && (leanSide==="left" || leanSide==="right") && !shelfOn && S.roof==="gable"){
       try { var tiG = leanTieInfo(); if(tiG.tie==="roof") gDual = leanSide; } catch(e){}
     }
+    if(!shelfOn && S.roof==="gable" && gableView){
+      var gL_ = !!leanRoofTieOnWall(ADJ[V].left), gR_ = !!leanRoofTieOnWall(ADJ[V].right);
+      gDual = (gL_ && gR_) ? "both" : (gL_ ? "left" : (gR_ ? "right" : null));
+    }
     if(isFlat){
       var fhG = Math.max(6, flat.fascia_in/12*scale), fovG = Math.max(3, 0.25*scale), riseFG = flatRise()*scale;
       if(flatRole==="low") gBar(x0-fovG, x1+fovG, wallTop - fhG*0.6, fhG*0.6);
@@ -7797,12 +8135,17 @@ function drawSchematic(){
       gBar(x0-gOv, x1+gOv, wallTop - gFd, gFd);
     } else if(gableView){
       var yCapTop = wallTop - gFd + scale/12;
-      if(gDual!=="left") gCap(x0-gOv, -1, yCapTop);
-      if(gDual!=="right") gCap(x1+gOv, 1, yCapTop);
+      if(gDual!=="left" && gDual!=="both") gCap(x0-gOv, -1, yCapTop);
+      if(gDual!=="right" && gDual!=="both") gCap(x1+gOv, 1, yCapTop);
     } else {
       gBar(x0-gOv, x1+gOv, wallTop - gFd, gFd);
     }
     /* lean-to outer eave */
+    var leanCtxSaveB = captureLeanCtx();
+    for(var leanSlotB = 0; leanSlotB < leanTotalCount(); leanSlotB++){
+    loadLeanSlot(leanSlotB);
+    leanSide = S.leanTo ? (S.leanWall===V ? "front" : (ADJ[V].left===S.leanWall ? "left" : (ADJ[V].right===S.leanWall ? "right" : null))) : null;
+    leanW = ((leanSide==="left" || leanSide==="right") ? S.leanWidth : 0) * scale;
     if(S.leanTo && leanSide && leanSide!=="behind"){
       var ltG = Math.max(5, Math.min(0.6*scale, 10));
       var lOutG = gradeY - leanOuterH(S.leanWidth)*scale;
@@ -7816,6 +8159,9 @@ function drawSchematic(){
         gCap(x0 - leanW - 3, -1, lOutG - ltG + scale/12);
       }
     }
+    }
+    restoreLeanCtx(leanCtxSaveB);
+    leanSide = leanSideSaveA; leanW = leanWLSaveA;
   }
 
   /* foundation below grade (v1.9 Ryan): clean section profiles, drawn true to scale */
@@ -7862,7 +8208,7 @@ function drawSchematic(){
     var pd = 4*scale, padH = 0.67*scale;
     var pw2 = Math.max(5, 1.0*scale), padW2 = Math.max(9, 1.83*scale);
     var postsV = pavilion ? null : postLayout(V);
-    var rearSoft = (S.leanTo && leanSide==="front" && !pavilion);   /* v2.4: soften building piers behind the lean-to */
+    var rearSoft = (S.leanTo && leanSide==="front" && !pavilion) || (leanProjOnWall(V) > 0 && !pavilion);   /* v2.4: soften building piers behind the lean-to */
     var xs = postsV ? postsV.map(function(t){ return x0 + t*scale; }) : [];
     if(!postsV){ var nP = Math.max(2, Math.round(faceFt/8)+1); for(var q=0;q<nP;q++) xs.push(x0 + padW2/2 + (faceW-padW2)*q/(nP-1)); }
     xs.forEach(function(qx){
@@ -7873,6 +8219,11 @@ function drawSchematic(){
     below = pd + padH;
   }
   /* v2.3: lean-to outer posts bear on 4' deep sonotube piers + Bigfoot pads (all foundation types) */
+  var leanCtxSaveC = captureLeanCtx();
+  for(var leanSlotC = 0; leanSlotC < leanTotalCount(); leanSlotC++){
+  loadLeanSlot(leanSlotC);
+  leanSide = S.leanTo ? (S.leanWall===V ? "front" : (ADJ[V].left===S.leanWall ? "left" : (ADJ[V].right===S.leanWall ? "right" : null))) : null;
+  leanW = ((leanSide==="left" || leanSide==="right") ? S.leanWidth : 0) * scale;
   if(S.leanTo && leanSide && !pavilion){
     var lpd = 4*scale, lpadH = 0.67*scale;
     var lpw = Math.max(5, 1.0*scale), lpadW = Math.max(9, 1.83*scale);
@@ -7890,13 +8241,16 @@ function drawSchematic(){
     });
     if(lcx.length) below = Math.max(below, lpd + lpadH);
   }
+  }
+  restoreLeanCtx(leanCtxSaveC);
+  leanSide = leanSideSaveA; leanW = leanWLSaveA;
   /* grade line + hatch */
-  var gL = x0 - (leanSide==="left" ? leanW+14 : 40);
-  var gR = x1 + (leanSide==="right" ? leanW+14 : (leanSide==="left" ? 40 : 8));
+  var gL = x0 - (hasLeftLeanX ? leftLean+14 : 40);
+  var gR = x1 + (hasRightLeanX ? rightLean+14 : (hasLeftLeanX ? 40 : 8));
   out += '<line x1="'+gL+'" y1="'+gradeY+'" x2="'+gR+'" y2="'+gradeY+'" stroke="'+INK+'" stroke-width="1.4"/>';
   for(var gx=gL; gx<gR; gx+=9){ if(S.foundation==="slab" && gx+5>x0 && gx<x1) continue; out += '<line x1="'+gx+'" y1="'+(gradeY+6)+'" x2="'+(gx+5)+'" y2="'+gradeY+'" stroke="'+SOFT+'" stroke-width="1"/>'; }
   if(below>0){ /* earth hatch sides */
-    if(leanSide==="left"){
+    if(hasLeftLeanX){
       out += '<text x="'+(x1+10)+'" y="'+(gradeY-6)+'" font-size="10" fill="#6E6A62">Grade</text>';
     } else {
       out += '<text x="'+(x0-40)+'" y="'+(gradeY-6)+'" font-size="10" fill="#6E6A62">Grade</text>';
@@ -7909,7 +8263,7 @@ function drawSchematic(){
   out += '<line x1="'+x0+'" y1="'+(dimY-5)+'" x2="'+x0+'" y2="'+(dimY+5)+'" stroke="'+LINE+'"/><line x1="'+x1+'" y1="'+(dimY-5)+'" x2="'+x1+'" y2="'+(dimY+5)+'" stroke="'+LINE+'"/>';
   out += '<text x="'+((x0+x1)/2)+'" y="'+(dimY-6)+'" font-size="12" fill="'+INK+'" text-anchor="middle" font-weight="500">'+ft(faceFt)+'</text>';
   /* wall height dim (flip to right side when lean-to sits on left so dim never collides with lean-to) */
-  if(leanSide==="left"){
+  if(hasLeftLeanX){
     var hx = x1 + 26;
     out += '<line x1="'+hx+'" y1="'+wallTop+'" x2="'+hx+'" y2="'+gradeY+'" stroke="'+LINE+'" stroke-width="1" marker-start="url(#arr)" marker-end="url(#arr)"/>';
     out += '<text transform="translate('+(hx+14)+' '+((wallTop+gradeY)/2)+') rotate(-90)" font-size="12" fill="'+INK+'" text-anchor="middle" font-weight="500">'+ft(S.wallHeight)+' wall</text>';
@@ -7930,10 +8284,10 @@ function drawSchematic(){
   /* plan (v1.8): width horizontal, length vertical. Wall 1 = bottom, Wall 2 = right, Wall 3 = top, Wall 4 = left. */
   var legendBelow = true;   /* legend sits below the plan so wall badges around the plan never collide with it */
   var planH = 560;
-  var leanPadL = (S.leanTo && S.leanWall===4) ? S.leanWidth : 0;
-  var leanPadR = (S.leanTo && S.leanWall===2) ? S.leanWidth : 0;
-  var leanPadT = (S.leanTo && S.leanWall===3) ? S.leanWidth : 0;
-  var leanPadB = (S.leanTo && S.leanWall===1) ? S.leanWidth : 0;
+  var leanPadL = leanProjOnWall(4);
+  var leanPadR = leanProjOnWall(2);
+  var leanPadT = leanProjOnWall(3);
+  var leanPadB = leanProjOnWall(1);
   var pScale = Math.min(600/(S.width + leanPadL + leanPadR + 2), (planH - 20)/(S.length + leanPadT + leanPadB + 2));
   var pL = S.width*pScale, pW = S.length*pScale;
   var px0 = (W - pL + (leanPadL - leanPadR)*pScale)/2, py0 = pTop + 40 + leanPadT*pScale + (planH - pW - (leanPadT+leanPadB)*pScale)/2;
@@ -8081,6 +8435,9 @@ function drawSchematic(){
     });
   }
   /* lean-to in plan on its chosen wall */
+  var leanCtxSaveP = captureLeanCtx();
+  for(var leanSlotP = 0; leanSlotP < leanTotalCount(); leanSlotP++){
+  loadLeanSlot(leanSlotP);
   if(S.leanTo){
     var lw2 = S.leanWall, proj = S.leanWidth*pScale, llen = S.leanLength;
     var lspP = leanSpanFt(lw2), s0 = lspP.s0, s1 = lspP.s1;
@@ -8106,6 +8463,8 @@ function drawSchematic(){
     if(rw > 34 && rh > 14) out += '<text x="'+lcx+'" y="'+(lcy+4)+'" font-size="11" fill="#8A6E38" text-anchor="middle">Lean-to '+ft(S.leanWidth)+' × '+ft(S.leanLength)+'</text>';
     else if(rh > 40) out += '<text transform="translate('+lcx+' '+lcy+') rotate(-90)" font-size="11" fill="#8A6E38" text-anchor="middle">Lean-to '+ft(S.leanWidth)+' × '+ft(S.leanLength)+'</text>';
   }
+  }
+  restoreLeanCtx(leanCtxSaveP);
   /* wall badges 1-4 with wall lengths */
   function badge(w, cx2, cy2){
     var txt = "Wall " + w + " · " + ft(wallLen(w));
@@ -8121,7 +8480,7 @@ function drawSchematic(){
   (function planCentrelineDims(){
     if(pavilion) return;
     var DIMC = "#6B4E16", EXTC = "#B7B2A8", FS = 10.5;
-    function leanOut(w){ return (S.leanTo && S.leanWall===w) ? S.leanWidth*pScale : 0; }
+    function leanOut(w){ return leanProjOnWall(w)*pScale; }
     [1,2,3,4].forEach(function(w){
       var items = (LAY.walls[w]||[]).slice();
       var lwI = activeLoftWin(w);
@@ -8187,10 +8546,10 @@ function drawSchematic(){
       dimDepth[w] = dOff + 12 + FS + (maxLvl ? 15 : 0) + 8;
     });
   })();
-  var leanB = (S.leanTo && S.leanWall===1) ? S.leanWidth*pScale : 0;
-  var leanT = (S.leanTo && S.leanWall===3) ? S.leanWidth*pScale : 0;
-  var leanR = (S.leanTo && S.leanWall===2) ? S.leanWidth*pScale : 0;
-  var leanLf = (S.leanTo && S.leanWall===4) ? S.leanWidth*pScale : 0;
+  var leanB = leanProjOnWall(1)*pScale;
+  var leanT = leanProjOnWall(3)*pScale;
+  var leanR = leanProjOnWall(2)*pScale;
+  var leanLf = leanProjOnWall(4)*pScale;
   badge(1, (px0+px1)/2, py1 + leanB + Math.max(34, (dimDepth[1]||0) + 18));
   badge(3, (px0+px1)/2, py0 - leanT - Math.max(24, (dimDepth[3]||0) + 18));
   badge(2, px1 + leanR + Math.max(52, (dimDepth[2]||0) + 55), (py0+py1)/2);
@@ -8432,7 +8791,7 @@ function summaryRows(){
   }
   rows.push(["Foundation", label(FOUNDATIONS,S.foundation)]);
   if(S.foundation==="slab") rows.push(["Slab Insulation", S.slabInsulation ? "Yes" : "No"]);
-  rows.push(["Roof", label(ROOFS,S.roof)+(S.roof==="gable"||S.roof==="hip" ? " · "+effRoofPitch()+":12 pitch" : (S.roof==="loft" ? " · "+(S.loftPitch===12?12:10)+":12 pitch" : (S.roof==="flat" ? " · "+flatSlopeLabel()+" slope, Wall "+flatHighWall()+" → Wall "+flatLowWall() : "")))+(S.roof==="gable" && S.vaulted ? " · Vaulted / Scissor Ceiling (interior 4:12)" : "")+(S.roof==="gable" && S.gableShelf ? " · Gable Shelf Roof" : "")+(S.roof==="gable" && S.atticStorage ? " · Attic Storage Trusses" : "")+(S.leanTo?" + Lean-To Porch / Overhang on "+wallDesc(S.leanWall)+" ("+ft(S.leanWidth)+" projection × "+ft(S.leanLength)+" long, "+leanSlopeLabel()+", "+leanBeamH()+"' top of beam, attaches at "+(Math.round(leanLedgerH()*100)/100)+"')":"")]);
+  rows.push(["Roof", label(ROOFS,S.roof)+(S.roof==="gable"||S.roof==="hip" ? " · "+effRoofPitch()+":12 pitch" : (S.roof==="loft" ? " · "+(S.loftPitch===12?12:10)+":12 pitch" : (S.roof==="flat" ? " · "+flatSlopeLabel()+" slope, Wall "+flatHighWall()+" → Wall "+flatLowWall() : "")))+(S.roof==="gable" && S.vaulted ? " · Vaulted / Scissor Ceiling (interior 4:12)" : "")+(S.roof==="gable" && S.gableShelf ? " · Gable Shelf Roof" : "")+(S.roof==="gable" && S.atticStorage ? " · Attic Storage Trusses" : "")+(S.leanTo && leanTotalCount()>1 ? " + " + leanTotalCount() + " Lean-To Porches / Overhangs (" + leanSummaryAll() + ")" : S.leanTo?" + Lean-To Porch / Overhang on "+wallDesc(S.leanWall)+" ("+ft(S.leanWidth)+" projection × "+ft(S.leanLength)+" long, "+leanSlopeLabel()+", "+leanBeamH()+"' top of beam, attaches at "+(Math.round(leanLedgerH()*100)/100)+"')":"")]);
   rows.push(["Wall Construction", label(WALL_TYPES,S.wallType)]);
   var sfs = studFramingSpec();
   if(sfs) rows.push(["Exterior Wall Framing", sfs.text]);
@@ -8542,7 +8901,7 @@ function buildSpec(){
       roof_style: S.roof, flat_roof: S.roof==="flat" ? { slope: flatSlopeLabel(), high_wall: flatHighWall(), low_wall: flatLowWall(), direction: "Wall "+flatHighWall()+" -> Wall "+flatLowWall(), slope_span_ft: flatSlopeSpan(), rise_ft: Math.round(flatRise()*100)/100 } : null, style: S.style || "trad", eave_overhang_in: S.style==="scandi" ? 1 : 12, rake_overhang_in: S.style==="scandi" ? 1 : 12, project_title: (typeof Q!=="undefined" && Q.projTitle) ? Q.projTitle : (S.projectTitle || ""), owner_name: (typeof Q!=="undefined" && Q.name) ? Q.name : "", project_address: (typeof Q!=="undefined") ? (composeAddress(Q) || "") : "", addr_street: (typeof Q!=="undefined" && Q.street) ? Q.street : "", addr_city: (typeof Q!=="undefined" && Q.city) ? Q.city : "", addr_province: (typeof Q!=="undefined" && (Q.street || Q.city)) ? (Q.province || "ON") : "", addr_postal: (typeof Q!=="undefined" && Q.postal) ? Q.postal : "", owner_phone: (typeof Q!=="undefined" && Q.phone) ? Q.phone : "", owner_email: (typeof Q!=="undefined" && Q.email) ? Q.email : "", roof_pitch: S.roof==="flat" ? flatSlopeLabel() : (effRoofPitch()+":12"),
       gable_shelf_roof: S.roof==="gable" && !!S.gableShelf,
       roof_material: S.roofMaterial==="shingles" ? "architectural_shingles" : "standing_seam_metal",
-      lean_to: { enabled: !!S.leanTo, wall: S.leanTo ? S.leanWall : null, width_ft: S.leanTo ? S.leanWidth : null, length_ft: S.leanTo ? S.leanLength : null, slope: S.leanTo ? leanSlopeLabel() : null, beam_height_top_of_beam_ft: S.leanTo ? leanBeamH() : null, upper_attach_height_ft: S.leanTo ? Math.round(leanLedgerH()*100)/100 : null, ledger_height_ft: S.leanTo ? leanLedgerH() : null, outer_eave_height_ft: S.leanTo ? Math.round(leanOuterH(S.leanWidth)*100)/100 : null },
+      lean_to: { enabled: !!S.leanTo, wall: S.leanTo ? S.leanWall : null, width_ft: S.leanTo ? S.leanWidth : null, length_ft: S.leanTo ? S.leanLength : null, slope: S.leanTo ? leanSlopeLabel() : null, beam_height_top_of_beam_ft: S.leanTo ? leanBeamH() : null, upper_attach_height_ft: S.leanTo ? Math.round(leanLedgerH()*100)/100 : null, ledger_height_ft: S.leanTo ? leanLedgerH() : null, outer_eave_height_ft: S.leanTo ? Math.round(leanOuterH(S.leanWidth)*100)/100 : null, count: leanTotalCount(), all: leanSlotsList().map(function(x){ return {wall:x.wall, width_ft:x.width, length_ft:x.length, offset_ft:x.offset||0, slope:leanSlopeLabel(x.slope), beam_height_top_of_beam_ft:Math.max(8, x.beamH||8)}; }) },
       wall_construction: S.wallType,
       exterior_wall_framing: studFramingSpec() ? { spec: studFramingSpec().spec, notes: studFramingSpec().notes } : "post-frame (not stick-framed)",
       insulation: pavilion ? null : S.insulation,
@@ -8568,7 +8927,7 @@ function buildSpec(){
         "Standard Window": "4x4 default (3x4, 4x4, 4x5, 4x2 transom)", "Window Wall": pavilion||!S.windows?null:("Wall "+(LAYOUT&&LAYOUT.winWall?LAYOUT.winWall:S.winWall)), "Window Position": pavilion||!S.windows?null:(S.winPos==="even"?"evenly spaced":S.winPos), "Standard Man Door": "36x80 half-glass",
         "Man Door Count": S.manDoors, "Window Count": S.windows,
         "Foundation Type": label(FOUNDATIONS,S.foundation),
-        "Roof Type": label(ROOFS,S.roof), "Roof Pitch": S.roof==="flat" ? flatSlopeLabel() : (effRoofPitch()+":12"), "Slope Direction": S.roof==="flat" ? ("Wall "+flatHighWall()+" -> Wall "+flatLowWall()) : null, "Lean-To": S.leanTo ? ("Wall "+S.leanWall+", "+S.leanWidth+"' projection x "+S.leanLength+"' long"+(S.leanOffset ? " ("+fmtNudgeV27(S.leanOffset)+" offset)" : "")+", "+leanSlopeLabel()+", "+leanBeamH()+"' top of beam") : false,
+        "Roof Type": label(ROOFS,S.roof), "Roof Pitch": S.roof==="flat" ? flatSlopeLabel() : (effRoofPitch()+":12"), "Slope Direction": S.roof==="flat" ? ("Wall "+flatHighWall()+" -> Wall "+flatLowWall()) : null, "Lean-To": S.leanTo ? (leanTotalCount()>1 ? leanSummaryAll() : "Wall "+S.leanWall+", "+S.leanWidth+"' projection x "+S.leanLength+"' long"+(S.leanOffset ? " ("+fmtNudgeV27(S.leanOffset)+" offset)" : "")+", "+leanSlopeLabel()+", "+leanBeamH()+"' top of beam") : false,
         "Vaulted / Scissor Ceiling": S.roof==="gable" ? S.vaulted : false, "Ceiling": (S.roof==="gable" && vaultPitchOf()) ? (vaultPitchOf() + ":12 vault (scissor trusses)") : "Flat",
         "Attic Storage Trusses": S.roof==="gable" ? S.atticStorage : false,
         "Insulation Package": pavilion ? "n/a (open pavilion)" : label(INSULATION,S.insulation),
@@ -8615,7 +8974,7 @@ function renderInternal(){
     ["Template", r.t.id+" — "+r.t.name],
     ["Reference project", r.t.ref],
     ["Footprint", ft(S.width)+" × "+ft(S.length)+" · "+(S.width*S.length).toLocaleString()+" sq ft"],
-    ["Design options", [ (S.roof==="loft"||S.type==="loft")?"Loft":null, S.leanTo?"Lean-To":null, S.doorCount+" OH door"+(S.doorCount===1?"":"s")+" ("+(S.orient==="gable"?"gable end":"eave side")+")" ].filter(Boolean).join(" · ")]
+    ["Design options", [ (S.roof==="loft"||S.type==="loft")?"Loft":null, S.leanTo?(leanTotalCount()>1 ? leanTotalCount()+" Lean-Tos" : "Lean-To"):null, S.doorCount+" OH door"+(S.doorCount===1?"":"s")+" ("+(S.orient==="gable"?"gable end":"eave side")+")" ].filter(Boolean).join(" · ")]
   ]);
   $("flags").innerHTML = r.flags.map(function(f){return '<li'+(f.review?' class="review"':'')+'>'+esc(f.t)+'</li>';}).join("");
   $("jsonOut").textContent = JSON.stringify(r.spec, null, 2);
@@ -9039,6 +9398,23 @@ function t3metalRoofTexture(){
   });
   T3.tex.mroof = t3makeTex(c, 1, 1);
   return T3.tex.mroof;
+}
+var STONE_TILE_W_FT = 8, STONE_TILE_H_FT = 4;
+function t3stoneSkirtUV(geo, tStart, segW, yStart, segH){
+  var uv = geo.attributes.uv; if(!uv) return;
+  for(var f = 0; f < 12 && f * 4 < uv.count; f++){
+    for(var k = 0; k < 4; k++){
+      var i = f * 4 + k, u = uv.getX(i), v = uv.getY(i);
+      if(f < 2){ /* left/right ends: u runs across the 0.068 ft thickness */
+        uv.setXY(i, u * 0.068 / STONE_TILE_W_FT, (yStart + v * segH) / STONE_TILE_H_FT);
+      } else if(f < 4){ /* top/bottom edges: v runs across the thickness */
+        uv.setXY(i, (tStart + u * segW) / STONE_TILE_W_FT, v * 0.068 / STONE_TILE_H_FT);
+      } else {
+        uv.setXY(i, (tStart + u * segW) / STONE_TILE_W_FT, (yStart + v * segH) / STONE_TILE_H_FT);
+      }
+    }
+  }
+  uv.needsUpdate = true;
 }
 function t3scaleUV(geo, u, v){
   var uv = geo.attributes.uv; if(!uv) return;
@@ -9485,6 +9861,7 @@ function t3build(){
   var woodMat = t3mat("#FFFFFF", { map: t3woodTexture(), rough: 0.80 });
   var stoneMat = t3mat("#FFFFFF", { map: t3stoneTexture(), rough: 0.92 });
   var slabMat = t3mat("#D3CFC7", { rough: 0.92 });
+  var stoneCapMat = t3mat("#B9B1A3", { rough: 0.8 });
 
   /* Native right-handed wall frames matching 2D floor plan & elevations 1:1 (det = +1 on ALL walls!)
        Wall 1 (front, z=Ln): left-to-right = +x, outward = +z, theta = 0
@@ -9550,27 +9927,33 @@ function t3build(){
       var t0 = topAt(w, 0) - wallTopInset;
       var t1 = topAt(w, Lw) - wallTopInset;
       var dualEave = false;
-      if(!gableEnd(w) && S.leanTo && leanSpanFt(S.leanWall).full && !pav && !(S.roof === "gable" && S.gableShelf) && S.leanWall === w && (w === 2 || w === 4)){
-        var tieE = leanTieInfo();
-        if(tieE.tie === "roof" && tieE.dInt > 0){
+      if(!gableEnd(w) && !pav && (w === 2 || w === 4)){
+        var tieE = leanRoofTieOnWall(w);
+        if(tieE){
           dualEave = true;
           t0 = t1 = tieE.attach - wallTopInset;
         }
       }
       shape.moveTo(0, 0); shape.lineTo(Lw, 0); shape.lineTo(Lw, t1);
       if(gableEnd(w)){
-        var gd = null;
-        if(S.leanTo && leanSpanFt(S.leanWall).full && !pav && !(S.roof === "gable" && S.gableShelf) && (S.leanWall === 2 || S.leanWall === 4)){
-          var tieG = leanTieInfo();
-          if(tieG.tie === "roof" && tieG.dInt > 0){
-            var xIG = (S.leanWall === 2) ? (Lw - tieG.dInt) : tieG.dInt;
-            gd = { sI: (w === 1) ? xIG : (Lw - xIG), hi: (S.leanWall === 2) === (w === 1), led: tieG.attach, ls: S.leanSlope / 12 };
-          }
+        var gd = null, gdOther = null;
+        if(!pav){
+          var tiesG = [leanRoofTieOnWall(2), leanRoofTieOnWall(4)].filter(Boolean);
+          tiesG.forEach(function(tieG){
+            var xIG = (tieG.wall === 2) ? (Lw - tieG.dInt) : tieG.dInt;
+            var g_ = { sI: (w === 1) ? xIG : (Lw - xIG), hi: (tieG.wall === 2) === (w === 1), led: tieG.attach, ls: tieG.slope / 12 };
+            if(!gd) gd = g_; else gdOther = g_;
+          });
         }
         var pkG = H + (Lw / 2) * pitch - wallTopInset;
         if(!gd){
           shape.lineTo(Lw / 2, pkG);
           shape.lineTo(0, t0);
+        } else if(gdOther){
+          var hiG2 = gd.hi ? gd : gdOther, loG2 = gd.hi ? gdOther : gd;
+          shape.lineTo(Lw, hiG2.led - wallTopInset); shape.lineTo(hiG2.sI, H + (Lw - hiG2.sI) * pitch - wallTopInset);
+          shape.lineTo(Lw / 2, pkG);
+          shape.lineTo(loG2.sI, H + loG2.sI * pitch - wallTopInset); shape.lineTo(0, loG2.led - wallTopInset);
         } else if(gd.hi){
           var topR = gd.led - wallTopInset;
           var brkR = H + (Lw - gd.sI) * pitch - wallTopInset;
@@ -9627,13 +10010,13 @@ function t3build(){
         function addStoneSeg(xa, xb, ya, yb){
           if(xb - xa <= 0.01 || yb - ya <= 0.01) return;
           var sg = new THREE.BoxGeometry(xb - xa, yb - ya, 0.068);
-          t3scaleUV(sg, 4, 2);
+          t3stoneSkirtUV(sg, xa, xb - xa, ya, yb - ya);
           var sm = new THREE.Mesh(sg, stoneMat);
           sm.position.set((xa + xb) / 2, (ya + yb) / 2, 0.042);
           sm.castShadow = true; sm.receiveShadow = true;
           g.add(sm);
           /* sloped stone cap sill */
-          if(yb >= skH - 0.02) lbox(g, xa - 0.02, skH, 0.008, xb + 0.02, skH + 0.09, 0.11, slabMat);
+          if(yb >= skH - 0.02) lbox(g, xa - 0.02, skH + 0.004, 0.006, xb + 0.02, skH + 0.11, 0.125, stoneCapMat);
         }
         var cur = 0;
         merged.forEach(function(c){ addStoneSeg(cur, c[0], 0, skH); cur = Math.max(cur, c[1]); });
@@ -9671,16 +10054,20 @@ function t3build(){
       if(scandiNoTrim){ /* Scandinavian: clean cladding straight to the roof edge */ }
       else if(gableEnd(w)){
         var pk = H + (Lw / 2) * pitch;
-        var gdT = null;
-        if(S.leanTo && leanSpanFt(S.leanWall).full && !pav && !(S.roof === "gable" && S.gableShelf) && (S.leanWall === 2 || S.leanWall === 4)){
-          var tieT = leanTieInfo();
-          if(tieT.tie === "roof" && tieT.dInt > 0){
-            var xIT = (S.leanWall === 2) ? (Lw - tieT.dInt) : tieT.dInt;
-            gdT = { sI: (w === 1) ? xIT : (Lw - xIT), hi: (S.leanWall === 2) === (w === 1), led: tieT.attach, ls: S.leanSlope / 12 };
-          }
+        var gdT = null, gdTOther = null;
+        if(!pav){
+          [leanRoofTieOnWall(2), leanRoofTieOnWall(4)].filter(Boolean).forEach(function(tieT){
+            var xIT = (tieT.wall === 2) ? (Lw - tieT.dInt) : tieT.dInt;
+            var gT_ = { sI: (w === 1) ? xIT : (Lw - xIT), hi: (tieT.wall === 2) === (w === 1), led: tieT.attach, ls: tieT.slope / 12 };
+            if(!gdT) gdT = gT_; else gdTOther = gT_;
+          });
         }
         var segsT;
         if(!gdT) segsT = [[0, H, Lw / 2, pk], [Lw / 2, pk, Lw, H]];
+        else if(gdTOther){
+          var hiT2 = gdT.hi ? gdT : gdTOther, loT2 = gdT.hi ? gdTOther : gdT;
+          segsT = [[0, loT2.led, loT2.sI, H + loT2.sI * pitch], [loT2.sI, H + loT2.sI * pitch, Lw / 2, pk], [Lw / 2, pk, hiT2.sI, H + (Lw - hiT2.sI) * pitch], [hiT2.sI, H + (Lw - hiT2.sI) * pitch, Lw, hiT2.led]];
+        }
         else if(gdT.hi){
           var brkT = H + (Lw - gdT.sI) * pitch;
           segsT = [[0, H, Lw / 2, pk], [Lw / 2, pk, gdT.sI, brkT], [gdT.sI, brkT, Lw, gdT.led]];
@@ -9741,15 +10128,14 @@ function t3build(){
     var leftRoof = [[xL, yL, zA], [W / 2, yPk, zA], [W / 2, yPk, zB], [xL, yL, zB]];
     var rightRoof = [[W / 2, yPk, zA], [xR, yR, zA], [xR, yR, zB], [W / 2, yPk, zB]];
 
-    if(S.leanTo && leanSpanFt(S.leanWall).full && !pav && !(S.roof === "gable" && S.gableShelf) && (S.leanWall === 2 || S.leanWall === 4)){
-      var tieD = leanTieInfo();
-      if(tieD.tie === "roof"){
+    if(!pav){
+      [leanRoofTieOnWall(2), leanRoofTieOnWall(4)].filter(Boolean).forEach(function(tieD){
         var zIntD = H + tieD.dInt * pitch;
-        if(S.leanWall === 2){ xR = W - tieD.dInt; yR = zIntD; }
+        if(tieD.wall === 2){ xR = W - tieD.dInt; yR = zIntD; }
         else { xL = tieD.dInt; yL = zIntD; }
-        leftRoof = [[xL, yL, zA], [W / 2, yPk, zA], [W / 2, yPk, zB], [xL, yL, zB]];
-        rightRoof = [[W / 2, yPk, zA], [xR, yR, zA], [xR, yR, zB], [W / 2, yPk, zB]];
-      }
+      });
+      leftRoof = [[xL, yL, zA], [W / 2, yPk, zA], [W / 2, yPk, zB], [xL, yL, zB]];
+      rightRoof = [[W / 2, yPk, zA], [xR, yR, zA], [xR, yR, zB], [W / 2, yPk, zB]];
     }
 
     var shelfOn = S.roof === "gable" && S.gableShelf && !pav && S.style !== "scandi";
@@ -9824,6 +10210,9 @@ function t3build(){
   }
 
   /* ---------- lean-to ---------- */
+  var leanCtxT3 = captureLeanCtx();
+  for(var leanSlotT3 = 0; leanSlotT3 < leanTotalCount(); leanSlotT3++){
+  loadLeanSlot(leanSlotT3);
   if(S.leanTo && !pav){
     var lw = S.leanWall, Dp = S.leanWidth, llen = S.leanLength;
     var f = frame(lw), lsp3 = leanSpanFt(lw);
@@ -9857,6 +10246,8 @@ function t3build(){
       root.add(box(pc[0] - 0.25, 0, pc[2] - 0.25, pc[0] + 0.25, bBot + 0.02, pc[2] + 0.25, woodMat));
     }
   }
+  }
+  restoreLeanCtx(leanCtxT3);
 
   /* ---------- Dec 23 (Ryan): eavestroughs at the eaves on all builds (no downspouts, per Ryan Dec 23) ---------- */
   (function t3gutters(){
@@ -9876,15 +10267,13 @@ function t3build(){
         root.add(box(lo, zB, a0, hi, zTop, a1, gMat));
       }
     }
-    var dualWall = null;
-    if(S.leanTo && !pav && (S.roof === "gable") && !S.gableShelf && (S.leanWall === 2 || S.leanWall === 4)){
-      try { var ti = leanTieInfo(), ls = leanSpanFt(S.leanWall); if(ls.full && ti.tie === "roof") dualWall = S.leanWall; } catch(e){}
-    }
+    var dualWall = null, dualWallsX = {};
+    if(!pav && (S.roof === "gable")){ [2, 4].forEach(function(dw){ if(leanRoofTieOnWall(dw)) dualWallsX[dw] = true; }); }
     if(S.roof === "gable" || S.roof === "loft"){
       var eaveTop = H - ov * pitch;
       var gTop = eaveTop - 1 / 12;   /* Dec 24 Ryan: gutter top 1" below top of finished roofing */
       [[4, -ov, -1], [2, W + ov, 1]].forEach(function(sd){
-        if(dualWall === sd[0]) return;
+        if(dualWallsX[sd[0]]) return;
         gutterRun('z', { e: sd[1], sgn: sd[2] }, -ov, Ln + ov, gTop, [{ a: -ov, dir: -1 }, { a: Ln + ov, dir: 1 }]);
       });
     } else if(S.roof === "hip"){
@@ -9903,6 +10292,9 @@ function t3build(){
       if(lowW === 4) gutterRun('z', { e: -eF, sgn: -1 }, -eF, Ln + eF, zLow, [{ a: -eF, dir: -1 }, { a: Ln + eF, dir: 1 }]);
     }
     /* lean-to outer eave */
+    var leanCtxT3G = captureLeanCtx();
+    for(var leanSlotT3G = 0; leanSlotT3G < leanTotalCount(); leanSlotT3G++){
+    loadLeanSlot(leanSlotT3G);
     if(S.leanTo && !pav){
       var lw2 = S.leanWall, f2 = frame(lw2), sp2 = leanSpanFt(lw2);
       var dOutG = S.leanWidth + 0.5;
@@ -9921,6 +10313,8 @@ function t3build(){
       if(lw2 === 3){ a0 = W - B; a1 = W - A; en = [{ a: a0, dir: -1 }, { a: a1, dir: 1 }]; }
       gutterRun(outerC.ax, outerC, a0, a1, zOutG, en);
     }
+    }
+    restoreLeanCtx(leanCtxT3G);
   })();
 
   return root;
@@ -9962,7 +10356,7 @@ function t3Render(){
   var cx = W / 2, cz = Ln / 2;
   var az = CLAY.az;
   var EYE_Y = 8.0;   /* Ryan Dec 23: ALL 3D cameras locked to 8'-0" eye elevation above grade */
-  var ext = (S.leanTo && !isOpenPavilion()) ? S.leanWidth : 0;
+  var ext = (S.leanTo && !isOpenPavilion()) ? Math.max(S.leanWidth, leanProjOnWall(1), leanProjOnWall(2), leanProjOnWall(3), leanProjOnWall(4)) : 0;
 
   /* Warm front-left sun lighting matching architectural rendering */
   var span = Math.max(W, Ln) + 22;
@@ -10016,7 +10410,7 @@ function t3Render(){
 
   /* Crisp Wall 1-4 badges projected straight through the right-handed camera */
   var lab = T3.labels; lab.innerHTML = "";
-  var leanPad = function(w){ return (S.leanTo && S.leanWall === w && !isOpenPavilion()) ? S.leanWidth + 2.5 : 2.8; };
+  var leanPad = function(w){ return (leanProjOnWall(w) > 0 && !isOpenPavilion()) ? leanProjOnWall(w) + 2.5 : 2.8; };
   var anchors = [
     [1, W / 2, Ln + leanPad(1)],
     [2, W + leanPad(2), Ln / 2],
@@ -10436,6 +10830,9 @@ function drawClay(){
     addFace([dnz(T1), dnz(T2), dnz(T3), dnz(T4)], "#D9D5CD", {lw:0.8, stroke:"#B7B2A8"});
   }
   /* ---------- lean-to ---------- */
+  var leanCtxClay = captureLeanCtx();
+  for(var leanSlotClay = 0; leanSlotClay < leanTotalCount(); leanSlotClay++){
+  loadLeanSlot(leanSlotClay);
   if(S.leanTo && !pav){
     var lw2 = S.leanWall, Dp = S.leanWidth, llen = S.leanLength, sl = S.leanSlope/12;
     var f = wallFrame(lw2), lspC = leanSpanFt(lw2);
@@ -10480,6 +10877,8 @@ function drawClay(){
       addFace([[x0,0,z1],[x0,0,z0],[x0,hp,z0],[x0,hp,z1]], "#B89F7C");
     }
   }
+  }
+  restoreLeanCtx(leanCtxClay);
   /* ---------- projection ---------- */
   var cx0 = W/2, cz0 = Ln/2;
   var az = CLAY.az, el = 7 * Math.PI/180;
@@ -10509,7 +10908,7 @@ function drawClay(){
   var ox = CW/2 - (minX+maxX)/2*sc, oy = CH/2 + (minY+maxY)/2*sc;
   function proj(p){ var c = cam(p); var k = PERS_D / Math.max(1, PERS_D - c[2]); return [ox + c[0]*k*sc, oy - c[1]*k*sc, c[2]]; }
   /* ground shadow */
-  var ext = S.leanTo && !pav ? S.leanWidth : 0;
+  var ext = S.leanTo && !pav ? Math.max(S.leanWidth, leanProjOnWall(1), leanProjOnWall(2), leanProjOnWall(3), leanProjOnWall(4)) : 0;
   ctx.save();
   ctx.fillStyle = "rgba(40,38,34,0.10)";
   ctx.beginPath();
@@ -11162,7 +11561,9 @@ function render(){
   enforceVaultPitch();
   clampLeanSlopeAndDepth();
   clampLean();
+  processExtraLeans();
   enforceLeanLedgerRule();
+  enforceExtraLeanLedgerRules();
   enforceDoorWallRule();
   enforceDoorFit();
   reconcileOpsWithLegacy();
@@ -11201,9 +11602,9 @@ function render(){
     else if(S.view==="schematic") svg.setAttribute("viewBox", "0 0 " + p[2] + " " + split);
   })();
   if(S.view==="render"){
-    $("viewLabel").textContent = "3D preview — " + ft(S.width) + " × " + ft(S.length) + " · " + ft(S.wallHeight) + " walls" + (S.leanTo ? " + lean-to (Wall " + S.leanWall + ")" : "");
+    $("viewLabel").textContent = "3D preview — " + ft(S.width) + " × " + ft(S.length) + " · " + ft(S.wallHeight) + " walls" + (S.leanTo ? (leanTotalCount() > 1 ? " + " + leanTotalCount() + " lean-tos (Walls " + leanSlotsList().map(function(x){ return x.wall; }).join(", ") + ")" : " + lean-to (Wall " + S.leanWall + ")") : "");
   } else if(S.view==="plan"){
-    $("viewLabel").textContent = "Floor plan — " + ft(S.width) + " × " + ft(S.length) + " (" + (S.width*S.length).toLocaleString() + " sq ft)" + (S.leanTo ? " + " + ft(S.leanWidth) + " × " + ft(S.leanLength) + " lean-to" : "");
+    $("viewLabel").textContent = "Floor plan — " + ft(S.width) + " × " + ft(S.length) + " (" + (S.width*S.length).toLocaleString() + " sq ft)" + (S.leanTo ? (leanTotalCount() > 1 ? " + " + leanTotalCount() + " lean-tos" : " + " + ft(S.leanWidth) + " × " + ft(S.leanLength) + " lean-to") : "");
   }
   updateAccordionSummaries();
   $("renderTitle").textContent = label(TYPES,S.type)+" · "+ft(S.width)+" × "+ft(S.length);
@@ -11602,7 +12003,7 @@ function updateAccordionSummaries(){
   if(S.roof==="gable" && S.gableShelf) rs += " · Shelf Roof";
   if(S.roof==="loft" && S.atticStorage) rs += " · Attic Storage";
   set(4, rs);
-  set(5, S.leanTo ? S.leanWidth + "' Lean-To · Wall " + S.leanWall + " · " + S.leanBeamH + "' Beam" : "No Lean-To");
+  set(5, S.leanTo ? (leanTotalCount() > 1 ? leanTotalCount() + " Lean-Tos · Walls " + leanSlotsList().map(function(x){ return x.wall; }).join(", ") : S.leanWidth + "' Lean-To · Wall " + S.leanWall + " · " + S.leanBeamH + "' Beam") : "No Lean-To");
   set(6, label(CLAD, S.cladding).replace("Vertical ", "") + " · " + extColourLabel().replace(" (default)","") + " · " + (S.roofMaterial==="shingles" ? "Shingle Roof" : "Metal Roof") + (S.stoneSkirt==="stone36" ? " · Stone Skirt" : ""));
   set(7, ft(S.width) + " × " + ft(S.length) + " · $395 + HST Pricing Set");
   if(typeof saveBuildLocal === "function") saveBuildLocal();
@@ -11822,10 +12223,52 @@ function encodeShortBuild(o){
       if(hasScandiWin4) swsz4.forEach(function(v){ w.put(v, 4); });
     }
   }
+  /* PPS-20: builds with extra lean-tos are written as ver 3 so the v2 extension loop is explicitly terminated
+     before the ceiling-pitch tail and the extra lean-to tail (a vaulted ceiling tail starts with 1 and would
+     otherwise be read as another extension). */
+  var xlPre = (g("leanTo") && Array.isArray(o.extraLeans)) ? o.extraLeans.filter(function(x){ return x && typeof x === "object"; }).slice(0, 3) : [];
+  if(xlPre.length && ver === 2){
+    ver = 3;
+    w.put(0, 1); /* end v2 extension loop */
+    w.put(1, 1); /* v3 tail present */
+    w.put(loV ? 1 : 0, 1);
+    if(loV) scPutNudge(w, loV);
+    w.put(lw1, 3); w.put(lw3, 3);
+    if(dcIdx !== 0){ w.put(1, 1); w.put(dcIdx, 3); } else { w.put(0, 1); }
+    if(hasV4){
+      w.put(1, 1);
+      w.put(styleV4, 1);
+      w.put(rpV4, 5);
+      w.put(hasScandiWin4 ? 1 : 0, 1);
+      if(hasScandiWin4) swsz4.forEach(function(v){ w.put(v, 4); });
+    }
+  }
+  /* PPS-20: a ver 3 tail omits the v4 flag when there is no v4 data, and the decoder reads that missing
+     flag from the next bit. Write an explicit 0 when extra lean-tos follow so their marker is not read as v4. */
+  if(xlPre.length && ver === 3 && !hasV4) w.put(0, 1);
   /* Dec 24 ceiling pitch tail (after everything else; old codes have only zero padding here):
      0 = legacy / flat, 10 = 2:12 vault, 11 = 4:12 vault */
   var cpE = (g("roof") === "gable") ? Number(g("ceilingPitch") || 0) : 0;
   if(cpE === 2 || cpE === 4){ w.put(1, 1); w.put(cpE === 4 ? 1 : 0, 1); }
+  /* PPS-20: extra lean-tos tail (Lean-Tos 2-4). Written only when present, so 0-1 lean-to codes are byte-identical to before. */
+  var xlE = (g("leanTo") && Array.isArray(o.extraLeans)) ? o.extraLeans.filter(function(x){ return x && typeof x === "object"; }).slice(0, 3) : [];
+  if(xlE.length){
+    if(g("vaulted") && !(cpE === 2 || cpE === 4)) w.put(0, 1);
+    w.put(1, 1);
+    w.put(xlE.length, 2);
+    xlE.forEach(function(x){
+      var xw = parseInt(x.wall, 10); w.put([1,2,3,4].indexOf(xw) >= 0 ? xw - 1 : 1, 2);
+      scPutNum(w, x.width, 6);
+      scPutNum(w, (x.length === undefined) ? null : x.length, 8, true);
+      scPutEnum(w, T.slopes, x.slope, 3);
+      w.put(x.slopeTouched ? 1 : 0, 1);
+      scPutNum(w, x.beamH, 4);
+      scPutNudge(w, Number(x.offset) || 0);
+      var hasWant = (typeof x.want === "number" && isFinite(x.want));
+      w.put(hasWant ? 1 : 0, 1);
+      if(hasWant) scPutNum(w, x.want, 8, true);
+    });
+  }
   var body=[ver].concat(w.bytes());
   return "CB2-" + scB64Enc(body.concat([scSha256First(body)]));
 }
@@ -11932,6 +12375,24 @@ function decodeShortBuild(code){
     o.ceilingPitch = -1;   /* legacy vaulted:true -> resolved to the highest valid vault on load */
     if(r.p + 2 <= r.bits.length && r.get(1) === 1) o.ceilingPitch = r.get(1) === 1 ? 4 : 2;
   }
+  /* PPS-20: extra lean-tos tail */
+  o.extraLeans = [];
+  if(r.p < r.bits.length && r.get(1) === 1 && r.p + 2 <= r.bits.length){
+    var nXL = r.get(2), xlOut = [];
+    for(var xi = 0; xi < nXL; xi++){
+      var xo = {};
+      xo.wall = r.get(2) + 1;
+      xo.width = scGetNum(r, 6);
+      xo.length = scGetNum(r, 8, true);
+      xo.slope = scGetEnum(r, T.slopes, 3);
+      xo.slopeTouched = !!r.get(1);
+      xo.beamH = scGetNum(r, 4);
+      xo.offset = scGetNudge(r) || 0;
+      if(r.get(1)){ var xwA = scGetNum(r, 8, true); if(typeof xwA === "number" && isFinite(xwA)) xo.want = xwA; }
+      xlOut.push(xo);
+    }
+    o.extraLeans = xlOut;
+  }
   return o;
 }
 function scReadWinSizes(r, o){
@@ -11947,7 +12408,7 @@ function scReadWinSizes(r, o){
 
 /* ================= v2.6 Save / Load Build Code (CB-...) & shareable #build= link ================= */
 var BUILD_KEYS = ["style","roofPitch","type","preset","width","length","wallHeight","orient","foundation","foundationTouched","wallType","roof","loftPitch","loftWin","loftWinInit","vaulted","ceilingPitch","atticStorage","gableShelf",
-  "flatDir","flatSlope","leanTo","leanWall","leanWidth","leanLength","leanOffset","leanSlope","leanSlopeTouched","leanBeamH","starterPreset","insulation","cladding","stoneSkirt","roofMaterial","slabInsulation","slabInsTouched","extColor","trimColor","doorColor",
+  "flatDir","flatSlope","leanTo","leanWall","leanWidth","leanLength","leanOffset","leanSlope","leanSlopeTouched","leanBeamH","extraLeans","starterPreset","insulation","cladding","stoneSkirt","roofMaterial","slabInsulation","slabInsTouched","extColor","trimColor","doorColor",
   "pavilionMode","doorCount","doorSize","manDoors","windows","ohWall","ohPos","manWall","manPos","winWall","winPos"];
 var BUILD_STORE = "canboroConfiguratorBuild.v26";
 var BUILD_READY = false;
@@ -11965,6 +12426,7 @@ function b64urlDecode(str){
 function buildStateNow(){
   var o = {v:26};
   BUILD_KEYS.forEach(function(k){ if(S[k] !== undefined) o[k] = S[k]; });
+  o.extraLeans = (S.leanTo ? extraLeans() : []).map(function(x){ var c = {wall:x.wall, width:x.width, length:(x.length === undefined ? null : x.length), offset:Number(x.offset)||0, slope:x.slope, slopeTouched:!!x.slopeTouched, beamH:x.beamH}; if(typeof x.want === "number" && x.length !== null && x.length !== undefined && x.length >= wallLen(x.wall) && x.want < wallLen(x.wall)) c.want = x.want; return c; });
   o.ops = {};
   [1,2,3,4].forEach(function(w){ o.ops[w] = ((S.ops && S.ops[w]) || []).map(function(op){ var x = {k: op.kind, p: op.pos || "center"}; if(op.kind==="oh") x.s = op.size || S.doorSize; if(op.kind==="win") x.s = normWinSize(op.size); if(op.nudgeFt) x.n = op.nudgeFt; return x; }); });
   return o;
@@ -12029,6 +12491,20 @@ function sanitizeBuild(o){
   out.leanSlope = buildOneOf(Number(o.leanSlope), T.slopes, d.leanSlope);
   out.leanSlopeTouched = buildBool(o.leanSlopeTouched, d.leanSlopeTouched);
   out.leanBeamH = buildNum(o.leanBeamH, d.leanBeamH);
+  out.extraLeans = [];
+  if(out.leanTo && Array.isArray(o.extraLeans)){
+    var seenXL = {}; seenXL[out.leanWall] = true;
+    o.extraLeans.forEach(function(x){
+      if(!x || typeof x !== "object" || out.extraLeans.length >= 3) return;
+      var xw = buildWall(x.wall, null);
+      if(!xw || seenXL[xw]) return;
+      seenXL[xw] = true;
+      var xo = {wall:xw, width:buildNum(x.width, 10), length:(x.length === null || x.length === undefined) ? null : buildNum(x.length, null),
+        offset:buildNum(x.offset, 0), slope:buildOneOf(Number(x.slope), T.slopes, out.leanSlope), slopeTouched:buildBool(x.slopeTouched, false), beamH:Math.max(8, buildNum(x.beamH, 8))};
+      if(typeof x.want === "number" && isFinite(x.want)) xo.want = x.want;
+      out.extraLeans.push(xo);
+    });
+  }
   out.insulation = buildOneOf(o.insulation, T.insul, d.insulation);
   out.cladding = buildOneOf(o.cladding, T.clads, d.cladding);
   out.stoneSkirt = buildOneOf(o.stoneSkirt, T.skirts, d.stoneSkirt);
@@ -12099,6 +12575,7 @@ function applyBuild(o){
   else if(typeof o.leanLenWant === "number") leanWant = o.leanLenWant;
   else leanWant = (S.leanLength === null || S.leanLength === undefined || S.leanLength >= wallLen(S.leanWall)) ? null : S.leanLength;
   leanSeenLen = S.leanLength;
+  S.extraLeans = (S.leanTo && Array.isArray(o.extraLeans)) ? o.extraLeans.map(function(x){ var c = {}; for(var k in x) c[k] = x[k]; c.wantWall = c.wall; c.seenLen = c.length; if(c.want === undefined) c.want = (c.length === null || c.length === undefined || c.length >= wallLen(c.wall)) ? null : c.length; return c; }) : [];
   buildPresets(); buildDims();
   render();
 }
