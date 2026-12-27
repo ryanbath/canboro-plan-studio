@@ -2528,6 +2528,10 @@ body.viewer-only #schematic svg,body.viewer-only #clayCanvas{width:100%;height:1
 .oh-win-seg button:focus-visible{outline:2px solid var(--gold-deep);outline-offset:2px}
 .oh-win-note{grid-column:1 / -1;font-size:var(--t-caption);line-height:16px;color:var(--muted)}
 
+/* PPS-35 (Ryan): Permit Plans include Project Hub + Sheet A8 MTO — Project Pro controls show a locked "Included" state. */
+.pkg-card-pro.is-included .pkg-opt{border-color:var(--gold-deep);color:var(--ink)}
+.pkg-card-pro.is-included .pkg-pick,.quick-order .qo-pro.is-included,.mto-addon .mto-check.is-included{cursor:default}
+.pkg-card-pro input[type="checkbox"]:disabled,.quick-order .qo-pro input[type="checkbox"]:disabled,.mto-addon .mto-check input[type="checkbox"]:disabled{opacity:1;cursor:default}
 /* PPS-32 (Ryan): slim top order bar — Review & Order (live total) left, Add Project Pro right. No permit slider, no duplicate price. */
 .quick-order{
   display:flex;
@@ -2881,7 +2885,7 @@ body.viewer-only #schematic svg,body.viewer-only #clayCanvas{width:100%;height:1
     <section class="pkg-select" id="pkgSelect" aria-labelledby="pkgSelectTitle">
       <div class="pkg-head">
         <h3 class="pkg-title" id="pkgSelectTitle">Select Your Package</h3>
-        <p class="pkg-lead">Choose one drawing set. Project Pro is an optional add-on with either set.</p>
+        <p class="pkg-lead">Choose one drawing set. Project Pro is an optional add-on with the Concept &amp; Pricing Set PDF; Construction Permit Plans include the Project Hub + Sheet A8 Material Take-Off.</p>
       </div>
 
       <div class="pkg-card is-selected" id="pkgConceptCard" data-pkg-card="concept">
@@ -2903,8 +2907,8 @@ body.viewer-only #schematic svg,body.viewer-only #clayCanvas{width:100%;height:1
           <input type="checkbox" id="pkgPro" class="pkg-input" aria-describedby="pkgProDesc">
           <span class="pkg-main">
             <span class="pkg-row">
-              <span class="pkg-name">Project Pro Add-On <span class="pkg-opt">Optional</span></span>
-              <span class="pkg-price">+$195 <span>+ HST</span></span>
+              <span class="pkg-name">Project Pro Add-On <span class="pkg-opt" id="pkgProBadge">Optional</span></span>
+              <span class="pkg-price" id="pkgProPrice">+$195 <span>+ HST</span></span>
             </span>
             <span class="pkg-state" id="pkgProState">Not added</span>
             <span class="pkg-desc pkg-desc-strong" id="pkgProSummary">Material Take-Off on plans, online Project Dashboard &amp; 2nd building option for pricing comparisons</span>
@@ -2926,7 +2930,7 @@ body.viewer-only #schematic svg,body.viewer-only #clayCanvas{width:100%;height:1
               <span class="pkg-price ps-p" id="permitPrice">$1,195 <span>+ HST</span></span>
             </span>
             <span class="pkg-state" id="pkgPermitState">Select instead of the Concept &amp; Pricing Set PDF</span>
-            <span class="pkg-desc" id="pkgPermitNote">Replaces the $395 Concept &amp; Pricing Set PDF at the flat price for your building’s permit tier. Project Pro can be added to either set.</span>
+            <span class="pkg-desc" id="pkgPermitNote">Replaces the $395 Concept &amp; Pricing Set PDF at the flat price for your building’s permit tier. Includes 1-year Project Hub access + Sheet A8 Preliminary Material Take-Off at no extra cost. The 1 extra building option (Rev 2) is for pre-permit design and pricing comparisons only and is not included with Permit Plans; changes after Permit Plans are P.Eng.-sealed are paid revisions.</span>
           </span>
         </label>
         <div class="ps-tier" id="permitTierDesc">Tier 1 · Frost wall single-storey Garage / Workshop ≤ 1,200 sq ft</div>
@@ -2970,7 +2974,7 @@ body.viewer-only #schematic svg,body.viewer-only #clayCanvas{width:100%;height:1
         <label class="qo-pro" for="quickProToggle">
           <input type="checkbox" id="quickProToggle" aria-describedby="quickProSub">
           <span class="qo-pro-copy">
-            <span class="qo-pro-title">Add Project Pro (+$195 + HST)</span>
+            <span class="qo-pro-title" id="quickProTitle">Add Project Pro (+$195 + HST)</span>
             <span class="qo-pro-sub" id="quickProSub">Material Take-Off, Project Dashboard &amp; 2nd option</span>
           </span>
         </label>
@@ -3109,7 +3113,7 @@ body.viewer-only #schematic svg,body.viewer-only #clayCanvas{width:100%;height:1
       <p class="err" id="betaSendErr" hidden></p>
     </div>
       <div class="mto-addon" id="mtoAddon">
-        <label class="mto-check" for="includeMto"><input type="checkbox" id="includeMto" name="include_mto"><span><strong>Add Project Pro — +$195 + HST ($590 + HST total)</strong><span class="mto-note">Includes 1-year Paid Project Dashboard, Sheet A8 Preliminary Material Take-Off PDF (concrete, framing, sheathing, cladding, openings &amp; Simpson hardware — trusses excluded/by supplier; for quoting only), and 1 extra building option (Rev 2).</span></span></label>
+        <label class="mto-check" for="includeMto"><input type="checkbox" id="includeMto" name="include_mto"><span><strong>Add Project Pro — +$195 + HST ($590 + HST total)</strong><span class="mto-note" id="mtoProNote">Includes 1-year Paid Project Dashboard, Sheet A8 Preliminary Material Take-Off PDF (concrete, framing, sheathing, cladding, openings &amp; Simpson hardware — trusses excluded/by supplier; for quoting only), and 1 extra building option (Rev 2) for pre-permit pricing/design comparisons.</span></span></label>
         <div class="mto-pkg" id="mtoPkgLine"><span>Drawing set</span><strong id="mtoPkgName">Concept &amp; Pricing Set PDF — $395 + HST</strong></div>
         <div class="mto-total" id="mtoTotalRow"><span>Concept &amp; Pricing Set total</span><strong id="mtoTotal">$395 + HST</strong></div>
         <div class="mto-note" id="mtoBreakdown" hidden>$395 base + $195 Project Pro</div>
@@ -13565,9 +13569,19 @@ window.__pkgFns = {
     body.DRAWING_SET = f.DRAWING_SET;
     body.ORDER_TOTAL = f.ORDER_TOTAL;
     body.ORDER_BREAKDOWN = f.ORDER_BREAKDOWN;
+    /* PPS-35: Permit Plans include Project Hub + Sheet A8 MTO, so flag the MTO for fulfilment. */
+    if(f.PROJECT_HUB_MTO){
+      if("include_mto" in body) body.include_mto = "true";
+      body.INCLUDE_MTO = "true";
+      body.PROJECT_PRO = "true";
+    }
+    if(f.PROJECT_HUB_MTO) body.PROJECT_HUB_MTO = f.PROJECT_HUB_MTO;
+    if(f.REV2_OPTION) body.REV2_OPTION = f.REV2_OPTION;
     if(typeof body.message === "string"){
       body.message = body.message.replace(/\nORDER_TOTAL: [^\n]*/, "");
       body.message += "\nDRAWING_SET: " + f.DRAWING_SET + "\nORDER_TOTAL: " + f.ORDER_TOTAL + "\nORDER_BREAKDOWN: " + f.ORDER_BREAKDOWN;
+      if(f.PROJECT_HUB_MTO) body.message += "\nPROJECT_HUB_MTO: " + f.PROJECT_HUB_MTO;
+      if(f.REV2_OPTION) body.message += "\nREV2_OPTION: " + f.REV2_OPTION;
     }
     return body;
   }
@@ -13583,7 +13597,8 @@ window.__pkgFns = {
       var t = ot();
       if(!window.CanboroPackage) return t;
       var f = window.CanboroPackage.fields();
-      return t + "\nDRAWING_SET: " + f.DRAWING_SET + "\nORDER_TOTAL: " + f.ORDER_TOTAL + "\nORDER_BREAKDOWN: " + f.ORDER_BREAKDOWN;
+      return t + "\nDRAWING_SET: " + f.DRAWING_SET + "\nORDER_TOTAL: " + f.ORDER_TOTAL + "\nORDER_BREAKDOWN: " + f.ORDER_BREAKDOWN
+        + (f.PROJECT_HUB_MTO ? "\nPROJECT_HUB_MTO: " + f.PROJECT_HUB_MTO : "") + (f.REV2_OPTION ? "\nREV2_OPTION: " + f.REV2_OPTION : "");
     };
   }
   var orr = render;
@@ -14205,9 +14220,28 @@ window.__pkgFns = {
   var PERMIT_ON = false;
   function money(n){ return "$" + Number(n).toLocaleString("en-US"); }
   function tier(){ try { return window.__pkgFns.permitTierInfo(); } catch(e) { return {tier:1, price:1195, label:"Tier 1"}; } }
+  var PRO_BEFORE_PERMIT = false;
+  var PRO_IDS = ["includeMto", "pkgPro", "quickProToggle"];
   function proOn(){ var m = document.getElementById("includeMto"); return !!(m && m.checked); }
+  /* PPS-35: the paid Project Pro add-on (incl. Rev 2) only applies to the Concept & Pricing Set. */
+  function proCharged(){ return !PERMIT_ON && proOn(); }
   function drawingPrice(){ return PERMIT_ON ? tier().price : 395; }
-  function total(){ return drawingPrice() + (proOn() ? 195 : 0); }
+  function total(){ return drawingPrice() + (proCharged() ? 195 : 0); }
+  function setProBoxes(on){ PRO_IDS.forEach(function(id){ var el = document.getElementById(id); if(el && el.checked !== on) el.checked = on; }); }
+  function setProLocked(lock){
+    PRO_IDS.forEach(function(id){
+      var el = document.getElementById(id);
+      if(!el) return;
+      if(el.disabled !== lock) el.disabled = lock;
+      if(lock) el.setAttribute("aria-disabled", "true"); else el.removeAttribute("aria-disabled");
+    });
+    var pc = document.getElementById("pkgProCard"); if(pc) pc.classList.toggle("is-included", lock);
+    ["quickProToggle","includeMto"].forEach(function(id){ var el = document.getElementById(id); var lab = el && el.closest("label"); if(lab) lab.classList.toggle("is-included", lock); });
+  }
+  var PRO_BULLETS_DEFAULT = null;
+  var PRO_NOTE_DEFAULT = null;
+  var REV2_PERMIT_NOTE = "The 1 extra building option (Rev 2) is for pre-permit design and pricing comparisons only and is not included with Permit Plans. Changes after Permit Plans are P.Eng.-sealed are paid revisions.";
+  function setHtml(id, h){ var el = document.getElementById(id); if(el && el.innerHTML !== h) el.innerHTML = h; }
   function totalLabel(){ return money(total()) + " + HST"; }
   function drawingName(){ return PERMIT_ON ? ("Construction-Ready Permit Plans — Tier " + tier().tier) : "Concept & Pricing Set PDF"; }
   function drawingShort(){ return PERMIT_ON ? ("Permit Plans · Tier " + tier().tier) : "Concept & Pricing PDF"; }
@@ -14215,7 +14249,7 @@ window.__pkgFns = {
   function setText(id, t){ var el = document.getElementById(id); if(el && el.textContent !== t) el.textContent = t; }
 
   function syncPackageUI(){
-    var pro = proOn(), t = tier(), tot = totalLabel();
+    var pro = proCharged(), inc = PERMIT_ON, t = tier(), tot = totalLabel();
     setChecked("pkgConcept", !PERMIT_ON);
     setChecked("pkgPermit", PERMIT_ON);
     setChecked("pkgPro", pro);
@@ -14226,14 +14260,32 @@ window.__pkgFns = {
     if(rc) rc.classList.toggle("is-selected", pro);
     setText("pkgConceptState", PERMIT_ON ? "Select to switch back to the Concept & Pricing Set PDF" : "Selected drawing set");
     setText("pkgPermitState", PERMIT_ON ? "Selected drawing set — replaces the Concept & Pricing Set PDF" : "Select instead of the Concept & Pricing Set PDF");
-    setText("pkgProState", pro ? "Added to your order" : "Not added");
+    if(inc){ setProBoxes(true); setProLocked(true); } else { setProLocked(false); }
+    setText("pkgProState", inc ? "Included with Permit Plans — $0 extra" : (pro ? "Added to your order" : "Not added"));
+    setText("pkgProBadge", inc ? "Included" : "Optional");
+    setHtml("pkgProPrice", inc ? 'Included <span>· $0</span>' : '+$195 <span>+ HST</span>');
+    setText("pkgProSummary", inc ? "1-year Project Hub access + Sheet A8 Preliminary Material Take-Off included with your Permit Plans" : "Material Take-Off on plans, online Project Dashboard & 2nd building option for pricing comparisons");
+    var bl = document.getElementById("pkgProDesc");
+    if(bl){
+      if(PRO_BULLETS_DEFAULT === null) PRO_BULLETS_DEFAULT = bl.innerHTML;
+      var wantB = inc ? "<li>1-year Project Hub access is included with your Permit Plans (optional annual renewal).</li><li>Sheet A8 Preliminary Material Take-Off is included with your Permit Plans.</li><li>" + REV2_PERMIT_NOTE + "</li>" : PRO_BULLETS_DEFAULT;
+      if(bl.innerHTML !== wantB) bl.innerHTML = wantB;
+    }
+    setText("quickProTitle", inc ? "Project Pro Included" : "Add Project Pro (+$195 + HST)");
+    setText("quickProSub", inc ? "Project Hub + Sheet A8 MTO · $0 extra" : "Material Take-Off, Project Dashboard & 2nd option");
+    var mn = document.getElementById("mtoProNote");
+    if(mn){
+      if(PRO_NOTE_DEFAULT === null) PRO_NOTE_DEFAULT = mn.textContent;
+      mn.textContent = inc ? "Includes 1-year Project Hub access + Sheet A8 Preliminary Material Take-Off at no extra cost. " + REV2_PERMIT_NOTE : PRO_NOTE_DEFAULT;
+    }
 
     var lines = document.getElementById("pkgLines");
     if(lines){
       var html = PERMIT_ON
         ? '<li data-pkg-line="permit"><span>Construction Permit Plans (Tier ' + t.tier + ')</span><span>' + money(t.price) + '</span></li>'
         : '<li data-pkg-line="concept"><span>Concept &amp; Pricing Set PDF</span><span>$395</span></li>';
-      if(pro) html += '<li data-pkg-line="pro"><span>Project Pro Add-On</span><span>+$195</span></li>';
+      if(inc) html += '<li data-pkg-line="pro-included"><span>Project Hub + Sheet A8 Material Take-Off (Included with Permit Plans)</span><span>Included</span></li>';
+      else if(pro) html += '<li data-pkg-line="pro"><span>Project Pro Add-On</span><span>+$195</span></li>';
       if(lines.innerHTML !== html) lines.innerHTML = html;
     }
     setText("pkgTotal", tot);
@@ -14253,12 +14305,12 @@ window.__pkgFns = {
     var bd = document.getElementById("mtoBreakdown");
     if(bd){
       bd.hidden = false;
-      bd.textContent = drawingName() + " " + money(drawingPrice()) + (pro ? " + $195 Project Pro" : "") + " = " + tot;
+      bd.textContent = drawingName() + " " + money(drawingPrice()) + (inc ? " + Project Hub + Sheet A8 MTO Included" : (pro ? " + $195 Project Pro" : "")) + " = " + tot;
     }
     var ml = document.querySelector('#mtoAddon .mto-check strong');
-    if(ml) ml.textContent = "Add Project Pro — +$195 + HST" + (PERMIT_ON ? "" : " ($590 + HST total)");
+    if(ml) ml.textContent = inc ? "Project Pro — Included with Permit Plans ($0)" : "Add Project Pro — +$195 + HST ($590 + HST total)";
     var s7 = document.getElementById("accSum7");
-    if(s7) s7.textContent = drawingShort() + (pro ? " + Project Pro" : "") + " · " + tot;
+    if(s7) s7.textContent = drawingShort() + (inc ? " + Project Hub & A8 Included" : (pro ? " + Project Pro" : "")) + " · " + tot;
     try { document.body.setAttribute("data-pkg-drawing", PERMIT_ON ? "permit" : "concept"); document.body.setAttribute("data-pkg-total", String(total())); } catch(e){}
     var B = window.__pkgFns;
     if(B && B.isStripe && B.quoteMode() !== "beta" && !B.stripeSending()){
@@ -14266,7 +14318,22 @@ window.__pkgFns = {
       if(okb && okb.textContent !== "Request Sent") okb.textContent = PERMIT_ON ? ("Send Permit Plans Request \u2014 " + tot) : ("Continue to Payment \u2013 " + tot);
     }
   }
-  function setPermit(on){ PERMIT_ON = !!on; syncPackageUI(); }
+  function setPermit(on){
+    on = !!on;
+    if(on && !PERMIT_ON){
+      PRO_BEFORE_PERMIT = proOn();
+      PERMIT_ON = true;
+      setProBoxes(true);
+      setProLocked(true);
+    } else if(!on && PERMIT_ON){
+      PERMIT_ON = false;
+      setProLocked(false);
+      setProBoxes(PRO_BEFORE_PERMIT);
+      var m = document.getElementById("includeMto");
+      if(m) m.dispatchEvent(new Event("change", {bubbles:true}));
+    }
+    syncPackageUI();
+  }
   function setPro(on){
     var m = document.getElementById("includeMto");
     if(m && m.checked !== !!on){ m.checked = !!on; m.dispatchEvent(new Event("change", {bubbles:true})); }
@@ -14275,7 +14342,7 @@ window.__pkgFns = {
 
   if(document.getElementById("pkgConcept")) document.getElementById("pkgConcept").addEventListener("change", function(){ setPermit(false); });
   if(document.getElementById("pkgPermit")) document.getElementById("pkgPermit").addEventListener("change", function(){ setPermit(this.checked); });
-  if(document.getElementById("pkgPro")) document.getElementById("pkgPro").addEventListener("change", function(){ setPro(this.checked); });
+  if(document.getElementById("pkgPro")) document.getElementById("pkgPro").addEventListener("change", function(){ if(PERMIT_ON){ syncPackageUI(); return; } setPro(this.checked); });
   if(document.getElementById("quickPkgConcept")) document.getElementById("quickPkgConcept").addEventListener("click", function(){ setPermit(false); });
   if(document.getElementById("quickPkgPermit")) document.getElementById("quickPkgPermit").addEventListener("click", function(){ setPermit(true); });
   if(document.getElementById("quickProToggle")) document.getElementById("quickProToggle").addEventListener("change", function(){ syncPackageUI(); });
@@ -14290,12 +14357,19 @@ window.__pkgFns = {
 
   function packageFields(){
     var pro = proOn();
-    return {
+    var f = {
       DRAWING_SET: drawingName(),
-      PROJECT_PRO: pro ? "true" : "false",
+      PROJECT_PRO: (PERMIT_ON || pro) ? "true" : "false",
       ORDER_TOTAL: totalLabel(),
-      ORDER_BREAKDOWN: drawingName() + " " + money(drawingPrice()) + (pro ? " + Project Pro +$195" : "") + " = " + totalLabel()
+      ORDER_BREAKDOWN: drawingName() + " " + money(drawingPrice()) + (PERMIT_ON ? " + Project Hub + Sheet A8 MTO Included ($0)" : (pro ? " + Project Pro +$195" : "")) + " = " + totalLabel()
     };
+    if(PERMIT_ON){
+      f.PROJECT_HUB_MTO = "Included with Permit Plans ($0 extra)";
+      f.REV2_OPTION = "Not included with Permit Plans - Rev 2 is for pre-permit pricing/design comparisons only; changes after Permit Plans are P.Eng.-sealed are paid revisions";
+    } else if(pro){
+      f.REV2_OPTION = "Included with Project Pro (pre-permit pricing/design comparison)";
+    }
+    return f;
   }
   window.CanboroPackage = {
     isPermit: function(){ return PERMIT_ON; },
@@ -14304,6 +14378,7 @@ window.__pkgFns = {
     totalLabel: totalLabel,
     drawingName: drawingName,
     fields: packageFields,
+    proBeforePermit: function(){ return PRO_BEFORE_PERMIT; },
     sync: syncPackageUI
   };
   syncPackageUI();
