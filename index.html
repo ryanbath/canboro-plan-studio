@@ -2528,6 +2528,7 @@ body.viewer-only #schematic svg,body.viewer-only #clayCanvas{width:100%;height:1
 .oh-win-seg button:focus-visible{outline:2px solid var(--gold-deep);outline-offset:2px}
 .oh-win-note{grid-column:1 / -1;font-size:var(--t-caption);line-height:16px;color:var(--muted)}
 </style>
+<script id="pps30ViewerFlag">window.PPS30_VIEWER_ONLY = (function(){ try{ return new URLSearchParams(location.search || "").get("viewer") === "1"; }catch(e){ return false; } })();</script>
 </head>
 <body>
 <div id="printBlockedNotice" aria-hidden="true">
@@ -7893,6 +7894,23 @@ function enforceExtraLeanLedgerRules(){
 
 /* PPS-20 stage2 */
 function drawSchematic(){
+
+  /* PPS-30: click-to-edit hit targets (transparent; styled/handled by pps30ClickToEdit) */
+  function pps30Hit(kind, attrs, title, shape){
+    return '<g class="edit-hit" data-edit-kind="'+kind+'"'+attrs+'><title>'+esc(title)+'</title>'+shape+'</g>';
+  }
+  function pps30Rect(kind, attrs, title, x, y, w, h){
+    if(!(w > 0.5) || !(h > 0.5)) return '';
+    return pps30Hit(kind, attrs, title, '<rect x="'+x.toFixed(1)+'" y="'+y.toFixed(1)+'" width="'+w.toFixed(1)+'" height="'+h.toFixed(1)+'"/>');
+  }
+  function pps30OpIdx(w, id){
+    var L = (S.ops && S.ops[w]) || [];
+    for(var i=0;i<L.length;i++) if(L[i].id === id) return i;
+    return -1;
+  }
+  function pps30OpName(kind){ return kind==="oh" ? "Overhead Door" : (kind==="man" ? "Man Door" : "Window"); }
+  function pps30OpKind(kind){ return kind==="oh" ? "ohd" : (kind==="man" ? "door" : "win"); }
+  var pps30LeanHits = [];
   var W=760, H=860, out="";
   var pavilion = isOpenPavilion();
   var V = S.elevWall || 1;
@@ -8484,6 +8502,25 @@ function drawSchematic(){
   if(S.leanTo && leanSide==="front" && !pavilion){
     leanFooterLbl = "Lean-to "+leanSlopeLabel()+" · "+leanBeamH()+"' beam";
   }
+  if(S.leanTo && leanSide && !window.PPS30_VIEWER_ONLY){
+    try{
+      var lt30 = Math.max(5, Math.min(0.6*scale, 10));
+      var lTie30 = leanTieInfo();
+      var lTop30 = gradeY - leanLedgerH()*scale;
+      var lTopIn30 = lTie30.tie==="roof" ? gradeY - lTie30.zInt*scale : lTop30;
+      var lOut30 = gradeY - leanOuterH(S.leanWidth)*scale; if(lOut30 < lTop30) lOut30 = lTop30;
+      if(leanSide==="right" || leanSide==="left"){
+        var a30 = leanSide==="right" ? x1 : x0 - leanW, b30 = leanSide==="right" ? x1 + leanW + 3 : x0;
+        var t30 = Math.min(lTopIn30, lOut30) - lt30;
+        pps30LeanHits.push({i:leanSlotA, w:S.leanWall, x:a30, y:t30, w2:b30-a30, h:gradeY - t30});
+      } else if(leanSide==="front"){
+        var lsp30 = leanSpanFt(V);
+        var fa30 = x0 + lsp30.s0*scale - 3, fb30 = x0 + lsp30.s1*scale + 3;
+        var tf30 = Math.min(lOut30, lTopIn30) - lt30;
+        pps30LeanHits.push({i:leanSlotA, w:S.leanWall, x:fa30, y:tf30, w2:fb30-fa30, h:gradeY - tf30});
+      }
+    }catch(e30x){}
+  }
   }
   restoreLeanCtx(leanCtxSaveA); leanSide = leanSideSaveA; leanW = leanWLSaveA;
   /* ---------- Dec 23 (Ryan: "gutters dont show up on the elevations"): eave gutters on the 2D Wall 1-4 elevations (no downspouts) ---------- */
@@ -8666,6 +8703,38 @@ function drawSchematic(){
     out += '<text class="lean-elev-lbl" x="'+((x0+x1)/2)+'" y="'+(dimY+18)+'" font-size="10.5" fill="#5A564E" text-anchor="middle">'+leanFooterLbl+'</text>';
   }
 
+  /* PPS-30 elevation click-to-edit targets */
+  if(!window.PPS30_VIEWER_ONLY){
+    var e30 = '';
+    var roofTop30 = wallTop - (isFlat ? (flatRise()*scale + flat.fascia_in/12*scale + 2) : (riseMain + 2.2*scale));
+    if(gableEndWall){
+      var ov30 = effOvhFt()*scale;
+      e30 += pps30Hit('roof', '', 'Click to edit Roof', '<polygon points="'+(x0-ov30)+','+(wallTop+1)+' '+((x0+x1)/2)+','+(roofTop30)+' '+(x1+ov30)+','+(wallTop+1)+'"/>');
+    } else {
+      e30 += pps30Rect('roof', '', 'Click to edit Roof', x0 - 1.2*scale, roofTop30, faceW + 2.4*scale, wallTop - roofTop30 + 1);
+    }
+    if(!pavilion){
+      e30 += pps30Rect('cladding', ' data-wall="'+V+'"', 'Click to edit Exterior Cladding &amp; Colour (Wall '+V+')', x0, wallTop, faceW, wallH);
+      e30 += pps30Rect('foundation', '', 'Click to edit Foundation', x0 - 4, gradeY + 1, faceW + 8, Math.max(14, (below||0) + 6));
+    }
+    pps30LeanHits.forEach(function(lh){
+      e30 += pps30Rect('leanto', ' data-lt-idx="'+lh.i+'"', 'Click to edit Lean-To '+(lh.i+1)+' (Wall '+lh.w+')', lh.x, lh.y, lh.w2, lh.h);
+    });
+    if(!pavilion){
+      (LAY.walls[V]||[]).forEach(function(it){
+        var ox = x0 + it.a*scale, ow = (it.b-it.a)*scale, oy, oh;
+        if(it.kind==="oh"){ oh = Math.min(sizeDims(it.size || S.doorSize).h, S.wallHeight-0.5)*scale; oy = gradeY - oh; }
+        else if(it.kind==="man"){ oh = Math.min(MAN_H, S.wallHeight-0.3)*scale; oy = gradeY - oh; }
+        else { var wd30 = winDims(it.size); oh = wd30.h*scale; oy = gradeY - winSill(it.size)*scale - oh - 1.5; oh += 3; ox -= 1.5; ow += 3; }
+        e30 += pps30Rect(pps30OpKind(it.kind), ' data-wall="'+V+'" data-idx="'+pps30OpIdx(V, it.id)+'" data-op-id="'+it.id+'"', 'Click to edit '+pps30OpName(it.kind)+' (Wall '+V+')', ox, oy, ow, oh);
+      });
+      var lw30 = gableEndWall ? activeLoftWin(V) : null;
+      if(lw30){
+        e30 += pps30Rect('win', ' data-wall="'+V+'" data-loft="1"', 'Click to edit Loft Window (Wall '+V+')', x0 + lw30.a*scale, gradeY - lw30.y1*scale, lw30.w*scale, lw30.h*scale);
+      }
+    }
+    out += '<g id="pps30ElevHits" pointer-events="all">' + e30 + '</g>';
+  }
   out += '</g><g id="planGroup">';
   /* ---------- footprint (plan) ---------- */
   var pTop = dimY + (leanFooterLbl ? 42 : 30);
@@ -9000,6 +9069,59 @@ function drawSchematic(){
   $("elevSvg").setAttribute("data-split", String(pTop-12));
   if(legendBelowFinal) out = out.replace('<rect x="0" y="0" width="'+W+'" height="'+H+'" fill="#F8F7F4"/>', '<rect x="0" y="0" width="'+W+'" height="'+vbH+'" fill="#F8F7F4"/>');
 
+  /* PPS-30 plan click-to-edit targets */
+  if(!window.PPS30_VIEWER_ONLY){
+    var p30 = '';
+    if(!pavilion){
+      var inX30 = px0 + wallT, inY30 = py0 + wallT, inW30 = pL - 2*wallT, inH30 = pW - 2*wallT;
+      p30 += pps30Rect('foundation', '', 'Click to edit Foundation', inX30, inY30, inW30, inH30);
+      var rb30 = Math.max(6, wallT*0.9);
+      if(S.roof==="flat"){
+        p30 += pps30Rect('roof', '', 'Click to edit Roof', (px0+px1)/2 - rb30*1.5, (py0+py1)/2 - pW*0.32, rb30*3, pW*0.64);
+      } else if(S.roof==="hip"){
+        p30 += pps30Rect('roof', '', 'Click to edit Roof', px0 + pL*0.25, py0 + pW*0.25, pL*0.5, pW*0.5);
+      } else {
+        p30 += pps30Rect('roof', '', 'Click to edit Roof', (px0+px1)/2 - rb30, py0 + wallT, rb30*2, pW - 2*wallT);
+      }
+      var ct30 = Math.max(wallT, 7);
+      p30 += pps30Rect('cladding', ' data-wall="1"', 'Click to edit Exterior Cladding &amp; Colour (Wall 1)', px0, py1 - ct30/2 - wallT/2, pL, ct30);
+      p30 += pps30Rect('cladding', ' data-wall="3"', 'Click to edit Exterior Cladding &amp; Colour (Wall 3)', px0, py0 - ct30/2 + wallT/2, pL, ct30);
+      p30 += pps30Rect('cladding', ' data-wall="2"', 'Click to edit Exterior Cladding &amp; Colour (Wall 2)', px1 - ct30/2 - wallT/2, py0, ct30, pW);
+      p30 += pps30Rect('cladding', ' data-wall="4"', 'Click to edit Exterior Cladding &amp; Colour (Wall 4)', px0 - ct30/2 + wallT/2, py0, ct30, pW);
+    }
+    var leanCtxSave30 = captureLeanCtx();
+    for(var leanSlot30 = 0; leanSlot30 < leanTotalCount(); leanSlot30++){
+      loadLeanSlot(leanSlot30);
+      if(!S.leanTo) continue;
+      var lw30p = S.leanWall, proj30 = S.leanWidth*pScale, lsp30p = leanSpanFt(lw30p);
+      var Pa30 = planPoint(lw30p, lsp30p.s0), Pb30 = planPoint(lw30p, lsp30p.s1);
+      var rx30, ry30, rw30, rh30;
+      if(lw30p===1){ rx30 = Math.min(Pa30.x,Pb30.x); rw30 = Math.abs(Pb30.x-Pa30.x); ry30 = py1; rh30 = proj30; }
+      else if(lw30p===3){ rx30 = Math.min(Pa30.x,Pb30.x); rw30 = Math.abs(Pb30.x-Pa30.x); ry30 = py0 - proj30; rh30 = proj30; }
+      else if(lw30p===2){ ry30 = Math.min(Pa30.y,Pb30.y); rh30 = Math.abs(Pb30.y-Pa30.y); rx30 = px1; rw30 = proj30; }
+      else { ry30 = Math.min(Pa30.y,Pb30.y); rh30 = Math.abs(Pb30.y-Pa30.y); rx30 = px0 - proj30; rw30 = proj30; }
+      p30 += pps30Rect('leanto', ' data-lt-idx="'+leanSlot30+'"', 'Click to edit Lean-To '+(leanSlot30+1)+' (Wall '+lw30p+')', rx30, ry30, rw30, rh30);
+    }
+    restoreLeanCtx(leanCtxSave30);
+    if(!pavilion){
+      [1,2,3,4].forEach(function(w){
+        (LAY.walls[w]||[]).forEach(function(it){
+          var A30 = planPoint(w, it.a), B30 = planPoint(w, it.b);
+          var t30p = Math.max(openPav ? 8 : wallT, 9) + 6;
+          var x30, y30, w30, h30;
+          if(A30.horiz){
+            x30 = Math.min(A30.x,B30.x); w30 = Math.abs(B30.x-A30.x);
+            y30 = (w===1 ? py1 : py0) - t30p/2; h30 = t30p;
+          } else {
+            y30 = Math.min(A30.y,B30.y); h30 = Math.abs(B30.y-A30.y);
+            x30 = (w===2 ? px1 : px0) - t30p/2; w30 = t30p;
+          }
+          p30 += pps30Rect(pps30OpKind(it.kind), ' data-wall="'+w+'" data-idx="'+pps30OpIdx(w, it.id)+'" data-op-id="'+it.id+'"', 'Click to edit '+pps30OpName(it.kind)+' (Wall '+w+')', x30, y30, w30, h30);
+        });
+      });
+    }
+    out += '<g id="pps30PlanHits">' + p30 + '</g>';
+  }
   out += '</g>';
   $("elevSvg").innerHTML = out;
 
@@ -9617,7 +9739,7 @@ function claySetCam(k){ CLAY.cam = k; CLAY.az = CLAY_SNAPS[k] * Math.PI/180; CLA
      Z = 0 (Wall 3 / rear)  .. Ln (Wall 1 / front)
      Y = 0 (grade)          .. up
    Looking from (+X, +Y, +Z) [Front-Right]: Wall 1 is screen-left, Wall 2 is screen-right. */
-var T3 = { renderer:null, scene:null, camera:null, root:null, labels:null, ok:false, tex:{}, failed:false };
+var T3 = window.PPS30_T3 = { renderer:null, scene:null, camera:null, root:null, labels:null, ok:false, tex:{}, failed:false };
 
 function t3canvas(w, h, draw){
   var c = document.createElement("canvas"); c.width = w; c.height = h;
@@ -10180,6 +10302,7 @@ function t3doorTexture(kind, wft, hft, size){
 
 /* Opening assembly inside a real punched wall hole (lined jambs/header/sill + recessed panel + casing) */
 function t3opening(g, r, WT, trimMat, revealMat){
+  var pps30Host = g; g = new THREE.Group(); pps30Host.add(g);
   var a = r.a, b = r.b, y0 = r.y0, y1 = r.y1;
   var TW = 0.333, w = b - a, h = y1 - y0;
   var rec = r.kind === "win" ? 0.18 : 0.22;
@@ -10236,8 +10359,11 @@ function t3opening(g, r, WT, trimMat, revealMat){
   if(r.kind === "man"){
     lbox(b - 0.68, 2.92, -rec + 0.005, b - 0.30, 3.04, -rec + 0.085, t3mat("#CFD3D8", { metal: 0.8, rough: 0.25 }));
   }
+  return g;
 }
 
+
+function pps30Add(root, obj, target){ if(obj){ obj.userData.editTarget = target; root.add(obj); } return obj; }
 function t3build(){
   var W = S.width, Ln = S.length, H = S.wallHeight;
   var pav = isOpenPavilion();
@@ -10313,7 +10439,9 @@ function t3build(){
 
   /* Concrete slab pad strictly inset inside wall siding (0.06' per side) and below y=0 so ZERO z-fighting */
   if(!pav){
-    root.add(box(0.06, -0.22, 0.06, Math.max(0.5, W - 0.06), -0.01, Math.max(0.5, Ln - 0.06), slabMat));
+    var pps30Slab = box(0.06, -0.22, 0.06, Math.max(0.5, W - 0.06), -0.01, Math.max(0.5, Ln - 0.06), slabMat);
+    pps30Slab.userData.editTarget = { kind: "foundation" };
+    root.add(pps30Slab);
   }
 
   /* ---------- solid exterior walls with punched openings ---------- */
@@ -10381,7 +10509,7 @@ function t3build(){
         var hole = new THREE.Path();
         hole.moveTo(it.a, y0); hole.lineTo(it.a, y1); hole.lineTo(it.b, y1); hole.lineTo(it.b, y0); hole.closePath();
         shape.holes.push(hole);
-        recs.push({ a: it.a, b: it.b, y0: y0, y1: y1, kind: it.kind, size: it.size });
+        recs.push({ a: it.a, b: it.b, y0: y0, y1: y1, kind: it.kind, size: it.size, id: it.id });
       });
       var lw3d = gableEnd(w) ? activeLoftWin(w) : null;
       if(lw3d){
@@ -10394,6 +10522,7 @@ function t3build(){
       geo.translate(0, 0, -WT);
       t3scaleUV(geo, clad.u, clad.v);
       var wm = new THREE.Mesh(geo, [wallMat, revealMat]);
+      wm.userData.editTarget = { kind: "cladding", wall: w };
       wm.castShadow = true; wm.receiveShadow = true;
       g.add(wm);
 
@@ -10502,7 +10631,14 @@ function t3build(){
       }
 
       /* Recessed openings */
-      recs.forEach(function(r){ t3opening(g, r, WT, trimMat, revealMat); });
+      recs.forEach(function(r){
+        var og30 = t3opening(g, r, WT, trimMat, revealMat);
+        if(!og30) return;
+        if(r.isLoftGable){ og30.userData.editTarget = { kind: "win", wall: w, idx: -1, loft: true }; return; }
+        var li30 = -1, L30 = (S.ops && S.ops[w]) || [];
+        for(var q30 = 0; q30 < L30.length; q30++) if(L30[q30].id === r.id) li30 = q30;
+        og30.userData.editTarget = { kind: r.kind === "oh" ? "ohd" : (r.kind === "man" ? "door" : "win"), wall: w, idx: li30, id: r.id };
+      });
     });
   } else {
     /* Open pavilion posts */
@@ -10555,15 +10691,15 @@ function t3build(){
       var yTopS = eaveTopY + riseSh;
       leftRoof  = [[W / 2, yPk, zA], [W / 2, yPk, zB], [xHcL, yHc, zB], [xL, eaveTopY, zS], [xL, yL, zA]];
       rightRoof = [[W / 2, yPk, zA], [xR, yR, zA], [xR, eaveTopY, zS], [xHcR, yHc, zB], [W / 2, yPk, zB]];
-      root.add(t3roofSlab(leftRoof, RT, roofMats()));
-      root.add(t3roofSlab(rightRoof, RT, roofMats()));
-      root.add(t3roofSlab([[xL, eaveTopY, zS], [xR, eaveTopY, zS], [xTopR, yTopS, Ln], [xTopL, yTopS, Ln]], RT, roofMats()));
+      pps30Add(root, t3roofSlab(leftRoof, RT, roofMats()), { kind: "roof" });
+      pps30Add(root, t3roofSlab(rightRoof, RT, roofMats()), { kind: "roof" });
+      pps30Add(root, t3roofSlab([[xL, eaveTopY, zS], [xR, eaveTopY, zS], [xTopR, yTopS, Ln], [xTopL, yTopS, Ln]], RT, roofMats()), { kind: "roof" });
       if(!shingles){
         t3addSeams(root, [xL, eaveTopY, zS], [xR, eaveTopY, zS], [xTopL, yTopS, Ln], [xTopR, yTopS, Ln], 1.5, seamMat);
       }
     } else {
-      root.add(t3roofSlab(leftRoof, RT, roofMats()));
-      root.add(t3roofSlab(rightRoof, RT, roofMats()));
+      pps30Add(root, t3roofSlab(leftRoof, RT, roofMats()), { kind: "roof" });
+      pps30Add(root, t3roofSlab(rightRoof, RT, roofMats()), { kind: "roof" });
       if(!shingles){
         t3addSeams(root, [xL, yL, zA], [xL, yL, zB], [W / 2, yPk, zA], [W / 2, yPk, zB], 1.5, seamMat);
         t3addSeams(root, [xR, yR, zA], [xR, yR, zB], [W / 2, yPk, zA], [W / 2, yPk, zB], 1.5, seamMat);
@@ -10585,7 +10721,7 @@ function t3build(){
       rB = [W - Ln / 2, H + riseH, Ln / 2];
       polys = [[k1, k2, rB, rA], [k2, k3, rB], [k3, k4, rA, rB], [k4, k1, rA]];
     }
-    polys.forEach(function(p){ root.add(t3roofSlab(p, RT, roofMats())); });
+    polys.forEach(function(p){ pps30Add(root, t3roofSlab(p, RT, roofMats()), { kind: "roof" }); });
     var hrc = t3bar([rA[0], rA[1] + 0.03, rA[2]], [rB[0], rB[1] + 0.03, rB[2]], 0.40, 0.08, roofEdgeMat);
     if(hrc) root.add(hrc);
     [[k1, rA], [k2, (Ln >= W ? rA : rB)], [k3, rB], [k4, (Ln >= W ? rB : rA)]].forEach(function(pair){
@@ -10603,7 +10739,7 @@ function t3build(){
     var e = 0.5;
     var cs = [[-e, -e], [W + e, -e], [W + e, Ln + e], [-e, Ln + e]].map(function(c){ return [c[0], topF(c[0], c[1]), c[1]]; });
     var fdF = Math.max(0.5, flatRoofSpec().fascia_in / 12);
-    root.add(t3roofSlab(cs, fdF, roofMats()));
+    pps30Add(root, t3roofSlab(cs, fdF, roofMats()), { kind: "roof" });
     if(!shingles && S.flatSlope >= 1){
       if(hw === 1) t3addSeams(root, [-e, topF(0, -e), -e], [W + e, topF(0, -e), -e], [-e, topF(0, Ln + e), Ln + e], [W + e, topF(0, Ln + e), Ln + e], 1.5, seamMat);
       else if(hw === 3) t3addSeams(root, [-e, topF(0, Ln + e), Ln + e], [W + e, topF(0, Ln + e), Ln + e], [-e, topF(0, -e), -e], [W + e, topF(0, -e), -e], 1.5, seamMat);
@@ -10631,7 +10767,7 @@ function t3build(){
     var inTop3 = ledTop - dIn3 * (S.leanSlope / 12);
     var P1 = lp(s0 - 0.25, dIn3, inTop3), P2 = lp(s1 + 0.25, dIn3, inTop3);
     var P3 = lp(s1 + 0.25, dOut, outTopE), P4 = lp(s0 - 0.25, dOut, outTopE);
-    root.add(t3roofSlab([P1, P2, P3, P4], lfd, [leanRoofMat, soffitMat, roofEdgeMat]));
+    pps30Add(root, t3roofSlab([P1, P2, P3, P4], lfd, [leanRoofMat, soffitMat, roofEdgeMat]), { kind: "leanto", ltIdx: leanSlotT3 });
     if(!shingles){
       t3addSeams(root, P4, P3, P1, P2, 1.5, seamMat);
     }
@@ -10640,13 +10776,15 @@ function t3build(){
     var bmA = lp(s0 - 0.1, Dp - 0.25, (bTop + bBot) / 2);
     var bmB = lp(s1 + 0.1, Dp - 0.25, (bTop + bBot) / 2);
     var beamMesh = t3bar(bmA, bmB, 0.50, bTop - bBot, woodMat);
-    if(beamMesh) root.add(beamMesh);
+    if(beamMesh){ beamMesh.userData.editTarget = { kind: "leanto", ltIdx: leanSlotT3 }; root.add(beamMesh); }
     /* Outer posts */
     var nP = Math.max(2, Math.round(llen / 10) + 1);
     for(var q2 = 0; q2 < nP; q2++){
       var tp = s0 + 0.25 + (llen - 0.5) * (nP === 1 ? 0.5 : q2 / (nP - 1));
       var pc = lp(tp, Dp - 0.25, 0);
-      root.add(box(pc[0] - 0.25, 0, pc[2] - 0.25, pc[0] + 0.25, bBot + 0.02, pc[2] + 0.25, woodMat));
+      var lp30 = box(pc[0] - 0.25, 0, pc[2] - 0.25, pc[0] + 0.25, bBot + 0.02, pc[2] + 0.25, woodMat);
+      lp30.userData.editTarget = { kind: "leanto", ltIdx: leanSlotT3 };
+      root.add(lp30);
     }
   }
   }
@@ -14046,6 +14184,197 @@ window.__pkgFns = {
     sync: syncPackageUI
   };
   syncPackageUI();
+})();
+</script>
+
+<style id="pps30ClickToEditStyles">
+/* PPS-30: click-to-edit in the 2D / 3D viewer (disabled in the read-only ?viewer=1 embed) */
+#elevSvg .edit-hit > rect, #elevSvg .edit-hit > polygon{fill:transparent;stroke:transparent;stroke-width:2.5;vector-effect:non-scaling-stroke;pointer-events:all;transition:fill .12s ease, stroke .12s ease}
+body:not(.viewer-only) #elevSvg .edit-hit{cursor:pointer}
+body:not(.viewer-only) #elevSvg .edit-hit:hover > rect, body:not(.viewer-only) #elevSvg .edit-hit:hover > polygon{fill:#D0AC68;fill-opacity:.14;stroke:#B8924A;stroke-opacity:.9}
+body:not(.viewer-only) #elevSvg.vz-panning .edit-hit{cursor:grabbing}
+body.viewer-only #elevSvg .edit-hit{pointer-events:none}
+body.viewer-only #elevSvg .edit-hit > rect, body.viewer-only #elevSvg .edit-hit > polygon{pointer-events:none}
+#clayCanvas.pps30-hover{cursor:pointer}
+.pps30-flash{outline:2px solid #D0AC68 !important;outline-offset:2px;box-shadow:0 0 0 6px rgba(208,172,104,.26) !important;border-radius:8px;transition:outline-color .2s ease, box-shadow .2s ease}
+@media (prefers-reduced-motion: reduce){ #elevSvg .edit-hit > rect, #elevSvg .edit-hit > polygon{transition:none} }
+</style>
+<script id="pps30ClickToEdit">
+/* PPS-30: click any building element in Plan / Wall 1-4 / 3D to jump to its builder control. */
+(function(){
+  var viewerOnly = false;
+  try{ viewerOnly = new URLSearchParams(location.search || "").get("viewer") === "1"; }catch(e){}
+  window.PPS30_VIEWER_ONLY = viewerOnly || document.body.classList.contains("viewer-only");
+  if(window.PPS30_VIEWER_ONLY) return;
+  function disabled(){ return document.body.classList.contains("viewer-only"); }
+  var svg = document.getElementById("elevSvg");
+  var cv = document.getElementById("clayCanvas");
+  var THRESH = 6;
+
+  function flash(el){
+    if(!el) return;
+    try{
+      var panel = document.getElementById("cfg");
+      if(panel && panel.contains(el) && panel.scrollHeight > panel.clientHeight + 2){
+        var pr = panel.getBoundingClientRect(), er = el.getBoundingClientRect();
+        panel.scrollTo({top: panel.scrollTop + (er.top - pr.top) - (pr.height - er.height) / 2, behavior: "smooth"});
+      } else {
+        el.scrollIntoView({behavior: "smooth", block: "nearest", inline: "nearest"});
+      }
+    }catch(e){ try{ el.scrollIntoView(); }catch(_){} }
+    el.classList.remove("pps30-flash");
+    void el.offsetWidth;
+    el.classList.add("pps30-flash");
+    clearTimeout(el.__pps30T);
+    el.__pps30T = setTimeout(function(){ el.classList.remove("pps30-flash"); }, 1200);
+  }
+  function isSimple(){ var cfg = document.getElementById("cfg"); return !!(cfg && cfg.classList.contains("mode-simple")); }
+  function setMode(m){ if(typeof window.setPlanStudioUiMode === "function") window.setPlanStudioUiMode(m); }
+
+  window.PPS30 = { last: null, jumps: 0 };
+  function jump(t){
+    if(!t || disabled()) return false;
+    var S = window.CanboroConfigurator && window.CanboroConfigurator.state;
+    if(!S) return false;
+    window.PPS30.last = t; window.PPS30.jumps++;
+    var kind = t.kind;
+    if(kind === "ohd" || kind === "door" || kind === "win"){
+      var w = parseInt(t.wall, 10) || 1;
+      if(t.loft){
+        window.CanboroConfigurator.accSet(isSimple() ? 3 : 4);
+        setTimeout(function(){
+          var row = document.querySelector('#loftWinStep' + (isSimple() ? 3 : 4) + ' .loft-win-row') || document.querySelector('.loft-win-row');
+          flash(row || document.getElementById("accBody3"));
+        }, 60);
+        return true;
+      }
+      S.stepWall = w;
+      window.CanboroConfigurator.render();
+      window.CanboroConfigurator.accSet(3);
+      setTimeout(function(){
+        var row = null;
+        if(t.id !== undefined && t.id !== null && t.id !== "") row = document.querySelector('#opList .op-row[data-op="' + t.id + '"]');
+        if(!row && t.idx >= 0) row = document.querySelectorAll('#opList .op-row')[t.idx] || null;
+        flash(row || document.getElementById("opList"));
+      }, 80);
+      return true;
+    }
+    if(kind === "leanto"){
+      var li = parseInt(t.ltIdx, 10) || 0;
+      window.CanboroConfigurator.accSet(5);
+      setTimeout(function(){
+        var row = document.querySelector('[data-leanrow="' + li + '"]') || document.querySelector('[data-leancard="' + li + '"]') || document.getElementById("leanOpts") || document.getElementById("leanSeg");
+        flash(row);
+      }, 60);
+      return true;
+    }
+    if(kind === "roof"){
+      if(isSimple()){
+        setTimeout(function(){ flash(document.querySelector("#pvLook .lk-roof") || document.getElementById("pvLook")); }, 30);
+      } else {
+        window.CanboroConfigurator.accSet(4);
+        setTimeout(function(){ flash(document.getElementById("roofSeg")); }, 60);
+      }
+      return true;
+    }
+    if(kind === "foundation"){
+      if(isSimple()) setMode("advanced");
+      window.CanboroConfigurator.accSet(2);
+      setTimeout(function(){ flash(document.getElementById("foundCards")); }, 80);
+      return true;
+    }
+    if(kind === "cladding"){
+      setTimeout(function(){ flash(document.querySelector("#pvLook .lk-clad") || document.getElementById("pvLook")); }, 30);
+      return true;
+    }
+    return false;
+  }
+  window.PPS30.jump = jump;
+
+  function targetFromEl(el){
+    var g = el && el.closest ? el.closest("[data-edit-kind]") : null;
+    if(!g) return null;
+    var idAttr = g.getAttribute("data-op-id");
+    return {
+      kind: g.getAttribute("data-edit-kind"),
+      wall: parseInt(g.getAttribute("data-wall"), 10) || null,
+      idx: g.hasAttribute("data-idx") ? parseInt(g.getAttribute("data-idx"), 10) : -1,
+      id: idAttr !== null ? (isNaN(Number(idAttr)) ? idAttr : Number(idAttr)) : null,
+      ltIdx: parseInt(g.getAttribute("data-lt-idx"), 10) || 0,
+      loft: g.getAttribute("data-loft") === "1"
+    };
+  }
+
+  /* ---------- 2D SVG ---------- */
+  if(svg){
+    var d2 = null, moved2 = false;
+    svg.addEventListener("pointerdown", function(e){
+      if(e.button !== 0){ d2 = null; return; }
+      d2 = {x: e.clientX, y: e.clientY, t: targetFromEl(e.target)};
+      moved2 = false;
+    }, true);
+    svg.addEventListener("pointermove", function(e){
+      if(d2 && Math.hypot(e.clientX - d2.x, e.clientY - d2.y) > THRESH) moved2 = true;
+    }, true);
+    svg.addEventListener("pointerup", function(e){
+      var st = d2; d2 = null;
+      if(!st || !st.t || moved2) return;
+      if(Math.hypot(e.clientX - st.x, e.clientY - st.y) > THRESH) return;
+      jump(st.t);
+    }, true);
+    svg.addEventListener("pointercancel", function(){ d2 = null; }, true);
+  }
+
+  /* ---------- 3D Three.js ---------- */
+  function editTargetOf(obj){
+    var o = obj;
+    while(o){ if(o.userData && o.userData.editTarget) return o.userData.editTarget; o = o.parent; }
+    return null;
+  }
+  var ray = null, ndc = null;
+  function pick3d(e){
+    if(typeof THREE === "undefined" || !window.PPS30_T3 || !window.PPS30_T3.ok || !window.PPS30_T3.root || !window.PPS30_T3.camera) return null;
+    var r = cv.getBoundingClientRect();
+    if(!(r.width > 0) || !(r.height > 0)) return null;
+    if(!ray){ ray = new THREE.Raycaster(); ndc = new THREE.Vector2(); }
+    ndc.x = ((e.clientX - r.left) / r.width) * 2 - 1;
+    ndc.y = -((e.clientY - r.top) / r.height) * 2 + 1;
+    window.PPS30_T3.camera.updateMatrixWorld(true);
+    window.PPS30_T3.root.updateMatrixWorld(true);
+    ray.setFromCamera(ndc, window.PPS30_T3.camera);
+    var hits = ray.intersectObject(window.PPS30_T3.root, true);
+    for(var i=0;i<hits.length;i++){
+      var o = hits[i].object;
+      if(!o.visible) continue;
+      var t = editTargetOf(o);
+      if(t) return t;
+      /* first solid untagged surface (e.g. ground is not in root) blocks nothing tagged behind it */
+    }
+    return null;
+  }
+  if(cv){
+    var d3 = null;
+    cv.addEventListener("pointerdown", function(e){
+      d3 = (e.button === 0) ? {x: e.clientX, y: e.clientY} : null;
+    }, true);
+    cv.addEventListener("pointermove", function(e){
+      if(d3 && Math.hypot(e.clientX - d3.x, e.clientY - d3.y) > THRESH){ cv.classList.remove("pps30-hover"); return; }
+      if(e.buttons){ return; }
+      var t = null;
+      try{ t = pick3d(e); }catch(err){ t = null; }
+      cv.classList.toggle("pps30-hover", !!t);
+    });
+    cv.addEventListener("pointerleave", function(){ cv.classList.remove("pps30-hover"); });
+    cv.addEventListener("pointerup", function(e){
+      var st = d3; d3 = null;
+      if(!st) return;
+      if(Math.hypot(e.clientX - st.x, e.clientY - st.y) >= THRESH) return;
+      var t = null;
+      try{ t = pick3d(e); }catch(err){ t = null; }
+      if(t) jump(t);
+    }, true);
+    cv.addEventListener("pointercancel", function(){ d3 = null; }, true);
+  }
 })();
 </script>
 </body>
