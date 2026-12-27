@@ -5670,6 +5670,7 @@ function applyFramingAndSlabRules(){
     if(skSel){ skSel.disabled = false; }
     if(skNote){ skNote.style.display = "none"; }
   }
+  if(skSel && skSel.closest){ skSel.closest("label").hidden = postFrameRequired(); }   /* PPS-27: no stone skirt on pole barns */
   if(skSel && skSel.closest){ var skLab = skSel.closest("label"); if(skLab) skLab.style.display = (S.style === "scandi") ? "none" : ""; if(S.style === "scandi") skSel.disabled = true; }
   /* slab insulation */
   var wrap = $("slabInsWrap");
@@ -5679,6 +5680,7 @@ function applyFramingAndSlabRules(){
   var why = "";
   if(slab && S.leanTo && !isOpenPavilion()) why = "Required with Lean-To (frost-protected piers) to prevent differential frost heave";
   else if(slab && S.insulation==="heated") why = "Required for heated space";
+  if(slab && S.stoneSkirt==="stone36") why = "Stone skirt requires frost-protected insulated slab";   /* PPS-27 OBC masonry frost rule */
   if(why) S.slabInsulation = true;
   else if(slab && !S.slabInsTouched) S.slabInsulation = false;
   if(!slab) { /* keep stored value but not shown */ }
@@ -8453,9 +8455,9 @@ function drawSchematic(){
     out += '<path d="M'+p1x+' '+p1y+' L'+ex2+' '+ey2+' L'+p2x+' '+p2y+'" fill="none" stroke="#6E6A62" stroke-width="1.6"/>';
     var lbl = 'SLOPE ' + flatSlopeLabel();
     if(dir==="1-3" || dir==="3-1"){
-      out += '<text transform="translate('+(cxp2+14)+' '+cyp2+') rotate(-90)" font-size="11" letter-spacing="1" fill="#4A4742" text-anchor="middle" font-weight="600">'+lbl+'</text>';
+      out += '<text transform="translate('+(cxp2+14)+' '+cyp2+') rotate(-90)" font-size="22" letter-spacing="1" fill="#4A4742" text-anchor="middle" font-weight="600">'+lbl+'</text>';
     } else {
-      out += '<text x="'+cxp2+'" y="'+(cyp2-10)+'" font-size="11" letter-spacing="1" fill="#4A4742" text-anchor="middle" font-weight="600">'+lbl+'</text>';
+      out += '<text x="'+cxp2+'" y="'+(cyp2-10)+'" font-size="22" letter-spacing="1" fill="#4A4742" text-anchor="middle" font-weight="600">'+lbl+'</text>';
     }
   } else if(S.roof==="hip"){
     /* v1.8 true hip plan */
@@ -8562,18 +8564,19 @@ function drawSchematic(){
     var lcx = rx+rw/2, lcy = ry+rh/2;
     if(lw2===2) lcx -= Math.min(10, rw*0.12); else if(lw2===4) lcx += Math.min(10, rw*0.12);
     if(lw2===1) lcy -= Math.min(8, rh*0.12); else if(lw2===3) lcy += Math.min(8, rh*0.12);
-    if(rw > 34 && rh > 14) out += '<text x="'+lcx+'" y="'+(lcy+4)+'" font-size="11" fill="#8A6E38" text-anchor="middle">Lean-to '+ft(S.leanWidth)+' × '+ft(S.leanLength)+'</text>';
-    else if(rh > 40) out += '<text transform="translate('+lcx+' '+lcy+') rotate(-90)" font-size="11" fill="#8A6E38" text-anchor="middle">Lean-to '+ft(S.leanWidth)+' × '+ft(S.leanLength)+'</text>';
+    var leanLblW = measureText('Lean-to '+ft(S.leanWidth)+' × '+ft(S.leanLength), 24) + 8;   /* PPS-27: keep the larger label inside the lean-to */
+    if(rw > 34 && rh > 20 && leanLblW <= rw) out += '<text x="'+lcx+'" y="'+(lcy+4)+'" font-size="24" font-weight="600" fill="#8A6E38" text-anchor="middle">Lean-to '+ft(S.leanWidth)+' × '+ft(S.leanLength)+'</text>';
+    else if(rh > 40 && leanLblW <= rh) out += '<text transform="translate('+lcx+' '+lcy+') rotate(-90)" font-size="24" font-weight="600" fill="#8A6E38" text-anchor="middle">Lean-to '+ft(S.leanWidth)+' × '+ft(S.leanLength)+'</text>';
   }
   }
   restoreLeanCtx(leanCtxSaveP);
   /* wall badges 1-4 with wall lengths */
   function badge(w, cx2, cy2){
     var txt = "Wall " + w + " · " + ft(wallLen(w));
-    var bw = measureText(txt, 12) + 18, bh = 22;
+    var bw = measureText(txt, 24) + 30, bh = 40;   /* PPS-27 larger wall labels */
     var active = (w === V);
-    out += '<rect x="'+(cx2-bw/2)+'" y="'+(cy2-bh/2)+'" width="'+bw+'" height="'+bh+'" rx="11" fill="'+(active ? "#1C1E21" : "#FFFFFF")+'" stroke="'+(active ? "#1C1E21" : "#D0AC68")+'" stroke-width="1.3"/>';
-    out += '<text x="'+cx2+'" y="'+(cy2+4)+'" font-size="12" font-weight="600" fill="'+(active ? "#FFFFFF" : "#1C1E21")+'" text-anchor="middle">'+esc(txt)+'</text>';
+    out += '<rect x="'+(cx2-bw/2)+'" y="'+(cy2-bh/2)+'" width="'+bw+'" height="'+bh+'" rx="20" fill="'+(active ? "#1C1E21" : "#FFFFFF")+'" stroke="'+(active ? "#1C1E21" : "#D0AC68")+'" stroke-width="1.3"/>';
+    out += '<text x="'+cx2+'" y="'+(cy2+8)+'" font-size="24" font-weight="600" fill="'+(active ? "#FFFFFF" : "#1C1E21")+'" text-anchor="middle">'+esc(txt)+'</text>';
   }
   /* v3.2 Ryan Dec 22: centreline dimension chains on the floor plan for every wall with openings.
      Chain runs along the wall: outside corner -> centreline of each opening -> ... -> far outside corner,
@@ -8581,7 +8584,7 @@ function drawSchematic(){
   var dimDepth = {};
   (function planCentrelineDims(){
     if(pavilion) return;
-    var DIMC = "#6B4E16", EXTC = "#B7B2A8", FS = 10.5;
+    var DIMC = "#6B4E16", EXTC = "#B7B2A8", FS = 24;   /* PPS-27: readable plan dimensions */
     function leanOut(w){ return leanProjOnWall(w)*pScale; }
     [1,2,3,4].forEach(function(w){
       var items = (LAY.walls[w]||[]).slice();
@@ -8654,26 +8657,26 @@ function drawSchematic(){
   var leanLf = leanProjOnWall(4)*pScale;
   badge(1, (px0+px1)/2, py1 + leanB + Math.max(34, (dimDepth[1]||0) + 18));
   badge(3, (px0+px1)/2, py0 - leanT - Math.max(24, (dimDepth[3]||0) + 18));
-  badge(2, px1 + leanR + Math.max(52, (dimDepth[2]||0) + 55), (py0+py1)/2);
-  badge(4, px0 - leanLf - Math.max(52, (dimDepth[4]||0) + 55), (py0+py1)/2);
+  badge(2, px1 + leanR + Math.max(52, (dimDepth[2]||0) + 55) + (dimDepth[2] ? 26 : 0), (py0+py1)/2);   /* PPS-27: clear the larger rotated dim text */
+  badge(4, px0 - leanLf - Math.max(52, (dimDepth[4]||0) + 55) - (dimDepth[4] ? 26 : 0), (py0+py1)/2);
   var planBottom = py1 + leanB + Math.max(54, (dimDepth[1]||0) + 38);
   /* legend (v1.7): sized from the measured text width; sits beside the footprint when there is room,
      otherwise centred below it. The SVG viewBox grows to contain it, so nothing is ever clipped. */
   var lgItems = [];
-  lgItems.push({kind: S.roof==="flat" ? "slope" : "ridge", text: S.roof==="flat" ? "Roof slope direction" : "Roof ridge", size:11});
+  lgItems.push({kind: S.roof==="flat" ? "slope" : "ridge", text: S.roof==="flat" ? "Roof slope direction" : "Roof ridge", size:22});
   if(!pavilion){
-    lgItems.push({kind:"oh", text:"Overhead door", size:11});
-    lgItems.push({kind:"man", text:"Man door", size:11});
-    lgItems.push({kind:"win", text:"Window", size:11});
-    lgItems.push({kind:"found", text:label(FOUNDATIONS,S.foundation), size:10.5});
+    lgItems.push({kind:"oh", text:"Overhead door", size:22});
+    lgItems.push({kind:"man", text:"Man door", size:22});
+    lgItems.push({kind:"win", text:"Window", size:22});
+    lgItems.push({kind:"found", text:label(FOUNDATIONS,S.foundation), size:21});
   } else {
-    lgItems.push({kind:"found", text:"Open-sided pavilion shown", size:10.5});
+    lgItems.push({kind:"found", text:"Open-sided pavilion shown", size:21});
   }
   var maxTw = 0;
   lgItems.forEach(function(it){ maxTw = Math.max(maxTw, measureText(it.text, it.size)); });
-  var lgW = Math.ceil(maxTw + 30 + 12 + 14);
-  var rowH = 17;
-  var lgH = 16 + lgItems.length*rowH + 4;
+  var lgW = Math.ceil(maxTw + 30 + 12 + 18);
+  var rowH = 32;
+  var lgH = 18 + lgItems.length*rowH + 4;
   var planRight = px1 + (S.leanTo ? 8*pScale : 0);
   var besideX = planRight + 60;
   var legendBelowFinal = legendBelow || (besideX + lgW > W - 16);
@@ -8689,7 +8692,7 @@ function drawSchematic(){
   out += '<rect x="'+boxL+'" y="'+boxT+'" width="'+lgW+'" height="'+lgH+'" rx="6" fill="#FFFFFF" stroke="#E4E1DA"/>';
   var lgX = boxL + 12;
   lgItems.forEach(function(it, i){
-    var ry = boxT + 16 + i*rowH;
+    var ry = boxT + 20 + i*rowH;
     var cy = ry - 4;
     if(it.kind==="slope"){
       out += '<line x1="'+(lgX+11)+'" y1="'+(cy-6)+'" x2="'+(lgX+11)+'" y2="'+(cy+4)+'" stroke="'+SOFT+'" stroke-width="1.4"/><path d="M'+(lgX+7)+' '+cy+' L'+(lgX+11)+' '+(cy+5)+' L'+(lgX+15)+' '+cy+'" fill="none" stroke="'+SOFT+'" stroke-width="1.4"/>';
@@ -8722,13 +8725,13 @@ function drawSchematic(){
   function planGroupBox(pg){
     /* union of plan children, honouring the legend group's placement transform */
     var lg = pg.querySelector("#planLegend");
-    if(!lg || !lg.getAttribute("transform")) return pg.getBBox();
     var u = {x0:Infinity,y0:Infinity,x1:-Infinity,y1:-Infinity};
     function add(b, dx, dy){ if(!b || (!b.width && !b.height)) return; u.x0=Math.min(u.x0,b.x+dx); u.y0=Math.min(u.y0,b.y+dy); u.x1=Math.max(u.x1,b.x+b.width+dx); u.y1=Math.max(u.y1,b.y+b.height+dy); }
     for(var i=0;i<pg.children.length;i++){
       var e = pg.children[i];
+      if(e.classList && e.classList.contains("plan-bg")) continue;
       if(e === lg){
-        var t = lg.getAttribute("transform").match(/translate\(([-\d.]+)[ ,]+([-\d.]+)\)/);
+        var t = (lg.getAttribute("transform") || "").match(/translate\(([-\d.]+)[ ,]+([-\d.]+)\)/);
         var dx = t ? parseFloat(t[1]) : 0, dy = t ? parseFloat(t[2]) : 0;
         for(var j=0;j<lg.children.length;j++){ var cb; try{ cb = lg.children[j].getBBox(); }catch(x){ continue; }
           var mm = null; try{ mm = lg.children[j].transform.baseVal.consolidate(); }catch(x){}
@@ -8835,13 +8838,13 @@ function drawSchematic(){
     if(!pg) return;
     try{
       placePlanLegendSide(svg, pg);
-      var bb = planGroupBox(pg), pad = 16;
-      var sp = parseFloat(svg.getAttribute("data-split")) || 0;
-      var x0v = Math.min(0, bb.x - pad), y0v = Math.min(sp, bb.y - pad);
-      var lgSide = pg.querySelector("#planLegend");
-      var lgMoved = !!(lgSide && lgSide.getAttribute("data-side") === "right" && lgSide.getAttribute("transform"));
-      var x1v = Math.max(W, bb.x + bb.width + pad), y1v = lgMoved ? (bb.y + bb.height + pad) : Math.max(vbH, bb.y + bb.height + pad);
+      var bb = planGroupBox(pg);
+      if(!(bb && bb.width > 1 && bb.height > 1)) throw new Error("plan bbox unavailable");
+      var pad = Math.max(12, 0.045 * Math.max(bb.width, bb.height));   /* PPS-27: tight fit, no forced 0..W / split..vbH canvas */
+      var x0v = bb.x - pad, y0v = bb.y - pad;
+      var x1v = bb.x + bb.width + pad, y1v = bb.y + bb.height + pad;
       svg.setAttribute("data-planvb", [x0v, y0v, x1v - x0v, y1v - y0v].map(function(v){ return (+v.toFixed(2)); }).join(" "));
+      var oldBg = pg.querySelector(".plan-bg"); if(oldBg) oldBg.parentNode.removeChild(oldBg);
       var bg = document.createElementNS("http://www.w3.org/2000/svg", "rect");
       bg.setAttribute("x", x0v); bg.setAttribute("y", y0v); bg.setAttribute("width", x1v - x0v); bg.setAttribute("height", y1v - y0v);
       bg.setAttribute("fill", "#F8F7F4"); bg.setAttribute("class", "plan-bg");
@@ -11710,6 +11713,7 @@ function render(){
   syncControls();
   renderLook();
   renderStep3();
+  if(S.view !== "render"){ $("schematic").style.display = "flex"; $("renderSlot").style.display = "none"; }   /* PPS-27: visible before plan bbox measurement */
   drawSchematic();
   renderPills();
   renderNotes();
@@ -12103,7 +12107,7 @@ $("copyBtn").addEventListener("click", function(){
 }
 
 /* expose for testing */
-window.CanboroConfigurator = { postLayout:function(w){return postLayout(w);}, state:S, types:TYPES, label:label, spec:function(){return buildSpec().spec;}, layout:function(){return LAYOUT;}, loftGableGeom:loftGableGeom, activeLoftWin:activeLoftWin, leanSpanFt:leanSpanFt, applyStarterPreset:applyStarterPreset, render:render, unlockSimpleLean:function(){ simpleLeanLocked = false; }, getAccOpen:function(){ return ACC_OPEN; }, accSet:function(n){ return accSet(n); } };
+window.CanboroConfigurator = { clay:function(){ return CLAY; }, claySetCam:function(k){ claySetCam(k); }, drawClay:function(){ drawClay(); }, syncClayCams:function(){ if(typeof syncClayCams==="function") syncClayCams(); }, redraw2d:function(){ drawSchematic(); }, postLayout:function(w){return postLayout(w);}, state:S, types:TYPES, label:label, spec:function(){return buildSpec().spec;}, layout:function(){return LAYOUT;}, loftGableGeom:loftGableGeom, activeLoftWin:activeLoftWin, leanSpanFt:leanSpanFt, applyStarterPreset:applyStarterPreset, render:render, unlockSimpleLean:function(){ simpleLeanLocked = false; }, getAccOpen:function(){ return ACC_OPEN; }, accSet:function(n){ return accSet(n); } };
 
 buildStatic();
 render();
@@ -13300,5 +13304,300 @@ updateQuickPermitTier();
   }catch(e){}
 })();
 </script>
+
+<script id="pps27ViewerZoom">
+/* Dec 27 PPS-27: tight auto zoom-to-fit for Plan / Wall 1-4 + floating - / Fit / + zoom & pan controls (Studio and ?viewer=1 embed). */
+(function(){
+  function clayObj(){ return window.CanboroConfigurator.clay(); }
+  var SNAPS = { fr: 35, fl: -35, rr: 145, rl: -145 };
+  var svg = document.getElementById("elevSvg");
+  var schem = document.getElementById("schematic");
+  var slot = document.getElementById("renderSlot");
+  if(!svg || !schem || !slot) return;
+  var VZ = { z: 1, cx: null, cy: null, fit: null, key: "" };
+  var MINZ = 1, MAXZ = 6;
+
+  function state(){ return (window.CanboroConfigurator && window.CanboroConfigurator.state) || null; }
+  function is3d(){ var S = state(); return S ? S.view === "render" : (slot.style.display !== "none" && schem.style.display === "none"); }
+  function viewKey(){ var S = state(); if(!S) return ""; return S.view === "schematic" ? "w" + S.elevWall : S.view; }
+
+  function unionBox(root, skip){
+    var u = {x0:Infinity,y0:Infinity,x1:-Infinity,y1:-Infinity};
+    var kids = root.children;
+    for(var i=0;i<kids.length;i++){
+      var e = kids[i];
+      if(skip && skip(e)) continue;
+      if(e.style && e.style.display === "none") continue;
+      var b; try{ b = e.getBBox(); }catch(x){ continue; }
+      if(!b || (!b.width && !b.height)) continue;
+      try{
+        var m = e.transform && e.transform.baseVal.consolidate();
+        if(m){
+          m = m.matrix;
+          var q = [[b.x,b.y],[b.x+b.width,b.y],[b.x,b.y+b.height],[b.x+b.width,b.y+b.height]].map(function(z){ return {x:m.a*z[0]+m.c*z[1]+m.e, y:m.b*z[0]+m.d*z[1]+m.f}; });
+          var xs = q.map(function(z){return z.x;}), ys = q.map(function(z){return z.y;});
+          var ax = Math.min.apply(null,xs), ay = Math.min.apply(null,ys);
+          b = {x:ax, y:ay, width:Math.max.apply(null,xs)-ax, height:Math.max.apply(null,ys)-ay};
+        }
+      }catch(x){}
+      u.x0=Math.min(u.x0,b.x); u.y0=Math.min(u.y0,b.y); u.x1=Math.max(u.x1,b.x+b.width); u.y1=Math.max(u.y1,b.y+b.height);
+    }
+    return isFinite(u.x0) ? {x:u.x0, y:u.y0, width:u.x1-u.x0, height:u.y1-u.y0} : null;
+  }
+
+  /* Wall elevations: tight viewBox around the elevation content (building, lean-tos, dims, labels). */
+  function fitElev(){
+    var eg = svg.querySelector("#elevGroup");
+    if(!eg) return;
+    var was = eg.style.display;
+    if(was === "none") eg.style.display = "";
+    try{
+      var b = unionBox(eg, function(e){ return e.tagName === "defs" || (e.tagName === "rect" && e.getAttribute("width") === "760"); });
+      if(!b || !(b.width > 1 && b.height > 1)) return;
+      var pad = Math.max(12, 0.06 * Math.max(b.width, b.height));
+      svg.setAttribute("data-elevvb", [b.x-pad, b.y-pad, b.width+2*pad, b.height+2*pad].map(function(v){ return +v.toFixed(2); }).join(" "));
+    }catch(e){}
+    finally{ if(was === "none") eg.style.display = "none"; }
+  }
+
+  function currentFit(){
+    var S = state();
+    if(S && S.view === "plan") return svg.getAttribute("data-planvb");
+    return svg.getAttribute("data-elevvb");
+  }
+
+  function apply(){
+    if(is3d()) return;
+    var S = state();
+    if(S && S.view === "schematic") fitElev();
+    var f = currentFit();
+    if(!f) return;
+    var p = f.split(/\s+/).map(Number);
+    if(p.length !== 4 || !(p[2] > 0 && p[3] > 0)) return;
+    VZ.fit = p;
+    var z = Math.max(MINZ, Math.min(MAXZ, VZ.z || 1));
+    VZ.z = z;
+    var w = p[2] / z, h = p[3] / z;
+    var cx = (VZ.cx == null) ? p[0] + p[2]/2 : VZ.cx;
+    var cy = (VZ.cy == null) ? p[1] + p[3]/2 : VZ.cy;
+    if(z <= 1.0001){ cx = p[0] + p[2]/2; cy = p[1] + p[3]/2; }
+    else {
+      cx = Math.max(p[0] + w/2, Math.min(p[0] + p[2] - w/2, cx));
+      cy = Math.max(p[1] + h/2, Math.min(p[1] + p[3] - h/2, cy));
+    }
+    VZ.cx = cx; VZ.cy = cy;
+    svg.setAttribute("viewBox", [cx - w/2, cy - h/2, w, h].map(function(v){ return +v.toFixed(2); }).join(" "));
+    svg.setAttribute("data-zoom", z.toFixed(3));
+    avoidPill();
+    schem.classList.toggle("vz-zoomed", z > 1.0001);
+    syncButtons();
+  }
+
+  function resetFit(){
+    VZ.z = 1; VZ.cx = null; VZ.cy = null;
+    if(is3d()){
+      if(!!clayObj()){
+        clayObj().zoom = 1.0; clayObj().el = 0; clayObj().eyeY = 8.0;
+        var k = clayObj().cam;
+        if(!k){
+          var best = null, bd = Infinity;
+          Object.keys(SNAPS).forEach(function(c){ var d = Math.abs(Math.atan2(Math.sin(clayObj().az - SNAPS[c]*Math.PI/180), Math.cos(clayObj().az - CLAY_SNAPS[c]*Math.PI/180))); if(d < bd){ bd = d; best = c; } });
+          k = best || "fr";
+        }
+        window.CanboroConfigurator.claySetCam(k);
+        if(true) window.CanboroConfigurator.syncClayCams();
+      }
+      if(typeof drawClay === "function") window.CanboroConfigurator.drawClay();
+      syncButtons();
+      return;
+    }
+    apply();
+  }
+
+  function zoomBy(factor, anchor){
+    if(is3d()){
+      /* clayObj().zoom multiplies camera distance: smaller = closer */
+      clayObj().zoom = Math.max(0.5, Math.min(2.0, (clayObj().zoom || 1) / factor));
+      window.CanboroConfigurator.drawClay();
+      syncButtons();
+      return;
+    }
+    var old = VZ.z;
+    var nz = Math.max(MINZ, Math.min(MAXZ, old * factor));
+    if(anchor && VZ.fit){
+      var pt = clientToUser(anchor.x, anchor.y);
+      if(pt){
+        var cx = VZ.cx == null ? VZ.fit[0] + VZ.fit[2]/2 : VZ.cx;
+        var cy = VZ.cy == null ? VZ.fit[1] + VZ.fit[3]/2 : VZ.cy;
+        VZ.cx = pt.x - (pt.x - cx) * (old / nz);
+        VZ.cy = pt.y - (pt.y - cy) * (old / nz);
+      }
+    }
+    VZ.z = nz;
+    apply();
+  }
+
+  /* keep the plan legend clear of the floating zoom pill (phones: legend sits below the plan) */
+  function avoidPill(){
+    var S = state();
+    if(!S || S.view !== "plan" || VZ.z > 1.0001) return;
+    var lg = svg.querySelector("#planLegend");
+    if(!lg || !pill.isConnected) return;
+    for(var pass=0; pass<2; pass++){
+      var a = lg.getBoundingClientRect(), q = pill.getBoundingClientRect();
+      if(!(a.width && q.width)) return;
+      var hit = !(a.right + 6 <= q.left || a.left >= q.right + 6 || a.bottom + 6 <= q.top || a.top >= q.bottom + 6);
+      if(!hit) return;
+      var vb = svg.getAttribute("viewBox").split(/\s+/).map(Number);
+      var r = svg.getBoundingClientRect();
+      var sc = Math.min(r.width / vb[2], r.height / vb[3]);
+      if(!(sc > 0)) return;
+      var sr = schem.getBoundingClientRect();
+      var shiftPx = (a.right + 8) - q.left;          /* move legend left of the pill if there is room */
+      var lgUserW = a.width / sc;
+      var leftRoomPx = a.left - sr.left;
+      if(shiftPx <= leftRoomPx - 4){
+        var t = (lg.getAttribute("transform") || "").match(/translate\(([-\d.]+)[ ,]+([-\d.]+)\)/);
+        var dx = t ? parseFloat(t[1]) : 0, dy = t ? parseFloat(t[2]) : 0;
+        lg.setAttribute("transform", "translate(" + (dx - shiftPx / sc).toFixed(2) + " " + dy.toFixed(2) + ")");
+      } else {
+        var need = (a.bottom + 8) - q.top;          /* otherwise grow the viewBox downward so content lifts above the pill */
+        if(!(need > 0)) return;
+        vb[3] += need / sc * 1.05;
+        svg.setAttribute("viewBox", vb.map(function(v){ return +v.toFixed(2); }).join(" "));
+      }
+    }
+  }
+
+  function clientToUser(x, y){
+    try{
+      var m = svg.getScreenCTM();
+      if(!m) return null;
+      var pt = svg.createSVGPoint(); pt.x = x; pt.y = y;
+      var u = pt.matrixTransform(m.inverse());
+      return {x:u.x, y:u.y};
+    }catch(e){ return null; }
+  }
+
+  /* floating control pill */
+  var pill = document.createElement("div");
+  pill.className = "vz-pill";
+  pill.id = "viewerZoomPill";
+  pill.setAttribute("role", "group");
+  pill.setAttribute("aria-label", "Viewer zoom");
+  pill.innerHTML = '<button type="button" data-vz="out" aria-label="Zoom out" title="Zoom out">\u2212</button>' +
+                   '<button type="button" data-vz="fit" aria-label="Zoom to fit" title="Zoom to fit">Fit</button>' +
+                   '<button type="button" data-vz="in" aria-label="Zoom in" title="Zoom in">+</button>';
+  function placePill(){
+    var host = is3d() ? slot : schem;
+    if(pill.parentNode !== host) host.appendChild(pill);
+  }
+  pill.addEventListener("click", function(e){
+    var b = e.target.closest("button[data-vz]"); if(!b) return;
+    var a = b.getAttribute("data-vz");
+    if(a === "fit") resetFit();
+    else zoomBy(a === "in" ? 1.25 : 0.8);
+  });
+  pill.addEventListener("pointerdown", function(e){ e.stopPropagation(); });
+  pill.addEventListener("wheel", function(e){ e.stopPropagation(); }, {passive:true});
+
+  function syncButtons(){
+    var zo = pill.querySelector('[data-vz="out"]'), zi = pill.querySelector('[data-vz="in"]');
+    if(is3d()){
+      var cz = (!!clayObj() && clayObj().zoom) || 1;
+      zo.disabled = cz >= 1.999; zi.disabled = cz <= 0.501;
+    } else {
+      zo.disabled = VZ.z <= MINZ + 1e-3; zi.disabled = VZ.z >= MAXZ - 1e-3;
+    }
+  }
+
+  /* wheel zoom over the 2D drawing (page scroll unaffected elsewhere) */
+  schem.addEventListener("wheel", function(e){
+    if(is3d()) return;
+    e.preventDefault();
+    var f = Math.exp(-e.deltaY * (e.deltaMode === 1 ? 0.05 : 0.0018));
+    f = Math.max(0.8, Math.min(1.25, f));
+    zoomBy(f, {x:e.clientX, y:e.clientY});
+  }, {passive:false});
+
+  /* drag to pan when zoomed in */
+  var drag = null;
+  svg.addEventListener("pointerdown", function(e){
+    if(is3d() || VZ.z <= 1.0001 || e.button !== 0) return;
+    drag = {x:e.clientX, y:e.clientY, cx:VZ.cx, cy:VZ.cy, id:e.pointerId};
+    try{ svg.setPointerCapture(e.pointerId); }catch(_){}
+    svg.classList.add("vz-panning");
+    e.preventDefault();
+  });
+  svg.addEventListener("pointermove", function(e){
+    if(!drag) return;
+    var r = svg.getBoundingClientRect();
+    var vb = (svg.getAttribute("viewBox") || "").split(/\s+/).map(Number);
+    if(!(vb[2] > 0) || !(r.width > 0)) return;
+    var sc = Math.min(r.width / vb[2], r.height / vb[3]);
+    VZ.cx = drag.cx - (e.clientX - drag.x) / sc;
+    VZ.cy = drag.cy - (e.clientY - drag.y) / sc;
+    apply();
+  });
+  function endDrag(){ if(!drag) return; drag = null; svg.classList.remove("vz-panning"); }
+  svg.addEventListener("pointerup", endDrag);
+  svg.addEventListener("pointercancel", endDrag);
+
+  /* every tab switch -> clean zoom-to-fit */
+  document.addEventListener("click", function(e){
+    var t = e.target && e.target.closest && e.target.closest("#pvTabsFlat button, #pvGroupBar button, #wallSwitch button, #clayCams button");
+    if(!t) return;
+    VZ.z = 1; VZ.cx = null; VZ.cy = null;
+    setTimeout(function(){ placePill(); if(!is3d()) apply(); else syncButtons(); }, 0);
+  }, true);
+
+  /* after any redraw (render replaces SVG content and resets the viewBox) re-apply fit / current zoom */
+  var pending = false;
+  function schedule(){
+    if(pending) return;
+    pending = true;
+    requestAnimationFrame(function(){
+      pending = false;
+      placePill();
+      var k = viewKey();
+      if(k !== VZ.key){ VZ.key = k; VZ.z = 1; VZ.cx = null; VZ.cy = null; }
+      if(!is3d()) apply(); else syncButtons();
+    });
+  }
+  new MutationObserver(schedule).observe(svg, {childList:true});
+  if(typeof ResizeObserver === "function"){
+    var lastW = 0, lastH = 0;
+    new ResizeObserver(function(){
+      var r = svg.getBoundingClientRect();
+      if(Math.abs(r.width - lastW) < 1 && Math.abs(r.height - lastH) < 1) return;
+      lastW = r.width; lastH = r.height;
+      if(is3d() || !(r.width > 0)) return;
+      /* legend side placement depends on stage aspect: redraw, which refits */
+      VZ.z = 1; VZ.cx = null; VZ.cy = null;
+      if(true){ try{ window.CanboroConfigurator.redraw2d(); }catch(e){} }
+      var S = state();
+      if(S && S.view === "plan"){ var pv = svg.getAttribute("data-planvb"); if(pv) svg.setAttribute("viewBox", pv); }
+      else if(S && S.view === "schematic"){ var full = svg.getAttribute("data-fullvb"), sp = svg.getAttribute("data-split"); if(full){ var p = full.split(" "); svg.setAttribute("viewBox", "0 0 " + p[2] + " " + sp); } }
+      schedule();
+    }).observe(schem);
+  }
+  window.addEventListener("resize", function(){ schedule(); });
+  window.CanboroViewerZoom = { fit: resetFit, zoomBy: zoomBy, state: function(){ return {z: VZ.z, fit: VZ.fit, view: viewKey(), clay: (!!clayObj()) ? clayObj().zoom : null}; } };
+  placePill();
+  schedule();
+})();
+</script>
+
+<style id="pps27ViewerZoomStyles">
+.vz-pill{position:absolute;right:12px;bottom:12px;z-index:6;display:flex;align-items:stretch;background:#FFFFFF;border:1px solid #D9D5CD;border-radius:999px;box-shadow:0 2px 8px rgba(28,30,33,.12);overflow:hidden}
+.vz-pill button{min-width:44px;height:44px;padding:0 12px;border:0;background:transparent;color:#1C1E21;font-size:20px;font-weight:600;line-height:1;cursor:pointer;display:flex;align-items:center;justify-content:center}
+.vz-pill button + button{border-left:1px solid #E4E1DA}
+.vz-pill button[data-vz="fit"]{font-size:14px;font-weight:600;letter-spacing:.01em}
+.vz-pill button:hover:not(:disabled){background:#F3F1EC}
+.vz-pill button:focus-visible{outline:2px solid #D0AC68;outline-offset:-2px}
+.vz-pill button:disabled{color:#B7B2A8;cursor:default}
+#elevSvg.vz-panning{cursor:grabbing}
+#schematic.vz-zoomed #elevSvg{cursor:grab;touch-action:none}
+</style>
 </body>
 </html>
