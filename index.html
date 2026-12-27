@@ -317,13 +317,17 @@ header.site,section.intro{display:none}
 
 /* ---------- Main 2-column desktop layout ---------- */
 main{
-  max-width:1440px;
+  max-width:1840px;   /* Dec 27 PPS-25: fill 1920x1080 with ~40px side gutters (matches dashboard) */
   margin:0 auto;
   padding:var(--s-5) var(--s-5) var(--s-7);
   display:grid;
   grid-template-columns:460px minmax(0,1fr);
   gap:var(--s-5);
   align-items:start;
+}
+/* Dec 27 PPS-25: wide desktops (>=1600px) - give the configurator panel / design step tabs more width and breathing room */
+@media (min-width:1600px){
+  main{grid-template-columns:540px minmax(0,1fr);}
 }
 .panel{min-width:0;display:flex;flex-direction:column;gap:var(--s-3)}
 
@@ -870,6 +874,20 @@ label.f select.invalid,
 
 
 /* ---------- PPS-20: additional lean-to cards (up to 4, one per wall) ---------- */
+/* ---------- Dec 27 PPS-25 (Ryan): compact Lean-To builder - one row per lean-to (Wall / Width / Length / Slope + remove) ---------- */
+#leanOpts{display:none !important}
+#leanSeg .lean-legacy-toggle{position:absolute !important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;margin:-1px;padding:0;border:0}
+#leanSeg[hidden]{display:none}
+#extraLeanHost{margin-top:0;gap:var(--s-2)}
+.lean-rows{display:flex;flex-direction:column;gap:var(--s-2)}
+.lean-row{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr) minmax(0,1.25fr) minmax(0,1fr) var(--tap);gap:var(--s-2);align-items:end;padding:var(--s-2);border:1px solid var(--line);border-radius:var(--r-card);background:var(--white)}
+.lean-row .lr-f{display:flex;flex-direction:column;gap:2px;min-width:0;font-size:var(--t-caption);line-height:16px;color:var(--muted);font-weight:500}
+.lean-row .lr-f select{width:100%;min-width:0;min-height:var(--tap);font-size:16px;padding-left:8px;padding-right:22px}
+.lean-x-btn{width:var(--tap);min-width:var(--tap);height:var(--tap);min-height:var(--tap);border:1px solid var(--border);border-radius:var(--r-ctl);background:var(--white);color:var(--ink);font-size:22px;line-height:1;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;padding:0}
+.lean-x-btn:hover{border-color:var(--ink);background:var(--surface)}
+.lean-add-btn:disabled{opacity:.45;cursor:not-allowed}
+@media (max-width:420px){.lean-row{grid-template-columns:minmax(0,1fr) minmax(0,1fr) var(--tap)}.lean-row .lean-x-btn{grid-column:3;grid-row:1}}
+
 #extraLeanHost{margin-top:var(--s-4);display:flex;flex-direction:column;gap:var(--s-3)}
 #extraLeanHost[hidden]{display:none}
 .lean-card{border:1px solid var(--line);border-radius:var(--r-card);background:var(--white);min-width:0}
@@ -2335,6 +2353,20 @@ body.embedded .pe-strip,body.embedded footer.site{display:none}
   #printBlockedNotice .pbn-contact{font-size:12px;color:#5A564E;letter-spacing:.02em}
 }
 </style>
+
+<style id="viewerOnlyStyles">
+/* Dec 27 PPS-25: ?viewer=1 - viewer-only embed for dashboard.canboro.com (view tabs + full-bleed 2D/3D canvas only) */
+body.viewer-only{margin:0 !important;padding:0 !important;overflow:hidden;height:100vh;height:100dvh;display:block !important}
+body.viewer-only header.site,body.viewer-only .mob-banner,body.viewer-only .pe-strip,body.viewer-only form#cfg,body.viewer-only footer.site,
+body.viewer-only .quick-order,body.viewer-only #quickOrderBar,body.viewer-only .look-strip,body.viewer-only #pvLook,body.viewer-only .colour-rail,
+body.viewer-only .finish-rail,body.viewer-only .build-bar,body.viewer-only #buildBar,body.viewer-only .mob-fold,body.viewer-only .pills,
+body.viewer-only .pv-foot,body.viewer-only #pvDropNote,body.viewer-only .orbit-hint-m{display:none !important}
+body.viewer-only main{display:block !important;max-width:none !important;width:100% !important;height:100vh;height:100dvh;margin:0 !important;padding:0 !important}
+body.viewer-only .preview{position:static !important;width:100% !important;max-width:none !important;height:100%;margin:0 !important;padding:0 !important;gap:0 !important;order:0 !important}
+body.viewer-only .pv-stage{height:100%;box-sizing:border-box;border:0 !important;border-radius:0 !important;padding:0 !important;gap:6px !important;display:flex;flex-direction:column}
+body.viewer-only #schematic,body.viewer-only .render-slot{flex:1 1 auto;height:auto !important;min-height:0 !important;max-height:none !important}
+body.viewer-only #schematic svg,body.viewer-only #clayCanvas{width:100%;height:100%}
+</style>
 </head>
 <body>
 <div id="printBlockedNotice" aria-hidden="true">
@@ -2618,6 +2650,17 @@ body.embedded .pe-strip,body.embedded footer.site{display:none}
   <!-- ============ PREVIEW ============ -->
   <aside class="preview" aria-live="polite">
     <div class="pv-stage">
+      <!-- Dec 27 PPS-18: Package & Order bar (desktop: under the preview & view controls, above Finishes; phone: moved to top of controls pane) -->
+      <section class="quick-order" id="quickOrderBar" aria-label="Package and order">
+        <label class="qo-pro" for="quickProToggle">
+          <input type="checkbox" id="quickProToggle" aria-describedby="quickProSub">
+          <span class="qo-pro-title">Add Project Pro (+$195 + HST)</span>
+          <span class="qo-pro-sub" id="quickProSub">Sheet A8 Material Take-Off (PDF), 1-Yr Project Dashboard &amp; 1 Rev 2 option</span>
+        </label>
+        <div class="qo-total" id="quickOrderTotal" aria-live="polite">$395 + HST</div>
+        <div class="qo-tier" id="quickPermitTier">Permit Plans: Tier 1 ($1,195 + HST)</div>
+        <button type="button" class="btn gold qo-btn" id="quickOrderBtn">Review &amp; Order — $395 + HST</button>
+      </section>
             <div class="pv-group-bar" id="pvGroupBar" role="group" aria-label="View category">
         <button type="button" data-pvgrp="plan" aria-pressed="false">Plan</button>
         <button type="button" data-pvgrp="wall" aria-pressed="true">Walls</button>
@@ -2662,17 +2705,6 @@ body.embedded .pe-strip,body.embedded footer.site{display:none}
         </details>
         <h3 id="renderTitle" hidden></h3>
       </div>
-      <!-- Dec 27 PPS-18: Package & Order bar (desktop: under the preview & view controls, above Finishes; phone: moved to top of controls pane) -->
-      <section class="quick-order" id="quickOrderBar" aria-label="Package and order">
-        <label class="qo-pro" for="quickProToggle">
-          <input type="checkbox" id="quickProToggle" aria-describedby="quickProSub">
-          <span class="qo-pro-title">Add Project Pro (+$195 + HST)</span>
-          <span class="qo-pro-sub" id="quickProSub">Sheet A8 Material Take-Off (PDF), 1-Yr Project Dashboard &amp; 1 Rev 2 option</span>
-        </label>
-        <div class="qo-total" id="quickOrderTotal" aria-live="polite">$395 + HST</div>
-        <div class="qo-tier" id="quickPermitTier">Permit Plans: Tier 1 ($1,195 + HST)</div>
-        <button type="button" class="btn gold qo-btn" id="quickOrderBtn">Review &amp; Order — $395 + HST</button>
-      </section>
       <button type="button" class="mob-fold" id="mobLookToggle" aria-expanded="false" aria-controls="pvLook"><span class="mf-t">Finishes</span><span class="mf-sum" id="mobLookSum"></span><span class="mf-chev" aria-hidden="true">&#9662;</span></button>
       <div class="look-strip look-strip-bottom pv-dock-bottom" id="pvLook" aria-label="Cladding, exterior colour, trim, roofing material and garage door colour"></div>
     </div>
@@ -5549,7 +5581,7 @@ function buildStatic(){
   $("wallSwitch").innerHTML += [1,2,3,4].map(function(w){ return '<button type="button" data-wall="'+w+'" aria-pressed="'+(w===1)+'">Wall '+w+'</button>'; }).join("");
   radioCards($("roofSeg"), "roof", ROOFS, S.roof, "seg");
   radioCards($("insSeg"), "insulation", INSULATION, S.insulation, "ins-cards");
-  $("leanSeg").innerHTML = '<label class="choice"><input type="checkbox" id="leanTo"><span class="box"><span class="t">+ Add Lean-To Porch / Overhang</span></span></label>';
+  $("leanSeg").innerHTML = '<label class="choice lean-legacy-toggle" aria-hidden="true"><input type="checkbox" id="leanTo" tabindex="-1"></label><button type="button" class="lean-add-btn" id="addLeanBtnFirst">+ Add Lean-To</button>';
   buildDims();
   fillSelect($("wallHeight"), WALL_HEIGHTS.map(function(v){return [v, ft(v)];}), S.wallHeight);
 //  fillSelect($("doorCount"), [[0,"0 (none)"],[1,"1"],[2,"2"],[3,"3"]], S.doorCount);
@@ -5873,9 +5905,7 @@ document.getElementById("cfg").addEventListener("change", function(e){
           S.wallHeight = 10;
           simpleLeanBumpNote = "Main wall height raised from " + prevH + "' to 10' so the lean-to fits at a 1:12 slope with an 8'-0\" minimum beam.";
         }
-        S.leanSlope = 1;
-        S.leanSlopeTouched = true;
-        S.leanBeamH = simpleLeanAutoBeamH(S.leanWidth, 1);
+        S.leanSlopeTouched = false; S.leanBeamH = 8;   /* Dec 27 Ryan: auto default slope, 8'-0" outer eave */
       } else {
         simpleLeanLocked = false;
         S.leanSlopeTouched = false; S.leanBeamH = 8; S.leanSlope = 0.25;
@@ -5888,9 +5918,7 @@ document.getElementById("cfg").addEventListener("change", function(e){
   else if(id==="leanWidth"){
     S.leanWidth = parseInt(t.value,10);
     if(S.leanTo && simpleLeanLocked && window.__UI_MODE === "simple"){
-      S.leanSlope = 1;
-      S.leanSlopeTouched = true;
-      S.leanBeamH = simpleLeanAutoBeamH(S.leanWidth, 1);
+      S.leanSlopeTouched = false; S.leanBeamH = 8;   /* Dec 27 Ryan: auto default slope, 8'-0" outer eave */
     }
   }
   else if(id==="leanBeamH"){ S.leanBeamH = Math.max(8, parseInt(t.value,10) || 8); }
@@ -5919,9 +5947,7 @@ document.getElementById("cfg").addEventListener("change", function(e){
         S.wallHeight = 10;
         simpleLeanBumpNote = "Main wall height raised from " + prevWH + "' to 10' so the lean-to fits at a 1:12 slope with an 8'-0\" minimum beam.";
       }
-      S.leanSlope = 1;
-      S.leanSlopeTouched = true;
-      S.leanBeamH = simpleLeanAutoBeamH(S.leanWidth, 1);
+      S.leanSlopeTouched = false; S.leanBeamH = 8;   /* Dec 27 Ryan: auto default slope, 8'-0" outer eave */
     }
   }
   else if(id==="doorCount"){
@@ -6114,11 +6140,24 @@ function leanMaxDepth(slope){
 function leanMinWall(depth, slope){ return 8 + depth * ((slope===undefined ? 0.25 : slope)/12); }
 function leanAllowed(){ return leanMaxDepth(0.25) >= 8 - 1e-9; }
 function fmtLeanFt(v){ return String(Math.ceil(v*100 - 1e-9)/100); }
+/* Dec 27 (Ryan): default lean-to slope = steepest option (cap 4:12) keeping the ledger at/below the main wall eave,
+   with a 10' default width and 8'-0" outer eave. Falls back to the lowest slope that fits. */
+function leanAutoDefaultSlope(){
+  var depth = S.leanWidth || 10, best = null;
+  [4,3,2,1,0.25].forEach(function(sl){
+    if(best !== null) return;
+    var g = leanLedgerGeom(8, depth, sl);
+    if(!g.clamped && g.attach <= S.wallHeight + 1e-6 && leanBeamFits(8, depth, sl)) best = sl;
+  });
+  if(best === null) best = leanBestSlope(depth);
+  return best === null ? 0.25 : best;
+}
 function clampLeanSlopeAndDepth(){
   leanNote = "";
   if(!S.leanTo) return;
   if(!S.leanBeamH || S.leanBeamH < 8) S.leanBeamH = 8;
-  if(!S.leanSlopeTouched){ S.leanSlope = 0.25; } /* Ryan Dec 21: default lean-to slope is flat (1/4:12) */
+  if(S.leanSlope > 4) S.leanSlope = 4;   /* Dec 27 Ryan: lean-to slope capped at 4:12 even beside a tall wall */
+  if(!S.leanSlopeTouched){ S.leanBeamH = 8; S.leanSlope = leanAutoDefaultSlope(); } /* Dec 27 Ryan: default outer eave 8'-0"; auto-pick the steepest slope (max 4:12) whose ledger stays at/below the main wall eave */
   if(!leanAllowed()){
     leanNote = "A lean-to needs main walls at least " + fmtLeanFt(leanMinWall(8, 0.25)) + "' so the top of beam can stay at the 8'-0\" minimum.";
     return;
@@ -7418,36 +7457,88 @@ function extraLeanCardHtml(x, i){
     pos + '<p class="note">'+esc(info)+'</p></div></details>';
 }
 var leanCardOpen = {};
+function leanRowSlotData(i){
+  if(i === 0) return {wall:S.leanWall, width:S.leanWidth, length:S.leanLength, slope:S.leanSlope};
+  return extraLeans()[i-1];
+}
+function leanCompactRowHtml(i){
+  var x = leanRowSlotData(i); if(!x) return "";
+  var n = i + 1;
+  var used = leanUsedWalls(i);
+  var walls = [1,2,3,4].map(function(w){
+    var dis = !!used[w] && w !== x.wall;
+    return '<option value="'+w+'"'+(w===x.wall?' selected':'')+(dis?' disabled':'')+'>Wall '+w+(dis?' (used)':'')+'</option>';
+  }).join("");
+  var wopts = withLeanSlot(i, function(){
+    return [8,10,12,14,16,18].map(function(v){ return '<option value="'+v+'"'+(v===x.width?' selected':'')+(v > leanMaxDepth()?' disabled':'')+'>'+v+'\'</option>'; }).join("");
+  });
+  var L = wallLen(x.wall), step = leanStep(), lopts = [], seen = {};
+  for(var v=8; v<L; v+=step){ lopts.push(v); seen[v]=1; }
+  if(!seen[L]) lopts.push(L);
+  if(lopts.indexOf(x.length) < 0 && x.length) lopts.push(x.length);
+  lopts.sort(function(a,b){ return a-b; });
+  var lhtml = lopts.map(function(v){ return '<option value="'+v+'"'+(v===x.length?' selected':'')+'>'+v+"'"+(v>=L?' (full)':'')+'</option>'; }).join("");
+  var shtml = withLeanSlot(i, function(){
+    return [[0.25,"1/4:12"],[1,"1:12"],[2,"2:12"],[3,"3:12"],[4,"4:12"]].map(function(s){
+      var dis = leanMaxDepth(s[0]) < 8 - 1e-9;
+      return '<option value="'+s[0]+'"'+(Math.abs(s[0]-x.slope)<1e-9?' selected':'')+(dis?' disabled':'')+'>'+s[1]+'</option>';
+    }).join("");
+  });
+  return '<div class="lean-card lean-row" data-leanrow="'+i+'" role="group" aria-label="Lean-To '+n+'">'+
+    '<label class="lr-f"><span>Wall</span><select data-lr="wall" data-i="'+i+'" aria-label="Lean-To '+n+' wall">'+walls+'</select></label>'+
+    '<label class="lr-f"><span>Width</span><select data-lr="width" data-i="'+i+'" aria-label="Lean-To '+n+' width (projection)">'+wopts+'</select></label>'+
+    '<label class="lr-f"><span>Length</span><select data-lr="length" data-i="'+i+'" aria-label="Lean-To '+n+' length">'+lhtml+'</select></label>'+
+    '<label class="lr-f"><span>Slope</span><select data-lr="slope" data-i="'+i+'" aria-label="Lean-To '+n+' slope">'+shtml+'</select></label>'+
+    '<button type="button" class="lean-x-btn" data-xlremove="'+i+'" aria-label="Remove Lean-To '+n+'" title="Remove Lean-To '+n+'">&times;</button>'+
+    '</div>';
+}
 function renderExtraLeanUI(){
   var host = $("extraLeanHost"); if(!host) return;
-  if(!S.leanTo){ host.innerHTML = ""; host.hidden = true; return; }
-  host.hidden = false;
-  [].forEach.call(host.querySelectorAll("details[data-leancard]"), function(d){ leanCardOpen[d.getAttribute("data-leancard")] = d.open; });
-  var ex = extraLeans();
-  var html = "";
-  if(ex.length){
-    html += '<div class="lean-card lean-card-primary"><div class="lean-card-head"><span class="lean-card-t">Lean-To 1 · Wall '+S.leanWall+'</span><button type="button" class="lean-remove-btn" data-xlremove="0" aria-label="Remove Lean-To 1">Remove Lean-To 1</button></div></div>';
+  var seg = $("leanSeg");
+  var lsOk = leanAllowed();
+  if(!S.leanTo){
+    host.innerHTML = ""; host.hidden = true;
+    if(seg){
+      seg.hidden = false;
+      var ab0 = $("addLeanBtnFirst");
+      if(ab0){ ab0.disabled = !lsOk; ab0.title = lsOk ? "" : "Lean-to needs main walls at least 8'-2\" so the top of beam can stay at the 8'-0\" minimum."; }
+    }
+    return;
   }
-  ex.forEach(function(x, j){ html += extraLeanCardHtml(x, j + 1); });
+  if(seg) seg.hidden = true;
+  host.hidden = false;
+  var html = '<div class="lean-rows">';
+  for(var i = 0; i < leanTotalCount(); i++) html += leanCompactRowHtml(i);
+  html += '</div>';
   var total = leanTotalCount();
   if(total < MAX_LEAN_TOTAL && nextFreeLeanWall()){
-    html += '<button type="button" class="lean-add-btn" id="addLeanBtn">+ Add Another Lean-To</button><p class="ctl-help lean-add-help">'+total+' of 4 lean-tos · one lean-to per wall.</p>';
+    html += '<button type="button" class="lean-add-btn" id="addLeanBtn">+ Add Lean-To</button><p class="ctl-help lean-add-help">'+total+' of 4 lean-tos · one lean-to per wall.</p>';
   } else {
-    html += '<p class="ctl-help lean-add-help">4 of 4 lean-tos · one on each wall.</p>';
+    html += '<button type="button" class="lean-add-btn" id="addLeanBtnDone" disabled aria-disabled="true">+ Add Lean-To</button><p class="ctl-help lean-add-help">4 of 4 lean-tos · one on each wall.</p>';
   }
   host.innerHTML = html;
-  [].forEach.call(host.querySelectorAll("details[data-leancard]"), function(d){ var k = d.getAttribute("data-leancard"); if(leanCardOpen[k] === false) d.open = false; });
-  /* disable widths / slopes that cannot keep the 8'-0" beam minimum */
-  ex.forEach(function(x, j){
-    withLeanSlot(j + 1, function(){
-      var card = host.querySelector('details[data-leancard="'+(j+1)+'"]'); if(!card) return;
-      [].forEach.call(card.querySelectorAll('select[data-xl="width"] option'), function(o){ o.disabled = parseInt(o.value,10) > leanMaxDepth(); });
-      [].forEach.call(card.querySelectorAll('input[data-xl="slope"]'), function(r){ r.disabled = leanMaxDepth(parseFloat(r.value)) < 8 - 1e-9; r.parentNode.style.opacity = r.disabled ? ".45" : ""; });
-      [].forEach.call(card.querySelectorAll('select[data-xl="beam"] option'), function(o){ o.disabled = !leanBeamFits(parseInt(o.value,10), S.leanWidth, S.leanSlope); });
-    });
+}
+function handleLeanRowChange(t){
+  var kind = t.getAttribute && t.getAttribute("data-lr");
+  if(!kind) return false;
+  var i = parseInt(t.getAttribute("data-i"), 10);
+  if(!(i >= 0) || (i >= 1 && !extraLeans()[i-1])) return true;
+  withLeanSlot(i, function(){
+    if(kind === "wall"){
+      var w = parseInt(t.value, 10);
+      if(leanUsedWalls(i)[w] && w !== S.leanWall) return;
+      S.leanWall = w; S.leanLength = wallLen(w); S.leanOffset = 0;
+      if(i === 0){ leanWant = null; leanWantWall = w; leanSeenLen = S.leanLength; }
+    } else if(kind === "width"){ S.leanWidth = parseInt(t.value, 10) || S.leanWidth; }
+    else if(kind === "length"){ S.leanLength = parseInt(t.value, 10); if(i === 0){ leanWant = (S.leanLength >= wallLen(S.leanWall)) ? null : S.leanLength; leanWantWall = S.leanWall; leanSeenLen = S.leanLength; } clampLeanOffset(); }
+    else if(kind === "slope"){ S.leanSlope = parseFloat(t.value); S.leanSlopeTouched = true; if(i === 0 && typeof simpleLeanLocked !== "undefined") simpleLeanLocked = false; }
   });
+  S.starterPreset = "";
+  render();
+  return true;
 }
 function handleExtraLeanChange(t){
+  if(handleLeanRowChange(t)) return true;
   var kind = t.getAttribute && t.getAttribute("data-xl");
   if(!kind) return false;
   var i = parseInt(t.getAttribute("data-i"), 10);
@@ -7468,8 +7559,12 @@ function handleExtraLeanChange(t){
 }
 function handleExtraLeanClick(e){
   var tg = e.target; if(!tg || !tg.closest) return false;
-  var add = tg.closest("#addLeanBtn");
-  if(add){ S.starterPreset = ""; addExtraLean(); render(); return true; }
+  var add = tg.closest("#addLeanBtn, #addLeanBtnFirst");
+  if(add){
+    S.starterPreset = "";
+    if(!S.leanTo){ var cbL = $("leanTo"); if(cbL && !cbL.disabled){ cbL.checked = true; cbL.dispatchEvent(new Event("change", {bubbles:true})); } return true; }
+    addExtraLean(); render(); return true;
+  }
   var rm = tg.closest("[data-xlremove]");
   if(rm){ S.starterPreset = ""; removeLeanSlot(parseInt(rm.getAttribute("data-xlremove"), 10)); render(); return true; }
   var nd = tg.closest("[data-xlnudge]");
@@ -7647,12 +7742,20 @@ function drawSchematic(){
     } else if(o.kind==="man"){
       var ym = gradeY - o.h;
       out += '<rect x="'+o.x+'" y="'+ym+'" width="'+o.w+'" height="'+o.h+'" fill="'+trimHex()+'" stroke="'+INK+'" stroke-width="1.2"/>';
+      /* Dec 27 Ryan: Scandinavian = full-glass man door (full-height lite, slim perimeter stile/rail frame in trim colour) */
+      if(S.style === "scandi"){
+        var fgx = o.x + o.w*0.12, fgw = o.w*0.76;
+        out += '<rect class="scandi-full-glass-door" x="'+fgx+'" y="'+(ym + o.h*0.045)+'" width="'+fgw+'" height="'+(o.h*0.91)+'" fill="#CBD5D8" stroke="#E9ECEC" stroke-width=".8"/>';
+        out += '<line x1="'+(fgx + fgw*0.18)+'" y1="'+(ym + o.h*0.80)+'" x2="'+(fgx + fgw*0.62)+'" y2="'+(ym + o.h*0.14)+'" stroke="#E9ECEC" stroke-width="1.2" opacity=".7"/>';
+        out += '<rect x="'+(o.x+o.w*0.80)+'" y="'+(ym+o.h*0.44)+'" width="'+Math.max(1.2, o.w*0.05)+'" height="'+(o.h*0.16)+'" rx="1" fill="#C9CDD1" stroke="#5A5E63" stroke-width=".5"/>';
+      } else {
       /* v1.8: 36" x 80" half-glass man door — upper half-lite, solid lower panel, handle */
       var gx = o.x + o.w*0.16, gw = o.w*0.68;
       out += '<rect x="'+gx+'" y="'+(ym + o.h*0.06)+'" width="'+gw+'" height="'+(o.h*0.40)+'" fill="#CBD5D8" stroke="#E9ECEC" stroke-width=".8"/>';
       out += '<line x1="'+(gx+gw/2)+'" y1="'+(ym + o.h*0.06)+'" x2="'+(gx+gw/2)+'" y2="'+(ym + o.h*0.46)+'" stroke="#9FB0B6" stroke-width=".7"/>';
       out += '<rect x="'+gx+'" y="'+(ym + o.h*0.56)+'" width="'+gw+'" height="'+(o.h*0.36)+'" fill="none" stroke="'+(lumHex(trimHex()) < 0.45 ? "rgba(255,255,255,0.55)" : "rgba(28,30,33,0.45)")+'" stroke-width=".9"/>';
       out += '<circle cx="'+(o.x+o.w*0.84)+'" cy="'+(ym+o.h*0.52)+'" r="'+Math.max(1.4, o.w*0.045)+'" fill="'+GOLD+'"/>';
+      }
     } else if(o.kind==="win"){
       var yw = gradeY - o.sill - o.h;
       /* v1.8: standard 48" x 36" window with frame + mullions */
@@ -7866,13 +7969,12 @@ function drawSchematic(){
         out += P([[x0-fov, tL],[x1+fov, tR],[x1+fov, tR-fh],[x0-fov, tL-fh]]) + ' fill="'+fasciaFill+'" stroke="'+INK+'" stroke-width="1.4" stroke-linejoin="miter"/>';
         out += P([[x0-fov, tL-fh],[x1+fov, tR-fh],[x1+fov, tR-fh+Math.max(2, fh*0.16)],[x0-fov, tL-fh+Math.max(2, fh*0.16)]]) + ' fill="#5A564F"/>';
       } else if(flatRole==="low" && riseR > 0.5 && S.flatSlope >= 1){
-        /* low wall: sloped roof plane visible rising behind; the top edge is a thin cap/drip line (no thick fascia band) */
+        /* low wall: sloped roof plane visible rising behind; Dec 27 Ryan: no top cap line at all - clean roof polygon edge */
         var topBack = wallTop - riseR;
         out += '<rect x="'+x0+'" y="'+topBack+'" width="'+faceW+'" height="'+riseR+'" fill="#A9A49B" stroke="'+INK+'" stroke-width="1"/>';
         var seamF = Math.max(9, 1.5*scale);
         if(S.roofMaterial==="shingles"){ for(var fyS=topBack+7; fyS<wallTop-fh*0.6-3; fyS+=7) out += '<line x1="'+(x0+1)+'" y1="'+fyS+'" x2="'+(x1-1)+'" y2="'+fyS+'" stroke="#BCB7AE" stroke-width=".7"/>'; }
-        else for(var fx=x0+seamF; fx<x1-2; fx+=seamF) out += '<line x1="'+fx+'" y1="'+(topBack+1)+'" x2="'+fx+'" y2="'+(wallTop-fh*0.6-1)+'" stroke="#BCB7AE" stroke-width=".7"/>';
-        out += '<rect class="shed-top-cap" x="'+x0+'" y="'+(topBack-Math.max(1.5, fh*0.18))+'" width="'+faceW+'" height="'+Math.max(1.5, fh*0.18)+'" fill="'+fasciaFill+'" stroke="'+INK+'" stroke-width="0.8"/>';
+        else for(var fx=x0+seamF; fx<x1-2; fx+=seamF) out += '<line x1="'+fx+'" y1="'+(topBack+1)+'" x2="'+fx+'" y2="'+(wallTop-fh*0.6-1)+'" stroke="#6E6A62" stroke-width=".9"/>';
         out += '<rect x="'+(x0-fov)+'" y="'+(wallTop-fh*0.6)+'" width="'+(faceW+2*fov)+'" height="'+(fh*0.6)+'" fill="'+fasciaFill+'" stroke="'+INK+'" stroke-width="1.2"/>';
         out += '<line x1="'+(x0-fov)+'" y1="'+wallTop+'" x2="'+(x1+fov)+'" y2="'+wallTop+'" stroke="'+INK+'" stroke-width="1.6"/>';
       } else {
@@ -7959,7 +8061,7 @@ function drawSchematic(){
           /* v2.6 Ryan: standing-seam lines run down the slope (vertical in elevation), never horizontal */
           var seamE = Math.max(9, 1.5*scale);
           if(S.roofMaterial==="shingles"){ for(var syS=ridgeYe+7; syS<wallTop-band-3; syS+=7) out += '<line x1="'+(x0-ov+1)+'" y1="'+syS+'" x2="'+(x1+ov-1)+'" y2="'+syS+'" stroke="#A39E95" stroke-width=".7"/>'; }
-          else for(var sxE=x0-ov+seamE; sxE<x1+ov-2; sxE+=seamE) out += '<line x1="'+sxE+'" y1="'+(ridgeYe+1)+'" x2="'+sxE+'" y2="'+(wallTop-band-1)+'" stroke="#A39E95" stroke-width=".7"/>';
+          else for(var sxE=x0-ov+seamE; sxE<x1+ov-2; sxE+=seamE) out += '<line x1="'+sxE+'" y1="'+(ridgeYe+1)+'" x2="'+sxE+'" y2="'+(wallTop-band-1)+'" stroke="#5E5A53" stroke-width=".9"/>';
         }
         out += '<rect x="'+(x0-ov)+'" y="'+(wallTop-band)+'" width="'+(faceW+2*ov)+'" height="'+band+'" fill="'+fasciaFill+'" stroke="'+INK+'" stroke-width="1.2"/>';
         if(false && S.roof==="loft" && wallTop-band-ridgeYe > 26){   /* uno70: no decorative loft dormer on eave sides — elevations show only the openings the user added */
@@ -9742,6 +9844,17 @@ function t3doorTexture(kind, wft, hft, size){
       g.strokeStyle = "rgba(0,0,0,0.34)"; g.lineWidth = 8;
       g.strokeRect(0, 0, cw, ch);
       g.fillStyle = "#1E2024"; g.fillRect(0, ch - Math.max(8, Math.round(px * 0.14)), cw, Math.max(8, Math.round(px * 0.14)));
+    } else if(kind === "man" && S.style === "scandi"){
+      /* Dec 27 Ryan: Scandinavian full-glass man door */
+      var fgTrim = trimHex();
+      g.fillStyle = fgTrim; g.fillRect(0, 0, cw, ch);
+      var fgx2 = cw * 0.12, fgy2 = ch * 0.045, fgw2 = cw * 0.76, fgh2 = ch * 0.90;
+      g.fillStyle = "#4A5E70"; g.fillRect(fgx2, fgy2, fgw2, fgh2);
+      g.fillStyle = "rgba(215,232,245,0.26)";
+      g.beginPath(); g.moveTo(fgx2 + fgw2 * 0.15, fgy2 + fgh2); g.lineTo(fgx2 + fgw2 * 0.60, fgy2); g.lineTo(fgx2 + fgw2 * 0.78, fgy2); g.lineTo(fgx2 + fgw2 * 0.33, fgy2 + fgh2); g.closePath(); g.fill();
+      g.strokeStyle = "#9BA0A6"; g.lineWidth = 3; g.strokeRect(fgx2, fgy2, fgw2, fgh2);
+      g.fillStyle = "#C9CDD1"; g.fillRect(cw * 0.905, ch * 0.44, cw * 0.045, ch * 0.15);
+      g.fillStyle = "#7D8186"; g.fillRect(0, ch - 8, cw, 8);
     } else if(kind === "man"){
       var manTrim = trimHex(), manDark = lumHex(manTrim) < 0.45;
       g.fillStyle = manTrim; g.fillRect(0, 0, cw, ch);
@@ -10602,6 +10715,12 @@ function drawClay(){
         var mh = y1;
         var SLAB = trimHex();
         face(rect(a, b, 0, mh, IN), SLAB, {lw:1.1, stroke:"#1E2023", bias:0.06});
+        /* Dec 27 Ryan: Scandinavian = full-glass man door (full-height lite, slim perimeter frame in trim colour) */
+        if(S.style === "scandi"){
+          var fx0 = a+0.22, fx1 = b-0.22, fy0 = 0.22, fy1 = mh-0.22;
+          glassPane(fx0, fx1, fy0, fy1, IN+0.005);
+          dl(P3(fx0 + (fx1-fx0)*0.18, fy0 + (fy1-fy0)*0.18, IN+0.008), P3(fx0 + (fx1-fx0)*0.62, fy0 + (fy1-fy0)*0.82, IN+0.008), "rgba(233,236,236,0.55)", 1.2);
+        } else {
         /* half-glass lite with inner sash */
         var gx0 = a+0.4, gx1 = b-0.4, gy0 = mh*0.55, gy1 = mh-0.4;
         face(rect(gx0-0.1, gx1+0.1, gy0-0.1, gy1+0.1, IN+0.003), trimHex(), {lw:0.8, stroke:"#1E2023", bias:0.068});
@@ -10611,6 +10730,7 @@ function drawClay(){
         face(rect(a+0.45, b-0.45, 0.55, mh*0.46, IN+0.003), mixHex(trimHex(), lumHex(trimHex()) < 0.45 ? "#FFFFFF" : "#000000", 0.10), {lw:0.9, stroke:lumHex(trimHex()) < 0.45 ? "rgba(255,255,255,0.45)" : "#23262A", bias:0.07});
         dl(P3(a+0.45, mh*0.46, IN+0.008), P3(b-0.45, mh*0.46, IN+0.008), "#5C6168", 1.0);
         dl(P3(a+0.45, 0.55, IN+0.008), P3(a+0.45, mh*0.46, IN+0.008), "#5C6168", 1.0);
+        }
         /* lever handle */
         var hy = 3.0;
         face(rect(b-0.95, b-0.35, hy-0.06, hy+0.06, IN+0.006), "#C9CDD1", {lw:0.7, stroke:"#5A5E63", bias:0.08});
@@ -11141,6 +11261,24 @@ function renderLook(){
       return '<button type="button" class="swatch" data-lookcolour="'+c[0]+'" style="background:'+c[2]+'" title="'+esc(nm)+'" aria-label="Exterior colour: '+esc(nm)+'" aria-pressed="'+(S.extColor===c[0])+'"></button>';
     }).join('');
   })();
+  syncLowSlopeRoofingUI();
+}
+/* Dec 27 (Ryan): metal roof automatic under 2:12 - keep the Roofing pills + Step 06 Roof Material dropdown in sync on every render */
+function syncLowSlopeRoofingUI(){
+  var blocked = shinglesBlockedBySlope();
+  Array.prototype.forEach.call(document.querySelectorAll('[data-lookroof="shingles"]'), function(b){
+    b.disabled = blocked;
+    b.setAttribute("aria-disabled", String(blocked));
+    b.style.opacity = blocked ? "0.4" : "";
+    b.style.cursor = blocked ? "not-allowed" : "";
+    b.title = blocked ? "Metal roof automatic under 2:12 pitch" : "";
+  });
+  var rm = document.getElementById("roofMaterial");
+  if(rm){
+    Array.prototype.forEach.call(rm.options, function(o){ if(o.value === "shingles"){ o.disabled = blocked; o.title = blocked ? "Metal roof automatic under 2:12 pitch" : ""; } });
+    rm.value = S.roofMaterial;
+    rm.title = blocked ? "Metal roof automatic under 2:12 pitch" : "";
+  }
 }
 document.addEventListener("click", function(e){
   var b = e.target.closest ? e.target.closest("[data-lookclad],[data-lookcolour],[data-looktrim],[data-lookroof],[data-lookdoor]") : null;
@@ -12714,7 +12852,7 @@ window.CanboroBuild = { setStyle: setStyleMode, stateLive: function(){ return S;
     location.reload();
   });
   var loaded = false;
-  var hm = (location.hash || "").match(/#build=([A-Za-z0-9_\-]+)/) || (location.search || "").match(/[?&]b=([A-Za-z0-9_\-]+)/);
+  var hm = (location.hash || "").match(/#build=([A-Za-z0-9_\-]+)/) || (location.search || "").match(/[?&](?:b|code)=([A-Za-z0-9_\-]+)/);
   if(hm){ try{ applyBuild(parseBuildInput(hm[1])); loaded = true; bbMsg("Build loaded from shared link."); }catch(e){ bbMsg("The build link isn't valid — showing the default build.", true); } }
   if(!loaded){ try{ var st = localStorage.getItem(BUILD_STORE); if(st){ applyBuild(parseBuildInput(st)); } }catch(e){} }
   BUILD_READY = true;
@@ -12782,7 +12920,7 @@ function getTrustedCanboroParentOrigin(){
       b.setAttribute("aria-disabled", String(blocked));
       b.style.opacity = blocked ? "0.4" : "";
       b.style.cursor = blocked ? "not-allowed" : "";
-      b.title = blocked ? "Asphalt shingles not permitted below 2:12" : "";
+      b.title = blocked ? "Metal roof automatic under 2:12 pitch" : "";
     });
     var rm = document.getElementById("roofMaterial");
     if(rm){ Array.prototype.forEach.call(rm.options, function(o){ if(o.value === "shingles") o.disabled = blocked; }); rm.value = S.roofMaterial; }
@@ -13150,6 +13288,16 @@ updateQuickPermitTier();
   }
   if(mq.addEventListener) mq.addEventListener('change', place); else mq.addListener(place);
   place();
+})();
+</script>
+
+<script id="viewerOnlyScript">
+/* Dec 27 PPS-25: ?viewer=1 -> body.viewer-only; ?code=BUILDCODE loads that build (same as #build= / ?b=). */
+(function(){
+  try{
+    var q = new URLSearchParams(location.search || "");
+    if(q.get("viewer") === "1"){ document.body.classList.add("viewer-only"); window.dispatchEvent(new Event("resize")); setTimeout(function(){ window.dispatchEvent(new Event("resize")); }, 300); }
+  }catch(e){}
 })();
 </script>
 </body>
