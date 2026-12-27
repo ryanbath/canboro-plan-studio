@@ -2367,6 +2367,167 @@ body.viewer-only .pv-stage{height:100%;box-sizing:border-box;border:0 !important
 body.viewer-only #schematic,body.viewer-only .render-slot{flex:1 1 auto;height:auto !important;min-height:0 !important;max-height:none !important}
 body.viewer-only #schematic svg,body.viewer-only #clayCanvas{width:100%;height:100%}
 </style>
+<style id="pkgSelectStyles">
+/* Dec 27 PPS-28 (Ryan): Select Your Package — Concept & Pricing Set PDF / Project Pro Add-On / Construction-Ready Permit Plans + itemized total */
+.pkg-select{display:flex;flex-direction:column;gap:var(--s-3);margin-top:var(--s-2)}
+.pkg-head{display:flex;flex-direction:column;gap:var(--s-1)}
+.pkg-title{margin:0;font-size:var(--t-h3);line-height:24px;font-weight:600;color:var(--ink)}
+.pkg-lead{margin:0;font-size:var(--t-label);line-height:20px;color:var(--muted)}
+.pkg-card{
+  background:var(--white);
+  border:1px solid var(--border);
+  border-radius:var(--r-card);
+  padding:var(--s-3) var(--s-4);
+  min-width:0;
+}
+.pkg-card.is-selected{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink);background:var(--gold-soft)}
+.pkg-pick{display:grid;grid-template-columns:24px minmax(0,1fr);gap:var(--s-3);align-items:start;cursor:pointer;min-height:var(--tap)}
+.pkg-input{width:24px;height:24px;min-width:24px;margin:0;accent-color:var(--ink);cursor:pointer}
+.pkg-main{display:flex;flex-direction:column;gap:var(--s-1);min-width:0}
+.pkg-row{display:flex;justify-content:space-between;align-items:baseline;gap:var(--s-2) var(--s-2);flex-wrap:wrap}
+.pkg-name{font-size:var(--t-body);line-height:24px;font-weight:600;color:var(--ink)}
+.pkg-opt{display:inline-block;margin-left:var(--s-1);padding:0 var(--s-2);border:1px solid var(--border);border-radius:var(--r-pill);font-size:var(--t-caption);line-height:18px;font-weight:500;color:var(--muted);vertical-align:middle;background:var(--white)}
+.pkg-price{font-family:var(--display);font-size:var(--t-h2);line-height:28px;font-weight:600;color:var(--ink);white-space:nowrap;margin-left:auto}
+.pkg-price > span{font-family:inherit;font-size:var(--t-label);font-weight:500;color:var(--muted)}
+.pkg-card .ps-p{font-size:var(--t-h2);line-height:28px}
+.pkg-state{font-size:var(--t-caption);line-height:16px;font-weight:600;color:var(--muted)}
+.pkg-card.is-selected .pkg-state{color:var(--ink)}
+.pkg-desc{font-size:var(--t-label);line-height:20px;color:var(--ink-soft)}
+.pkg-desc-strong{font-weight:500;color:var(--ink)}
+.pkg-bullets{margin:var(--s-2) 0 0;padding:var(--s-2) 0 0 20px;border-top:1px solid var(--line);display:flex;flex-direction:column;gap:var(--s-1);font-size:var(--t-label);line-height:20px;color:var(--ink-soft)}
+.pkg-card-pro .pkg-bullets{margin-left:36px}
+.pkg-card .ps-tier{margin:var(--s-3) 0 0 36px}
+.pkg-card .ps-tiers{margin-left:36px}
+.pkg-card .ps-scope{margin-left:36px}
+.pkg-summary{
+  margin-top:var(--s-1);
+  padding:var(--s-4);
+  background:var(--surface);
+  border:1px solid var(--border);
+  border-radius:var(--r-card);
+  display:flex;
+  flex-direction:column;
+  gap:var(--s-2);
+}
+.pkg-sum-k{font-size:var(--t-caption);line-height:16px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--gold-deep)}
+.pkg-lines{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:var(--s-1)}
+.pkg-lines li{display:flex;justify-content:space-between;align-items:baseline;gap:var(--s-3);font-size:var(--t-label);line-height:20px;color:var(--ink)}
+.pkg-lines li span:last-child{white-space:nowrap;font-weight:500}
+.pkg-sum-total{display:flex;justify-content:space-between;align-items:baseline;gap:var(--s-3);padding-top:var(--s-2);border-top:1px solid var(--border);font-size:var(--t-body);line-height:24px;font-weight:600;color:var(--ink)}
+.pkg-sum-total strong{font-family:var(--display);font-size:var(--t-h2);line-height:28px;font-weight:600}
+.btn.gold.pkg-order-btn{width:100%;min-height:var(--tap-lg);margin-top:var(--s-1);font-size:var(--t-body)}
+.pkg-summary .arrival-note{margin:0}
+.cta-wrap.cta-bottom{margin-top:var(--s-4)}
+.mto-addon .mto-pkg{display:flex;justify-content:space-between;gap:var(--s-2);flex-wrap:wrap;margin-bottom:var(--s-2);font-size:var(--t-caption);line-height:18px;color:var(--ink)}
+.mto-addon .mto-pkg strong{font-weight:600;text-align:right}
+@media (max-width:767px){
+  .pkg-card{padding:var(--s-3)}
+  .pkg-card-pro .pkg-bullets,.pkg-card .ps-tier,.pkg-card .ps-tiers,.pkg-card .ps-scope{margin-left:0}
+  .pkg-card .ps-tiers{grid-template-columns:1fr}
+}
+
+/* PPS-28: slim gold bar — Project Pro toggle + drawing-set switch + live total + Review & Order */
+.quick-order{
+  grid-template-columns:24px minmax(0,1fr) auto auto auto;
+  grid-template-areas:
+    "chk title switch total btn"
+    "sub sub   sub    total btn";
+}
+.quick-order .qo-switch{
+  grid-area:switch;
+  display:inline-grid;
+  grid-auto-flow:column;
+  grid-auto-columns:auto;
+  gap:2px;
+  padding:2px;
+  border:1px solid var(--border);
+  border-radius:var(--r-pill);
+  background:var(--white);
+  align-self:center;
+}
+.quick-order .qo-seg{
+  min-height:var(--tap);
+  padding:0 var(--s-3);
+  border:0;
+  border-radius:var(--r-pill);
+  background:transparent;
+  color:var(--ink);
+  font:500 var(--t-caption)/16px var(--sans, inherit);
+  cursor:pointer;
+  white-space:nowrap;
+}
+.quick-order .qo-seg[aria-pressed="true"]{background:var(--ink);color:var(--white);font-weight:600}
+.quick-order .qo-seg:focus-visible{outline:2px solid var(--gold-deep);outline-offset:2px}
+@media (min-width:768px) and (max-width:1799px){
+  .quick-order{
+    grid-template-columns:24px minmax(0,1fr) auto;
+    grid-template-areas:
+      "chk title total"
+      "sub sub   sub"
+      "switch switch switch"
+      "btn btn btn";
+  }
+  .quick-order .qo-switch{justify-self:stretch;grid-auto-columns:minmax(0,1fr)}
+  .quick-order .qo-seg{white-space:normal;min-height:var(--tap)}
+}
+@media (max-width:767px){
+  form#cfg > .quick-order{
+    grid-template-columns:24px minmax(0,1fr) auto;
+    grid-template-areas:
+      "chk title title"
+      "sub sub sub"
+      "switch switch switch"
+      "total total total"
+      "btn btn btn";
+  }
+  form#cfg > .quick-order .qo-switch{grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-flow:row}
+  form#cfg > .quick-order .qo-seg{white-space:normal;min-height:var(--tap);padding:var(--s-1) var(--s-2)}
+}
+
+/* PPS-28 layout polish (Ryan): wider desktop sidebar, sleek 2-row Exterior & Colours strip, larger viewer stage */
+@media (min-width:1024px){
+  main{grid-template-columns:minmax(460px,35.5%) minmax(0,1fr)}
+}
+@media (min-width:1600px){
+  main{grid-template-columns:minmax(460px,35.5%) minmax(0,1fr)}
+}
+@media (min-width:1024px){
+  #schematic,.render-slot{height:clamp(420px,50vh,540px);min-height:420px}
+  #pvLook.look-strip{
+    display:flex;
+    flex-wrap:wrap;
+    align-items:flex-start;
+    gap:var(--s-2) var(--s-2);
+    padding:var(--s-2) var(--s-3);
+  }
+  #pvLook > .lk-group{flex:0 0 auto}
+  #pvLook > .lk-clad{order:1}
+  #pvLook > .lk-roof{order:2;margin-left:auto}
+  #pvLook > .lk-break{order:3;flex:0 0 100%;height:0;margin:0}
+  #pvLook > .lk-ext{order:4}
+  #pvLook > .lk-trim{order:5}
+  #pvLook > .lk-group.lk-door{order:6}
+  #pvLook > .lk-note{order:7;flex:0 0 100%}
+  #pvLook > .look-note{order:8;flex:0 0 100%;margin:0}
+  #pvLook .lk-group{display:block;width:max-content}
+  #pvLook .lk-label{display:block;width:auto;margin-bottom:var(--s-1)}
+  #pvLook .lk-group > button{margin-right:var(--s-2)}
+  #pvLook .sw-row, #pvLook .door-row{display:flex;flex-wrap:wrap;width:max-content}
+  #pvLook .lk-ext .sw-row{display:grid;grid-template-columns:repeat(8,44px);width:max-content;justify-items:center}
+  #pvLook .lk-ext .sw-name{grid-column:1 / -1;grid-row:2;justify-self:start}
+  #pvLook .swatch, #pvLook .door-sw{margin-inline:-3px}
+  #pvLook .lk-pill, #pvLook .trim-pill, #pvLook .door-pill-trim{padding-inline:var(--s-2)}
+}
+
+/* Dec 27 PPS-28: Overhead Door Windows On/Off toggle */
+.oh-win-toggle{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:var(--s-1) var(--s-3);margin-top:var(--s-3);padding:var(--s-2) var(--s-3);border:1px solid var(--line);border-radius:var(--r-card);background:var(--surface)}
+.oh-win-label{font-size:var(--t-label);line-height:20px;font-weight:600;color:var(--ink)}
+.oh-win-seg{display:inline-grid;grid-template-columns:repeat(2,minmax(64px,auto));gap:2px;padding:2px;border:1px solid var(--border);border-radius:var(--r-pill);background:var(--white)}
+.oh-win-seg button{min-height:var(--tap);padding:0 var(--s-4);border:0;border-radius:var(--r-pill);background:transparent;color:var(--ink);font-size:var(--t-label);line-height:20px;font-weight:500;cursor:pointer}
+.oh-win-seg button[aria-pressed="true"]{background:var(--ink);color:var(--white);font-weight:600}
+.oh-win-seg button:focus-visible{outline:2px solid var(--gold-deep);outline-offset:2px}
+.oh-win-note{grid-column:1 / -1;font-size:var(--t-caption);line-height:16px;color:var(--muted)}
+</style>
 </head>
 <body>
 <div id="printBlockedNotice" aria-hidden="true">
@@ -2496,6 +2657,14 @@ body.viewer-only #schematic svg,body.viewer-only #clayCanvas{width:100%;height:1
         </div>
         <p class="ctl-help op-help" id="opMoveHelp">Shift any door or window left or right in 6&quot; steps with ◀ 6&quot; / 6&quot; ▶, or use ▲ ▼ to reorder openings along the wall (left/right matches facing that wall).</p>
         <div class="op-list" id="opList"></div>
+        <div class="oh-win-toggle" id="ohWinToggle">
+          <span class="oh-win-label" id="ohWinLabel">Overhead Door Windows</span>
+          <div class="oh-win-seg" role="group" aria-labelledby="ohWinLabel">
+            <button type="button" data-ohwin="on" aria-pressed="true">On</button>
+            <button type="button" data-ohwin="off" aria-pressed="false">Off</button>
+          </div>
+          <span class="oh-win-note">Glass lites in your overhead garage doors. Defaults On for Traditional and Off for Scandinavian.</span>
+        </div>
       </div>
       <p class="note" id="doorNote"></p>
       <p class="note warn" id="doorWallNote3" role="status" hidden></p>
@@ -2615,9 +2784,77 @@ body.viewer-only #schematic svg,body.viewer-only #clayCanvas{width:100%;height:1
         <span class="acc-sum" id="accSum7"></span><span class="acc-chev" aria-hidden="true">▾</span>
       </button>
       <div class="acc-body" id="accBody7">
-    <section class="cta-wrap cta-top">
-      <button type="button" class="btn gold" id="quoteBtn">Review Order — $395 + HST Pricing Set</button>
-      <p class="arrival-note" id="arrivalNoteCta">Click above to review your full build summary and confirm your details. Plans can take up to 1 hour to be sent after internal automated review.</p>
+        <ul class="flags" id="sumFlags" hidden></ul>
+    <section class="pkg-select" id="pkgSelect" aria-labelledby="pkgSelectTitle">
+      <div class="pkg-head">
+        <h3 class="pkg-title" id="pkgSelectTitle">Select Your Package</h3>
+        <p class="pkg-lead">Choose one drawing set. Project Pro is an optional add-on with either set.</p>
+      </div>
+
+      <div class="pkg-card is-selected" id="pkgConceptCard" data-pkg-card="concept">
+        <label class="pkg-pick" for="pkgConcept">
+          <input type="checkbox" id="pkgConcept" class="pkg-input" checked aria-describedby="pkgConceptDesc">
+          <span class="pkg-main">
+            <span class="pkg-row">
+              <span class="pkg-name">Concept &amp; Pricing Set PDF</span>
+              <span class="pkg-price">$395 <span>+ HST</span></span>
+            </span>
+            <span class="pkg-state" id="pkgConceptState">Selected drawing set</span>
+            <span class="pkg-desc" id="pkgConceptDesc">Floor plan, foundation plan, roof plan, all 4 elevations, door &amp; window schedules, and typical building section — 11×17 PDF set ready for contractor quoting and planning.</span>
+          </span>
+        </label>
+      </div>
+
+      <div class="pkg-card pkg-card-pro" id="pkgProCard" data-pkg-card="pro">
+        <label class="pkg-pick" for="pkgPro">
+          <input type="checkbox" id="pkgPro" class="pkg-input" aria-describedby="pkgProDesc">
+          <span class="pkg-main">
+            <span class="pkg-row">
+              <span class="pkg-name">Project Pro Add-On <span class="pkg-opt">Optional</span></span>
+              <span class="pkg-price">+$195 <span>+ HST</span></span>
+            </span>
+            <span class="pkg-state" id="pkgProState">Not added</span>
+            <span class="pkg-desc pkg-desc-strong" id="pkgProSummary">Material Take-Off on plans, online Project Dashboard &amp; 2nd building option for pricing comparisons</span>
+          </span>
+        </label>
+        <ul class="pkg-bullets" id="pkgProDesc">
+          <li>Material Take-Off included on your PDF plans.</li>
+          <li>1-year access to the Canboro Project Dashboard to plan, quote, and manage your build (optional annual renewal).</li>
+          <li>A 2nd building option set of plans tied to the same owner &amp; project address for pricing comparisons — 2 designs for 1 price. Additional building options (3rd and later) within your year: $125 + HST each, added straight to your dashboard.</li>
+        </ul>
+      </div>
+
+      <div class="pkg-card permit-strip" id="permitStrip" data-pkg-card="permit">
+        <label class="pkg-pick" for="pkgPermit">
+          <input type="checkbox" id="pkgPermit" class="pkg-input" aria-describedby="pkgPermitNote">
+          <span class="pkg-main">
+            <span class="pkg-row">
+              <span class="pkg-name">Construction-Ready Permit Plans</span>
+              <span class="pkg-price ps-p" id="permitPrice">$1,195 <span>+ HST</span></span>
+            </span>
+            <span class="pkg-state" id="pkgPermitState">Select instead of the Concept &amp; Pricing Set PDF</span>
+            <span class="pkg-desc" id="pkgPermitNote">Replaces the $395 Concept &amp; Pricing Set PDF at the flat price for your building’s permit tier. Project Pro can be added to either set.</span>
+          </span>
+        </label>
+        <div class="ps-tier" id="permitTierDesc">Tier 1 · Frost wall single-storey Garage / Workshop ≤ 1,200 sq ft</div>
+        <div class="ps-tiers" id="permitTiers">
+          <div class="ps-t" data-ptier="1"><strong>$1,195 + HST</strong>Frost wall single-storey ≤ 1,200 sq ft, no lean-to</div>
+          <div class="ps-t" data-ptier="2"><strong>$1,695 + HST</strong>Pole Barns &amp; Floating Slabs (engineering required), Lean-To, or 1,200–2,400 sq ft</div>
+          <div class="ps-t" data-ptier="3"><strong>$2,395 + HST</strong>1.5-Storey Lofts or Ag Shops &gt; 2,400 sq ft</div>
+        </div>
+        <p class="ps-scope">Construction-ready drawings for the physical building only, exactly as configured (no custom modifications; assumes min. 75 kPa soil bearing). Excludes site plans, lot grading, zoning/planning review, conservation/septic approvals, site visits, municipal permit submission, geotechnical/soil testing, mechanical/electrical design, municipal permit fees, and supplier-engineered roof truss shop drawings. Custom changes &amp; post-issuance support billed at $240/hr + HST (1-hour minimum).</p>
+      </div>
+
+      <div class="pkg-summary" id="pkgSummary">
+        <div class="pkg-sum-k" id="pkgSummaryTitle">Your Selection</div>
+        <ul class="pkg-lines" id="pkgLines" aria-live="polite"></ul>
+        <div class="pkg-sum-total"><span>Total</span><strong id="pkgTotal">$395 + HST</strong></div>
+        <button type="button" class="btn gold pkg-order-btn" id="quoteBtn">Review &amp; Order — $395 + HST</button>
+        <p class="arrival-note" id="arrivalNoteCta">Click Review &amp; Order to review your full build summary and confirm your details. Plans can take up to 1 hour to be sent after internal automated review.</p>
+      </div>
+    </section>
+
+    <section class="cta-wrap cta-bottom">
       <div class="beta-test-card" id="betaTestCard">
         <div class="bt-tag">Beta Testing</div>
         <button type="button" class="btn beta" id="betaTestBtn">Generate Test Sample PDF (Beta)</button>
@@ -2626,23 +2863,6 @@ body.viewer-only #schematic svg,body.viewer-only #clayCanvas{width:100%;height:1
       </div>
       <p class="fine">Questions? Call <a href="tel:9054010192" style="color:inherit">905-401-0192</a> or email <a href="mailto:info@canboro.com" style="color:inherit">info@canboro.com</a>.</p>
     </section>
-        <ul class="flags" id="sumFlags" hidden></ul>
-        <div class="price-card">
-          <div><div class="pc-k">Step 2 — Concept &amp; Pricing Set PDF</div><div class="pc-p">$395 <span>+ HST</span></div><div class="pc-d">Floor plan, foundation plan, roof plan, all 4 elevations, door &amp; window schedules and a typical building section. Includes your <strong>11×17 Concept &amp; Pricing PDF drawing set</strong>. Optional <strong>Project Pro add-on: +$195 + HST</strong> ($590 + HST total) adds <strong>1-year access to the Canboro Project Dashboard</strong> to plan, quote, and manage your build (optional annual renewal), <strong>Sheet A8 Material Take-Off (PDF)</strong>, and <strong>1 extra building option (Rev 2)</strong> tied to the same owner &amp; project address — 2 designs for 1 price. Additional building options (3rd and later) within your year: $125 + HST each, added straight to your dashboard.</div></div>
-        </div>
-        <div class="permit-strip" id="permitStrip">
-          <div class="ps-head">
-            <div class="ps-k">Step 3 — Construction-Ready Permit Plans (No Modifications)</div>
-            <div class="ps-p" id="permitPrice">$1,195 <span>+ HST</span></div>
-          </div>
-          <div class="ps-tier" id="permitTierDesc">Tier 1 · Frost wall single-storey Garage / Workshop ≤ 1,200 sq ft</div>
-          <div class="ps-tiers" id="permitTiers">
-            <div class="ps-t" data-ptier="1"><strong>$1,195 + HST</strong>Frost wall single-storey ≤ 1,200 sq ft, no lean-to</div>
-            <div class="ps-t" data-ptier="2"><strong>$1,695 + HST</strong>Pole Barns &amp; Floating Slabs (engineering required), Lean-To, or 1,200–2,400 sq ft</div>
-            <div class="ps-t" data-ptier="3"><strong>$2,395 + HST</strong>1.5-Storey Lofts or Ag Shops &gt; 2,400 sq ft</div>
-          </div>
-          <p class="ps-scope">Construction-ready drawings for the physical building only, exactly as configured (no custom modifications; assumes min. 75 kPa soil bearing). Excludes site plans, lot grading, zoning/planning review, conservation/septic approvals, site visits, municipal permit submission, geotechnical/soil testing, mechanical/electrical design, municipal permit fees, and supplier-engineered roof truss shop drawings. Custom changes &amp; post-issuance support billed at $240/hr + HST (1-hour minimum).</p>
-        </div>
       </div>
     </section>
   </form>
@@ -2655,10 +2875,13 @@ body.viewer-only #schematic svg,body.viewer-only #clayCanvas{width:100%;height:1
         <label class="qo-pro" for="quickProToggle">
           <input type="checkbox" id="quickProToggle" aria-describedby="quickProSub">
           <span class="qo-pro-title">Add Project Pro (+$195 + HST)</span>
-          <span class="qo-pro-sub" id="quickProSub">Sheet A8 Material Take-Off (PDF), 1-Yr Project Dashboard &amp; 1 Rev 2 option</span>
+          <span class="qo-pro-sub" id="quickProSub">Material Take-Off on plans, online Project Dashboard &amp; 2nd building option for pricing comparisons</span>
         </label>
+        <div class="qo-switch" id="quickPkgSwitch" role="group" aria-label="Drawing set">
+          <button type="button" class="qo-seg" id="quickPkgConcept" data-pkg="concept" aria-pressed="true">Concept &amp; Pricing PDF</button>
+          <button type="button" class="qo-seg" id="quickPkgPermit" data-pkg="permit" aria-pressed="false"><span id="quickPermitTier">Permit Plans · Tier 1 ($1,195 + HST)</span></button>
+        </div>
         <div class="qo-total" id="quickOrderTotal" aria-live="polite">$395 + HST</div>
-        <div class="qo-tier" id="quickPermitTier">Permit Plans: Tier 1 ($1,195 + HST)</div>
         <button type="button" class="btn gold qo-btn" id="quickOrderBtn">Review &amp; Order — $395 + HST</button>
       </section>
             <div class="pv-group-bar" id="pvGroupBar" role="group" aria-label="View category">
@@ -2796,6 +3019,7 @@ body.viewer-only #schematic svg,body.viewer-only #clayCanvas{width:100%;height:1
     </div>
       <div class="mto-addon" id="mtoAddon">
         <label class="mto-check" for="includeMto"><input type="checkbox" id="includeMto" name="include_mto"><span><strong>Add Project Pro — +$195 + HST ($590 + HST total)</strong><span class="mto-note">Includes 1-year Paid Project Dashboard, Sheet A8 Preliminary Material Take-Off PDF (concrete, framing, sheathing, cladding, openings &amp; Simpson hardware — trusses excluded/by supplier; for quoting only), and 1 extra building option (Rev 2).</span></span></label>
+        <div class="mto-pkg" id="mtoPkgLine"><span>Drawing set</span><strong id="mtoPkgName">Concept &amp; Pricing Set PDF — $395 + HST</strong></div>
         <div class="mto-total" id="mtoTotalRow"><span>Concept &amp; Pricing Set total</span><strong id="mtoTotal">$395 + HST</strong></div>
         <div class="mto-note" id="mtoBreakdown" hidden>$395 base + $195 Project Pro</div>
       </div>
@@ -5290,6 +5514,8 @@ function setStyleMode(st){
     S.roofPitch = null;
     applyStarterPreset("2car_garage");
   }
+  S.ohWindows = (want !== "scandi");
+  S._ohWinStyle = want;
   render();
   if(window.updateHeightZoning) window.updateHeightZoning();
 }
@@ -5414,7 +5640,7 @@ var CLAD = [["siding_h","Horizontal Siding"],["bnb","Vertical Board & Batten"],[
 var SKIRT = [["none","None"],["stone36","Stone Skirt (36\" wainscot)"]];
 var DOOR_SIZES_7 = [["8x7",8,7],["9x7",9,7],["10x7",10,7],["12x7",12,7],["16x7",16,7]];   /* Dec 23: 7' tall OH doors for 8' Scandinavian walls */
 function doorSizeList(){ return (typeof S!=="undefined" && S.style==="scandi") ? DOOR_SIZES_7.concat(DOOR_SIZES) : DOOR_SIZES; }
-var DOOR_SIZES = [["8x8",8,8],["10x8",10,8],["12x8",12,8],["14x8",14,8],["16x8",16,8],["10x10",10,10],["12x12",12,12],["12x14",12,14],["14x14",14,14]];
+var DOOR_SIZES = [["8x8",8,8],["9x8",9,8],["10x8",10,8],["12x8",12,8],["14x8",14,8],["16x8",16,8],["10x10",10,10],["12x12",12,12],["12x14",12,14],["14x14",14,14]];
 /* Ryan's door clearance rules (v1.4), feet */
 var CLR = { ohCorner:2.0, ohToOh:1.5, ohToMan:1.5, manCorner:1.0, manW:3.0, doorPref:2.0 };
 /* Dec 24 (Ryan): "Wall height must be min door height plus 16" min and vice versa." The wall height must be at
@@ -5528,6 +5754,59 @@ function $(id){return document.getElementById(id);}
 function ft(n){return n + "'";}
 function label(list,id){for(var i=0;i<list.length;i++){ if((list[i].id||list[i][0])===id) return list[i].name||list[i][1]; } return id;}
 function typeObj(){for(var i=0;i<TYPES.length;i++) if(TYPES[i].id===S.type) return TYPES[i]; return TYPES[0];}
+
+/* Dec 27 (Ryan): Overhead Door Windows On/Off — default On for Traditional, Off for Scandinavian; user can flip either way.
+   12'+ tall doors: lites go in the panel centred ~6'-8' above the floor (3rd panel up from the bottom) instead of the top panel. */
+function ohWindowsOn(){
+  if(S.ohWindows === true || S.ohWindows === false) return S.ohWindows;
+  return S.style !== "scandi";
+}
+function ohSyncWindowsDefault(){
+  var st = (S.style === "scandi") ? "scandi" : "trad";
+  if(S._ohWinStyle !== st){
+    if(S._ohWinStyle !== undefined || (S.ohWindows !== true && S.ohWindows !== false)) S.ohWindows = (st !== "scandi");
+    S._ohWinStyle = st;
+  }
+}
+function ohLiteSectionFromTop(nsec, hft){
+  if(!ohWindowsOn()) return -1;
+  if(!(hft >= 12) || nsec < 4) return 0;
+  var best = 0, bestD = 1e9;
+  for(var i = 0; i < nsec; i++){
+    var fromBottom = nsec - 1 - i;
+    var c = (fromBottom + 0.5) * (hft / nsec);
+    var dd = Math.abs(c - 7);
+    if(dd < bestD - 1e-9){ bestD = dd; best = i; }
+  }
+  return best;
+}
+function ohNoteWindows(hft, nsec, sec){
+  try {
+    var cv = document.getElementById("clayCanvas"), svg = document.getElementById("elevSvg");
+    var info = ohWindowsOn() ? "on" : "off";
+    var band = "";
+    if(sec >= 0){
+      var fb = nsec - 1 - sec;
+      band = "|" + hft + "|" + nsec + "|" + (fb + 1) + "|" + (fb * hft / nsec).toFixed(2) + "|" + ((fb + 1) * hft / nsec).toFixed(2);
+    }
+    var v = info + band;
+    if(cv) cv.setAttribute("data-oh-win", v);
+    if(svg) svg.setAttribute("data-oh-win", v);
+  } catch(e){}
+}
+function syncOhWinToggle(){
+  var on = ohWindowsOn();
+  [].forEach.call(document.querySelectorAll('#ohWinToggle [data-ohwin]'), function(b){
+    b.setAttribute("aria-pressed", ((b.getAttribute("data-ohwin") === "on") === on) ? "true" : "false");
+  });
+}
+document.addEventListener("click", function(e){
+  var b = e.target.closest ? e.target.closest("[data-ohwin]") : null;
+  if(!b) return;
+  S.ohWindows = b.getAttribute("data-ohwin") === "on";
+  S._ohWinStyle = (S.style === "scandi") ? "scandi" : "trad";
+  render();
+});
 function doorDims(){var L=DOOR_SIZES.concat(DOOR_SIZES_7);for(var i=0;i<L.length;i++) if(L[i][0]===S.doorSize) return {w:L[i][1],h:L[i][2]}; return {w:9,h:8};}
 function range(a,b,step){var r=[];for(var v=a;v<=b;v+=step) r.push(v);return r;}
 var _measureCtx = null;
@@ -7711,7 +7990,7 @@ function drawSchematic(){
     (LAY.walls[V]||[]).forEach(function(it){
       var ox = x0 + it.a*scale, ow = (it.b-it.a)*scale;
       if(it.kind==="oh"){
-        openings.push({x:ox, w:ow, h:Math.min(d.h, S.wallHeight-0.5)*scale, kind:"oh"});
+        openings.push({x:ox, w:ow, h:Math.min(sizeDims(it.size || S.doorSize).h, S.wallHeight-0.5)*scale, kind:"oh", hft:sizeDims(it.size || S.doorSize).h, wft:sizeDims(it.size || S.doorSize).w});
       } else if(it.kind==="man"){
         openings.push({x:ox, w:ow, h:Math.min(MAN_H, S.wallHeight-0.3)*scale, kind:"man"});
       } else if(it.kind==="win"){
@@ -7728,19 +8007,25 @@ function drawSchematic(){
       var dRec = dDark ? mixHex(dHex, "#000000", 0.22) : mixHex(dHex, "#1C1E21", 0.08);
       var dFrame = dDark ? "#1C1E21" : "#3A3E44";
       out += '<rect x="'+o.x+'" y="'+y+'" width="'+o.w+'" height="'+o.h+'" fill="'+dHex+'" stroke="'+INK+'" stroke-width="1.4"/>';
-      var panels = Math.max(4, Math.round(d.h/2));
-      var cols = Math.max(2, d.w <= 10 ? 2 : (d.w <= 14 ? 3 : 4));
-      for(var sI=1;sI<panels;sI++){
+      var ohHft = o.hft || d.h, ohWft = o.wft || d.w;
+      var panels = Math.max(4, Math.round(ohHft/2));
+      var cols = Math.max(2, ohWft <= 10 ? 2 : (ohWft <= 14 ? 3 : 4));
+      var liteSec = ohLiteSectionFromTop(panels, ohHft);
+      ohNoteWindows(ohHft, panels, liteSec);
+      for(var sI=0;sI<panels;sI++){
         var sy = y + o.h*sI/panels;
-        out += '<line x1="'+o.x+'" y1="'+sy+'" x2="'+(o.x+o.w)+'" y2="'+sy+'" stroke="'+dLine+'" stroke-width="0.9"/>';
-        for(var pC=0;pC<cols;pC++){
-          var pw = o.w/cols, px0 = o.x + pw*(pC+0.10), py0 = sy + (o.h/panels)*0.18;
-          out += '<rect x="'+px0+'" y="'+py0+'" width="'+(pw*0.80)+'" height="'+((o.h/panels)*0.64)+'" fill="'+dRec+'" stroke="'+dLine+'" stroke-width="0.5"/>';
+        if(sI > 0) out += '<line x1="'+o.x+'" y1="'+sy+'" x2="'+(o.x+o.w)+'" y2="'+sy+'" stroke="'+dLine+'" stroke-width="0.9"/>';
+        if(sI === liteSec){
+          /* dark-framed glass lites in this section */
+          var gCols = Math.max(2, Math.round(ohWft/2.3));
+          for(var cI=0;cI<gCols;cI++) out += '<rect class="oh-lite" data-oh-sec="'+(panels - sI)+'" x="'+(o.x + o.w*(cI+0.14)/gCols)+'" y="'+(sy+o.h/panels*0.20)+'" width="'+(o.w*0.72/gCols)+'" height="'+(o.h/panels*0.60)+'" fill="#5B7388" stroke="'+dFrame+'" stroke-width="0.9"/>';
+        } else {
+          for(var pC=0;pC<cols;pC++){
+            var pw = o.w/cols, px0 = o.x + pw*(pC+0.10), py0 = sy + (o.h/panels)*0.18;
+            out += '<rect x="'+px0+'" y="'+py0+'" width="'+(pw*0.80)+'" height="'+((o.h/panels)*0.64)+'" fill="'+dRec+'" stroke="'+dLine+'" stroke-width="0.5"/>';
+          }
         }
       }
-      /* top row dark-framed glass lites */
-      var gCols = Math.max(2, Math.round(d.w/2.3));
-      for(var cI=0;cI<gCols;cI++) out += '<rect x="'+(o.x + o.w*(cI+0.14)/gCols)+'" y="'+(y+o.h/panels*0.20)+'" width="'+(o.w*0.72/gCols)+'" height="'+(o.h/panels*0.60)+'" fill="#5B7388" stroke="'+dFrame+'" stroke-width="0.9"/>';
     } else if(o.kind==="man"){
       var ym = gradeY - o.h;
       out += '<rect x="'+o.x+'" y="'+ym+'" width="'+o.w+'" height="'+o.h+'" fill="'+trimHex()+'" stroke="'+INK+'" stroke-width="1.2"/>';
@@ -9782,8 +10067,10 @@ function t3doorTexture(kind, wft, hft, size){
           g.fillStyle = grooveCol; g.fillRect(0, y0 - 2, cw, 3.5);
           g.fillStyle = hiCol; g.fillRect(0, y0 + 1.5, cw, 2);
         }
-        if(s === 0){
-          /* Top row: crisp dark-framed glass lites (windows) */
+        var liteSec3 = ohLiteSectionFromTop(nsec, hft);
+        ohNoteWindows(hft, nsec, liteSec3);
+        if(s === liteSec3){
+          /* Crisp dark-framed glass lites (windows) — top section, or ~6'-8' panel on 12'+ doors */
           var gy0 = y0 + syH * 0.19, gh = syH * 0.62;
           for(var col = 0; col < ncol; col++){
             var x0 = padX + col * (pw + gapX);
@@ -10692,7 +10979,8 @@ function drawClay(){
         for(var sN=0; sN<nsec; sN++){
           var ya = sN*secH, yb = (sN+1)*secH;
           if(sN>0) dl(P3(a+0.05, ya, IN+0.006), P3(b-0.05, ya, IN+0.006), "#6E6A63", 1.3);
-          if(sN === nsec-1) continue; /* top section holds the lites */
+          var liteSecC = ohLiteSectionFromTop(nsec, dh);
+          if(sN === nsec-1-liteSecC) continue; /* this section holds the lites (none when windows Off) */
           var mx = 0.45, my = secH*0.2;
           var pw = (dw - mx*(ncol+1)) / ncol;
           for(var cN=0; cN<ncol; cN++){
@@ -10704,8 +10992,10 @@ function drawClay(){
             dl(P3(pb, ya+my, IN+0.008), P3(pb, yb-my, IN+0.008), "#9C978E", 1.0);
           }
         }
-        /* top section: individual lites */
-        var ty0 = (nsec-1)*secH, nL = Math.max(2, Math.round(dw/2));
+        /* glass lites section */
+        var ty0 = (nsec-1-liteSecC)*secH, nL = Math.max(2, Math.round(dw/2));
+        ohNoteWindows(dh, nsec, liteSecC);
+        if(liteSecC >= 0){
         var lm = 0.35, lg = 0.22;
         var lw2 = (dw - lm*2 - lg*(nL-1)) / nL;
         var ly0 = ty0 + secH*0.22, ly1 = ty0 + secH*0.80;
@@ -10713,6 +11003,7 @@ function drawClay(){
           var la = a + lm + lN*(lw2+lg), lb = la + lw2;
           face(rect(la-0.08, lb+0.08, ly0-0.08, ly1+0.08, IN+0.003), "#F1EFEA", {lw:0.8, stroke:"#6E6A63", bias:0.068});
           glassPane(la, lb, ly0, ly1, IN+0.005);
+        }
         }
       } else if(kind==="man"){
         var mh = y1;
@@ -11163,20 +11454,20 @@ function cladBaseHex(){
 }
 function lookStripHTML(compact){
   var h = '';
-  h += '<div class="lk-group"><span class="lk-label">Cladding</span>' + CLAD.map(function(c){
+  h += '<div class="lk-group lk-clad"><span class="lk-label">Cladding</span>' + CLAD.map(function(c){
     var full = c[0]==="bnb" ? "Board & Batten" : c[1];
     var shortL = c[0]==="siding_h" ? "Horizontal" : (c[0]==="bnb" ? "Bd & Batten" : (c[0]==="metal" ? "Vert. Metal" : (c[0]==="corrugated" ? "Corrugated" : full)));
     return '<button type="button" class="lk-pill" data-lookclad="'+c[0]+'" aria-pressed="'+(S.cladding===c[0])+'" aria-label="'+esc(full)+'"><span class="lk-long">'+esc(full)+'</span><span class="lk-short" aria-hidden="true">'+esc(shortL)+'</span></button>';
   }).join('') + '</div>';
-  h += '<div class="lk-group"><span class="lk-label">Exterior Colour</span><span class="sw-row">' + EXT_COLOURS.map(function(c){
+  h += '<div class="lk-break" aria-hidden="true"></div><div class="lk-group lk-ext"><span class="lk-label">Exterior Colour</span><span class="sw-row">' + EXT_COLOURS.map(function(c){
     var nm = c[0]==="clay" ? "Off White (default)" : c[1];
     return '<button type="button" class="swatch" data-lookcolour="'+c[0]+'" style="background:'+c[2]+'" title="'+esc(nm)+'" aria-label="'+esc(nm)+'" aria-pressed="'+(S.extColor===c[0])+'"></button>';
   }).join('') + '<span class="sw-name">'+esc(extColourLabel())+'</span></span></div>';
-  h += '<div class="lk-group"><span class="lk-label">Trim</span>' + TRIM_COLOURS.map(function(c){
+  h += '<div class="lk-group lk-trim"><span class="lk-label">Trim</span>' + TRIM_COLOURS.map(function(c){
     var col = c[2] || wallColourHex();
     return '<button type="button" class="trim-pill" data-looktrim="'+c[0]+'" aria-pressed="'+(S.trimColor===c[0])+'" aria-label="Trim: '+c[1]+'"><i style="background:'+col+'"></i><span class="lk-long">'+c[1]+'</span><span class="lk-short" aria-hidden="true">'+(c[0]==="match" ? "Match" : c[1])+'</span></button>';
   }).join('') + '</div>';
-  h += '<span class="lk-div-tr" aria-hidden="true"></span><div class="lk-group"><span class="lk-label">Roofing</span>' + [["metal","Metal Roof","Metal"],["shingles","Architectural Shingles","Shingles"]].map(function(c){
+  h += '<span class="lk-div-tr" aria-hidden="true"></span><div class="lk-group lk-roof"><span class="lk-label">Roofing</span>' + [["metal","Metal Roof","Metal"],["shingles","Architectural Shingles","Shingles"]].map(function(c){
     return '<button type="button" class="lk-pill" data-lookroof="'+c[0]+'" aria-pressed="'+(S.roofMaterial===c[0])+'" aria-label="'+esc(c[1])+'"><span class="lk-long">'+esc(c[1])+'</span><span class="lk-short" aria-hidden="true">'+esc(c[2])+'</span></button>';
   }).join('') + '</div>' + (shingleSwitchNote ? '<span class="lk-note" id="shingleSlopeNote">' + shingleSwitchNote + '</span>' : '');
   var dcId = S.doorColor || "trim";
@@ -11186,7 +11477,7 @@ function lookStripHTML(compact){
     var cls = "door-sw" + (c[0]==="cedar" ? " door-sw-cedar" : "");
     return '<button type="button" class="'+cls+'" data-lookdoor="'+c[0]+'" style="background:'+col+'" title="'+esc(c[1])+'" aria-label="Garage Door Colour: '+esc(c[1])+'" aria-pressed="'+(dcId===c[0])+'"></button>';
   }).join('') + '<span class="lk-door-name">'+esc(doorColour()[0]==="trim" ? "" : doorColour()[1])+'</span></span></div>';
-  h += '<p class="look-note">Representative preview colours — final cladding &amp; trim colours are chosen with your builder.</p>';
+  h += '<p class="look-note">Representative preview only — final cladding, trim, door, garage door &amp; window selections are provided by your contractor based on available suppliers and styles.</p>';
   return h;
 }
 function renderLook(){
@@ -11684,6 +11975,7 @@ function enforceVaultPitch(){
 }
 
 function render(){
+  ohSyncWindowsDefault();
   enforceLowSlopeRoofing();
   /* UNO-75: an invalid size / wall-height value (select value "") made width, length or wall height NaN,
      and the drawings were built with NaN before buildDims() snapped the size back. Snap them first. */
@@ -12151,6 +12443,7 @@ function updateAccordionSummaries(){
   if(typeof saveBuildLocal === "function") saveBuildLocal();
   var kv = $("sumKv"); if(kv) kv.innerHTML = kvHtml(summaryRows().filter(function(r){ return ["Project Title","Owner Name(s)","Full Name","Phone","Email","Project Address","Ontario Municipality","Project Notes"].indexOf(r[0])<0; }));
   updatePermitStrip();
+  syncOhWinToggle();
   /* Dec 23 (Ryan): low-slope waterproofing flags follow the chosen pitch on every roof type (main + lean-to) */
   var sf = $("sumFlags");
   if(sf){
@@ -12200,7 +12493,7 @@ var SC_T = {
   clads:["siding_h","bnb","metal","board_batten","metal_v","corrugated"], skirts:["none","stone36"], roofmats:["metal","shingles"],
   exts:["white","clay","grey","darkgrey","blue","green","brown","red"], trims:["black","white","match"], doorcols:["trim","black","charcoal","white","cedar","bronze"], pavs:["open","enclosed"],
   poss:["center","left","right","even"], kinds:["oh","man","win"],
-  ohsizes:["8x8","10x8","12x8","14x8","16x8","10x10","12x12","12x14","14x14","8x7","9x7","10x7","12x7","16x7"]
+  ohsizes:["8x8","10x8","12x8","14x8","16x8","10x10","12x12","12x14","14x14","8x7","9x7","10x7","12x7","16x7","9x8"]
 };
 var SC_WIN_ALL = ["4x4","3x4","4x5","4x2","18x60","24x80","28x72","32x80","36x84"];
 var SC_DEF = {style:"trad",roofPitch:null,type:"garage",preset:"2car",width:24,length:26,wallHeight:9,orient:"gable",foundation:"slab",foundationTouched:false,wallType:"2x6",
@@ -12997,6 +13290,50 @@ updateQuickPermitTier();
   };
 })();
 
+/* Dec 27 PPS-28: bridge for the Select Your Package script + package fields in every order submission (Beta JSON/text, Stripe [PLAN ORDER] email). */
+window.__pkgFns = {
+  permitTierInfo: function(){ return permitTierInfo(); },
+  quoteMode: function(){ return QUOTE_MODAL_MODE; },
+  stripeSending: function(){ return typeof PLAN_ORDER_SENDING !== "undefined" && PLAN_ORDER_SENDING; },
+  isStripe: typeof STRIPE_PAYMENT_LINK !== "undefined"
+};
+(function(){
+  function addPkg(body){
+    if(!window.CanboroPackage || !body) return body;
+    var f = window.CanboroPackage.fields();
+    body.DRAWING_SET = f.DRAWING_SET;
+    body.ORDER_TOTAL = f.ORDER_TOTAL;
+    body.ORDER_BREAKDOWN = f.ORDER_BREAKDOWN;
+    if(typeof body.message === "string"){
+      body.message = body.message.replace(/\nORDER_TOTAL: [^\n]*/, "");
+      body.message += "\nDRAWING_SET: " + f.DRAWING_SET + "\nORDER_TOTAL: " + f.ORDER_TOTAL + "\nORDER_BREAKDOWN: " + f.ORDER_BREAKDOWN;
+    }
+    return body;
+  }
+  var ob = betaWeb3FormsBody;
+  betaWeb3FormsBody = function(payload){ return addPkg(ob(payload)); };
+  if(typeof planOrderWeb3FormsBody === "function"){
+    var op = planOrderWeb3FormsBody;
+    planOrderWeb3FormsBody = function(payload, code){ return addPkg(op(payload, code)); };
+  }
+  if(typeof betaTestRequestText === "function"){
+    var ot = betaTestRequestText;
+    betaTestRequestText = function(){
+      var t = ot();
+      if(!window.CanboroPackage) return t;
+      var f = window.CanboroPackage.fields();
+      return t + "\nDRAWING_SET: " + f.DRAWING_SET + "\nORDER_TOTAL: " + f.ORDER_TOTAL + "\nORDER_BREAKDOWN: " + f.ORDER_BREAKDOWN;
+    };
+  }
+  var orr = render;
+  render = function(){
+    var out = orr.apply(this, arguments);
+    try { if(window.CanboroPackage) window.CanboroPackage.sync(); } catch(e){}
+    return out;
+  };
+  if(window.CanboroConfigurator) window.CanboroConfigurator.render = render;
+})();
+
 })();
 </script>
 
@@ -13599,5 +13936,117 @@ updateQuickPermitTier();
 #elevSvg.vz-panning{cursor:grabbing}
 #schematic.vz-zoomed #elevSvg{cursor:grab;touch-action:none}
 </style>
+<script id="pkgSelectScript">
+/* Dec 27 PPS-28 (Ryan): Select Your Package — one drawing set always selected (Concept & Pricing Set PDF $395 default;
+   Construction-Ready Permit Plans replaces it at the flat tier price), optional Project Pro (+$195) with either set.
+   Two-way sync: package cards <-> gold bar above the viewer <-> Order modal Project Pro checkbox (#includeMto). */
+(function(){
+  var PERMIT_ON = false;
+  function money(n){ return "$" + Number(n).toLocaleString("en-US"); }
+  function tier(){ try { return window.__pkgFns.permitTierInfo(); } catch(e) { return {tier:1, price:1195, label:"Tier 1"}; } }
+  function proOn(){ var m = document.getElementById("includeMto"); return !!(m && m.checked); }
+  function drawingPrice(){ return PERMIT_ON ? tier().price : 395; }
+  function total(){ return drawingPrice() + (proOn() ? 195 : 0); }
+  function totalLabel(){ return money(total()) + " + HST"; }
+  function drawingName(){ return PERMIT_ON ? ("Construction-Ready Permit Plans — Tier " + tier().tier) : "Concept & Pricing Set PDF"; }
+  function drawingShort(){ return PERMIT_ON ? ("Permit Plans · Tier " + tier().tier) : "Concept & Pricing PDF"; }
+  function setChecked(id, on){ var el = document.getElementById(id); if(el && el.checked !== on) el.checked = on; }
+  function setText(id, t){ var el = document.getElementById(id); if(el && el.textContent !== t) el.textContent = t; }
+
+  function syncPackageUI(){
+    var pro = proOn(), t = tier(), tot = totalLabel();
+    setChecked("pkgConcept", !PERMIT_ON);
+    setChecked("pkgPermit", PERMIT_ON);
+    setChecked("pkgPro", pro);
+    setChecked("quickProToggle", pro);
+    var cc = document.getElementById("pkgConceptCard"), pc = document.getElementById("permitStrip"), rc = document.getElementById("pkgProCard");
+    if(cc) cc.classList.toggle("is-selected", !PERMIT_ON);
+    if(pc) pc.classList.toggle("is-selected", PERMIT_ON);
+    if(rc) rc.classList.toggle("is-selected", pro);
+    setText("pkgConceptState", PERMIT_ON ? "Select to switch back to the Concept & Pricing Set PDF" : "Selected drawing set");
+    setText("pkgPermitState", PERMIT_ON ? "Selected drawing set — replaces the Concept & Pricing Set PDF" : "Select instead of the Concept & Pricing Set PDF");
+    setText("pkgProState", pro ? "Added to your order" : "Not added");
+
+    var lines = document.getElementById("pkgLines");
+    if(lines){
+      var html = PERMIT_ON
+        ? '<li data-pkg-line="permit"><span>Construction Permit Plans (Tier ' + t.tier + ')</span><span>' + money(t.price) + '</span></li>'
+        : '<li data-pkg-line="concept"><span>Concept &amp; Pricing Set PDF</span><span>$395</span></li>';
+      if(pro) html += '<li data-pkg-line="pro"><span>Project Pro Add-On</span><span>+$195</span></li>';
+      if(lines.innerHTML !== html) lines.innerHTML = html;
+    }
+    setText("pkgTotal", tot);
+    var qb = document.getElementById("quoteBtn"); if(qb) qb.textContent = "Review & Order \u2014 " + tot;
+    setText("quickOrderTotal", tot);
+    var qob = document.getElementById("quickOrderBtn"); if(qob) qob.textContent = "Review & Order \u2014 " + tot;
+    var qc = document.getElementById("quickPkgConcept"), qp = document.getElementById("quickPkgPermit");
+    if(qc) qc.setAttribute("aria-pressed", PERMIT_ON ? "false" : "true");
+    if(qp) qp.setAttribute("aria-pressed", PERMIT_ON ? "true" : "false");
+    var qt = document.getElementById("quickPermitTier");
+    if(qt){ qt.textContent = "Permit Plans \u00b7 Tier " + t.tier + " (" + money(t.price) + " + HST)"; qt.setAttribute("data-tier", String(t.tier)); }
+
+    /* Order modal */
+    setText("mtoPkgName", drawingName() + " — " + money(drawingPrice()) + " + HST");
+    setText("mtoTotal", tot);
+    var row = document.getElementById("mtoTotalRow"); if(row && row.firstElementChild) row.firstElementChild.textContent = "Order total";
+    var bd = document.getElementById("mtoBreakdown");
+    if(bd){
+      bd.hidden = false;
+      bd.textContent = drawingName() + " " + money(drawingPrice()) + (pro ? " + $195 Project Pro" : "") + " = " + tot;
+    }
+    var ml = document.querySelector('#mtoAddon .mto-check strong');
+    if(ml) ml.textContent = "Add Project Pro — +$195 + HST" + (PERMIT_ON ? "" : " ($590 + HST total)");
+    var s7 = document.getElementById("accSum7");
+    if(s7) s7.textContent = drawingShort() + (pro ? " + Project Pro" : "") + " · " + tot;
+    try { document.body.setAttribute("data-pkg-drawing", PERMIT_ON ? "permit" : "concept"); document.body.setAttribute("data-pkg-total", String(total())); } catch(e){}
+    var B = window.__pkgFns;
+    if(B && B.isStripe && B.quoteMode() !== "beta" && !B.stripeSending()){
+      var okb = document.getElementById("modalOk");
+      if(okb && okb.textContent !== "Request Sent") okb.textContent = PERMIT_ON ? ("Send Permit Plans Request \u2014 " + tot) : ("Continue to Payment \u2013 " + tot);
+    }
+  }
+  function setPermit(on){ PERMIT_ON = !!on; syncPackageUI(); }
+  function setPro(on){
+    var m = document.getElementById("includeMto");
+    if(m && m.checked !== !!on){ m.checked = !!on; m.dispatchEvent(new Event("change", {bubbles:true})); }
+    syncPackageUI();
+  }
+
+  if(document.getElementById("pkgConcept")) document.getElementById("pkgConcept").addEventListener("change", function(){ setPermit(false); });
+  if(document.getElementById("pkgPermit")) document.getElementById("pkgPermit").addEventListener("change", function(){ setPermit(this.checked); });
+  if(document.getElementById("pkgPro")) document.getElementById("pkgPro").addEventListener("change", function(){ setPro(this.checked); });
+  if(document.getElementById("quickPkgConcept")) document.getElementById("quickPkgConcept").addEventListener("click", function(){ setPermit(false); });
+  if(document.getElementById("quickPkgPermit")) document.getElementById("quickPkgPermit").addEventListener("click", function(){ setPermit(true); });
+  if(document.getElementById("quickProToggle")) document.getElementById("quickProToggle").addEventListener("change", function(){ syncPackageUI(); });
+  if(document.getElementById("includeMto")) document.getElementById("includeMto").addEventListener("change", function(){ syncPackageUI(); });
+  ["quoteBtn","quickOrderBtn","betaTestBtn"].forEach(function(id){ var el = document.getElementById(id); if(el) el.addEventListener("click", function(){ setTimeout(syncPackageUI, 0); }); });
+
+  if(typeof render === "function"){
+    var origRender = render;
+    render = function(){ var out = origRender.apply(this, arguments); try { syncPackageUI(); } catch(e){} return out; };
+  }
+  if(typeof MTO_ON_CHANGE !== "undefined") MTO_ON_CHANGE.push(function(){ syncPackageUI(); });
+
+  function packageFields(){
+    var pro = proOn();
+    return {
+      DRAWING_SET: drawingName(),
+      PROJECT_PRO: pro ? "true" : "false",
+      ORDER_TOTAL: totalLabel(),
+      ORDER_BREAKDOWN: drawingName() + " " + money(drawingPrice()) + (pro ? " + Project Pro +$195" : "") + " = " + totalLabel()
+    };
+  }
+  window.CanboroPackage = {
+    isPermit: function(){ return PERMIT_ON; },
+    setPermit: setPermit,
+    total: total,
+    totalLabel: totalLabel,
+    drawingName: drawingName,
+    fields: packageFields,
+    sync: syncPackageUI
+  };
+  syncPackageUI();
+})();
+</script>
 </body>
 </html>
