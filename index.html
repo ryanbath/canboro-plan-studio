@@ -2527,6 +2527,19 @@ body.viewer-only #schematic svg,body.viewer-only #clayCanvas{width:100%;height:1
 .oh-win-seg button[aria-pressed="true"]{background:var(--ink);color:var(--white);font-weight:600}
 .oh-win-seg button:focus-visible{outline:2px solid var(--gold-deep);outline-offset:2px}
 .oh-win-note{grid-column:1 / -1;font-size:var(--t-caption);line-height:16px;color:var(--muted)}
+/* PPS-36 (Ryan): per-door Overhead Door Windows On/Off inside each Overhead Door card */
+/* Size select gets its own full-width row so long labels such as 12' x 16' (needs 17'-4" clear height) never truncate */
+.op-row.op-row-oh{grid-template-columns:minmax(0,1fr) var(--tap)}
+.op-row.op-row-oh .op-name{grid-column:1;grid-row:1}
+.op-row.op-row-oh .op-x{grid-column:2;grid-row:1}
+.op-row.op-row-oh .op-size{grid-column:1 / -1;grid-row:2}
+.op-row.op-row-oh .op-ohwin{grid-row:3}
+.op-row.op-row-oh .op-pos{grid-row:4}
+.op-row.op-row-oh .op-nudge{grid-row:5}
+.op-ohwin{grid-column:1 / -1;grid-row:2;display:flex;align-items:center;justify-content:space-between;gap:var(--s-2);min-width:0}
+.op-ohwin-label{font-size:var(--t-label);line-height:20px;font-weight:500;color:var(--ink);white-space:nowrap}
+.op-ohwin .oh-win-seg{flex:0 0 auto}
+.op-ohwin .oh-win-seg button{min-width:64px;padding:0 var(--s-3)}
 
 /* PPS-35 (Ryan): Permit Plans include Project Hub + Sheet A8 MTO — Project Pro controls show a locked "Included" state. */
 .pkg-card-pro.is-included .pkg-opt{border-color:var(--gold-deep);color:var(--ink)}
@@ -2754,12 +2767,6 @@ body.viewer-only #schematic svg,body.viewer-only #clayCanvas{width:100%;height:1
         </div>
         <p class="ctl-help op-help" id="opMoveHelp">Shift any door or window left or right in 6&quot; steps with ◀ 6&quot; / 6&quot; ▶, or use ▲ ▼ to reorder openings along the wall (left/right matches facing that wall).</p>
         <div class="op-list" id="opList"></div>
-        <div class="oh-win-toggle" id="ohWinToggle">
-          <span class="oh-win-label" id="ohWinLabel">Overhead Door Windows</span>
-          <div class="oh-win-seg" role="group" aria-labelledby="ohWinLabel">
-            <button type="button" data-ohwin="on" aria-pressed="true">On</button>
-            <button type="button" data-ohwin="off" aria-pressed="false">Off</button>
-          </div>
           <span class="oh-win-note">Glass lites in your overhead garage doors. Defaults On for Traditional and Off for Scandinavian.</span>
         </div>
       </div>
@@ -5532,14 +5539,14 @@ var SCANDI_PRESETS = [
     type:"garage", style:"scandi", preset:"custom", width:12, length:16, wallHeight:8, roofPitch:12, scandiPitchTouched:false,
     foundation:"frost", foundationTouched:false, wallType:"2x6", roof:"gable", loftPitch:12, vaulted:false, ceilingPitch:0, ceilingLegacy:false, atticStorage:false, gableShelf:false, flatDir:"1-3", flatSlope:0.25, pavilionMode:"open",
     leanTo:false, leanWall:2, leanWidth:10, leanLength:null, leanOffset:0, leanSlope:2, leanSlopeTouched:false, leanBeamH:8,
-    insulation:"heated", cladding:"corrugated", stoneSkirt:"none", roofMaterial:"metal", extColor:"darkgrey", trimColor:"black", doorColor:"black",
+    insulation:"heated", cladding:"metal", stoneSkirt:"none", roofMaterial:"metal", extColor:"darkgrey", trimColor:"black", doorColor:"black",
     doorCount:0, doorSize:"8x8", manDoors:1, windows:2, ohWall:1, manWall:1, winWall:2, ohPos:"center", manPos:"center", winPos:"even"
   }},
   {id:"scandi_shop", name:"Scandi Single Garage / Shop", desc:"16'×24'×10' · Frost · 10:12", cfg:{
     type:"garage", style:"scandi", preset:"custom", width:16, length:24, wallHeight:10, roofPitch:10, scandiPitchTouched:false,
     foundation:"frost", foundationTouched:false, wallType:"2x6", roof:"gable", loftPitch:10, vaulted:false, ceilingPitch:0, ceilingLegacy:false, atticStorage:false, gableShelf:false, flatDir:"1-3", flatSlope:0.25, pavilionMode:"open",
     leanTo:false, leanWall:2, leanWidth:10, leanLength:null, leanOffset:0, leanSlope:2, leanSlopeTouched:false, leanBeamH:8,
-    insulation:"seasonal", cladding:"bnb", stoneSkirt:"none", roofMaterial:"metal", extColor:"darkgrey", trimColor:"black", doorColor:"cedar",
+    insulation:"seasonal", cladding:"metal", stoneSkirt:"none", roofMaterial:"metal", extColor:"darkgrey", trimColor:"black", doorColor:"cedar",
     doorCount:1, doorSize:"8x8", manDoors:1, windows:2, ohWall:1, manWall:2, winWall:2, ohPos:"center", manPos:"left", winPos:"even"
   }},
   {id:"scandi_garage", name:"Scandi Double Garage", desc:"24'×30'×10' · Frost · 10:12", cfg:{
@@ -5607,7 +5614,8 @@ function setStyleMode(st){
     lastTradSnapshot = snapshotTradState();
     S.style = "scandi";
     S.scandiPitchTouched = false;
-    if(S.cladding !== "siding_h" && S.cladding !== "bnb" && S.cladding !== "metal" && S.cladding !== "corrugated") S.cladding = "corrugated";
+    /* PPS-37 (Ryan, Dec 27): vertical siding is the Scandinavian base - preset 0 below sets cladding "metal" (Vertical Metal). */
+    if(S.cladding !== "siding_h" && S.cladding !== "bnb" && S.cladding !== "metal" && S.cladding !== "corrugated") S.cladding = "metal";
     applyStarterPreset(SCANDI_PRESETS[0].id);
     // default scandi windows to tall narrow single-lite 28x72 (fits the 8' wall, head 6'-8")
     if(S.ops){ [1,2,3,4].forEach(function(w){ (S.ops[w]||[]).forEach(function(o){ if(o.kind==="win") o.size="28x72"; }); }); }
@@ -5621,6 +5629,7 @@ function setStyleMode(st){
   }
   S.ohWindows = (want !== "scandi");
   S._ohWinStyle = want;
+  ohSetAllDoorWindows(S.ohWindows);   /* PPS-36: per-door windows follow the new style's default */
   render();
   if(window.updateHeightZoning) window.updateHeightZoning();
 }
@@ -5743,9 +5752,25 @@ var INT_INS = [["none","None / Uninsulated"],["batt","Fiberglass Batt"],["wool",
 var EXT_INS = [["none","None"],["xps1","1\" XPS"],["xps2","2\" XPS"]];
 var CLAD = [["siding_h","Horizontal Siding"],["bnb","Vertical Board & Batten"],["metal","Vertical Metal"],["corrugated","Corrugated Metal"]];
 var SKIRT = [["none","None"],["stone36","Stone Skirt (36\" wainscot)"]];
-var DOOR_SIZES_7 = [["8x7",8,7],["9x7",9,7],["10x7",10,7],["12x7",12,7],["16x7",16,7]];   /* Dec 23: 7' tall OH doors for 8' Scandinavian walls */
-function doorSizeList(){ return (typeof S!=="undefined" && S.style==="scandi") ? DOOR_SIZES_7.concat(DOOR_SIZES) : DOOR_SIZES; }
-var DOOR_SIZES = [["8x8",8,8],["9x8",9,8],["10x8",10,8],["12x8",12,8],["14x8",14,8],["16x8",16,8],["10x10",10,10],["12x12",12,12],["12x14",12,14],["14x14",14,14]];
+var DOOR_SIZES_7 = [["8x7",8,7],["9x7",9,7],["10x7",10,7],["12x7",12,7],["16x7",16,7],["18x7",18,7]];   /* Dec 23: 7' tall OH doors for 8' Scandinavian walls; PPS-36 adds 18x7 */
+/* PPS-36 (Ryan, Dec 27): 7' tall doors are offered in every style (listed after the 8'+ sizes in Traditional so
+   automatic size step-downs keep their previous order). */
+function doorSizeList(){ return (typeof S!=="undefined" && S.style==="scandi") ? DOOR_SIZES_7.concat(DOOR_SIZES) : DOOR_SIZES.concat(DOOR_SIZES_7); }
+var DOOR_SIZES = [["8x8",8,8],["9x8",9,8],["10x8",10,8],["12x8",12,8],["14x8",14,8],["16x8",16,8],["10x10",10,10],["12x12",12,12],["12x14",12,14],["14x14",14,14],
+  /* PPS-36 (Ryan, Dec 27): typical Ontario residential / shop / pole-barn supplier sizes (Garaga commercial sectional
+     doors run 6'-24' high; 10' and 12' wide doors in 10', 12', 14', 16' heights). Existing sizes above are unchanged. */
+  ["8x9",8,9],["8x10",8,10],["9x9",9,9],["9x10",9,10],
+  ["10x9",10,9],["10x12",10,12],["10x14",10,14],["10x16",10,16],
+  ["12x9",12,9],["12x10",12,10],["12x16",12,16],
+  ["14x10",14,10],["14x12",14,12],["14x16",14,16],
+  ["16x9",16,9],["16x10",16,10],["16x12",16,12],["16x14",16,14],
+  ["18x8",18,8],["18x9",18,9],["18x10",18,10]];
+function allOhSizes(){ return DOOR_SIZES.concat(DOOR_SIZES_7); }
+function knownOhSize(v){ return allOhSizes().some(function(d){ return d[0] === v; }); }
+/* PPS-36: tallest clear height any wall option can give (16' walls + 8" frost-wall curb). */
+function maxClearHeightForDoors(){ return WALL_HEIGHTS[WALL_HEIGHTS.length-1] + foundationCurb(); }
+function doorExceedsMaxWall(dh){ return maxClearHeightForDoors() + 1e-9 < dh + DOOR_HEAD_CLR; }
+function ohSectionCount(hft){ return Math.max(4, Math.round(hft / 2)); }
 /* Ryan's door clearance rules (v1.4), feet */
 var CLR = { ohCorner:2.0, ohToOh:1.5, ohToMan:1.5, manCorner:1.0, manW:3.0, doorPref:2.0 };
 /* Dec 24 (Ryan): "Wall height must be min door height plus 16" min and vice versa." The wall height must be at
@@ -5873,8 +5898,25 @@ function ohSyncWindowsDefault(){
     S._ohWinStyle = st;
   }
 }
-function ohLiteSectionFromTop(nsec, hft){
-  if(!ohWindowsOn()) return -1;
+/* PPS-36 (Ryan, Dec 27): Overhead Door Windows is a per-door choice (op.windows true/false).
+   Doors without the field (older builds, presets) fall back to the building ohWindows / style default. */
+function ohDoorWindowsOn(op){
+  if(op && (op.windows === true || op.windows === false)) return op.windows;
+  return ohWindowsOn();
+}
+function ohDoorWindowsById(id){
+  var f = (id !== undefined && id !== null && typeof findOp === "function") ? findOp(id) : null;
+  return ohDoorWindowsOn(f ? f.o : null);
+}
+function ohStyleDefaultWindows(){ return !(typeof S !== "undefined" && S && S.style === "scandi"); }
+function ohSetAllDoorWindows(on){
+  if(!S.ops) return;
+  [1,2,3,4].forEach(function(w){ (S.ops[w]||[]).forEach(function(o){ if(o.kind === "oh") o.windows = !!on; }); });
+}
+var OH_WIN_LOG = [];
+function ohLiteSectionFromTop(nsec, hft, on){
+  if(on === undefined) on = ohWindowsOn();
+  if(!on) return -1;
   if(!(hft >= 12) || nsec < 4) return 0;
   var best = 0, bestD = 1e9;
   for(var i = 0; i < nsec; i++){
@@ -5888,7 +5930,7 @@ function ohLiteSectionFromTop(nsec, hft){
 function ohNoteWindows(hft, nsec, sec){
   try {
     var cv = document.getElementById("clayCanvas"), svg = document.getElementById("elevSvg");
-    var info = ohWindowsOn() ? "on" : "off";
+    var info = (sec >= 0) ? "on" : "off";
     var band = "";
     if(sec >= 0){
       var fb = nsec - 1 - sec;
@@ -5906,9 +5948,19 @@ function syncOhWinToggle(){
   });
 }
 document.addEventListener("click", function(e){
+  var bd = e.target.closest ? e.target.closest("[data-ohwin-door]") : null;
+  if(!bd) return;
+  var fd = findOp(parseInt(bd.getAttribute("data-ohwin-door"), 10));
+  if(!fd || fd.o.kind !== "oh") return;
+  fd.o.windows = bd.getAttribute("data-ohwin") === "on";
+  e.stopPropagation();
+  render();
+});
+document.addEventListener("click", function(e){
   var b = e.target.closest ? e.target.closest("[data-ohwin]") : null;
-  if(!b) return;
+  if(!b || b.hasAttribute("data-ohwin-door")) return;
   S.ohWindows = b.getAttribute("data-ohwin") === "on";
+  ohSetAllDoorWindows(S.ohWindows);
   S._ohWinStyle = (S.style === "scandi") ? "scandi" : "trad";
   render();
 });
@@ -6772,7 +6824,7 @@ function sameWallLayout(L, nOh, ohW, nMan, manPos, ohPos){
 }
 /* ================= v2.0 per-wall openings model ================= */
 var OP_UID = 1;
-function mkOp(kind, pos, size){ var o = {id: OP_UID++, kind: kind, pos: pos || "center", nudgeFt: 0}; if(kind==="oh") o.size = size || "8x8"; if(kind==="win") o.size = normWinSize(size); return o; }
+function mkOp(kind, pos, size){ var o = {id: OP_UID++, kind: kind, pos: pos || "center", nudgeFt: 0}; if(kind==="oh"){ o.size = size || "8x8"; o.windows = ohStyleDefaultWindows(); } if(kind==="win") o.size = normWinSize(size); return o; }
 function sizeDims(id){ var L=DOOR_SIZES.concat(DOOR_SIZES_7); for(var i=0;i<L.length;i++) if(L[i][0]===id) return {w:L[i][1], h:L[i][2]}; return {w:8,h:8}; }
 function emptyOps(){ return {1:[],2:[],3:[],4:[]}; }
 /* Build per-wall openings from the legacy count/wall/position fields (defaults, presets). */
@@ -8112,7 +8164,7 @@ function drawSchematic(){
     (LAY.walls[V]||[]).forEach(function(it){
       var ox = x0 + it.a*scale, ow = (it.b-it.a)*scale;
       if(it.kind==="oh"){
-        openings.push({x:ox, w:ow, h:Math.min(sizeDims(it.size || S.doorSize).h, S.wallHeight-0.5)*scale, kind:"oh", hft:sizeDims(it.size || S.doorSize).h, wft:sizeDims(it.size || S.doorSize).w});
+        openings.push({x:ox, w:ow, h:Math.min(sizeDims(it.size || S.doorSize).h, S.wallHeight-0.5)*scale, kind:"oh", hft:sizeDims(it.size || S.doorSize).h, wft:sizeDims(it.size || S.doorSize).w, id:it.id, win:ohDoorWindowsById(it.id)});
       } else if(it.kind==="man"){
         openings.push({x:ox, w:ow, h:Math.min(MAN_H, S.wallHeight-0.3)*scale, kind:"man"});
       } else if(it.kind==="win"){
@@ -8130,21 +8182,46 @@ function drawSchematic(){
       var dFrame = dDark ? "#1C1E21" : "#3A3E44";
       out += '<rect x="'+o.x+'" y="'+y+'" width="'+o.w+'" height="'+o.h+'" fill="'+dHex+'" stroke="'+INK+'" stroke-width="1.4"/>';
       var ohHft = o.hft || d.h, ohWft = o.wft || d.w;
-      var panels = Math.max(4, Math.round(ohHft/2));
+      var panels = ohSectionCount(ohHft);
       var cols = Math.max(2, ohWft <= 10 ? 2 : (ohWft <= 14 ? 3 : 4));
-      var liteSec = ohLiteSectionFromTop(panels, ohHft);
+      var liteSec = ohLiteSectionFromTop(panels, ohHft, o.win);
       ohNoteWindows(ohHft, panels, liteSec);
+      OH_WIN_LOG.push({view:"2d", id:o.id, win:o.win !== false && liteSec >= 0, hft:ohHft, nsec:panels, fromBottom: liteSec >= 0 ? panels - liteSec : 0});
+      var scandiOH2 = (S.style === "scandi");   /* PPS-37: Scandinavian = horizontal flush / grooved plank door */
       for(var sI=0;sI<panels;sI++){
         var sy = y + o.h*sI/panels;
-        if(sI > 0) out += '<line x1="'+o.x+'" y1="'+sy+'" x2="'+(o.x+o.w)+'" y2="'+sy+'" stroke="'+dLine+'" stroke-width="0.9"/>';
+        if(sI > 0) out += '<line'+(scandiOH2 ? ' class="oh-sec"' : '')+' x1="'+o.x+'" y1="'+sy+'" x2="'+(o.x+o.w)+'" y2="'+sy+'" stroke="'+dLine+'" stroke-width="'+(scandiOH2 ? '1.1' : '0.9')+'"/>';
+        if(scandiOH2){
+          var secH2 = o.h/panels, planks2 = Math.max(2, Math.round((ohHft/panels) / (7/12)));
+          var plankLine2 = dDark ? mixHex(dHex, "#FFFFFF", 0.30) : mixHex(dHex, "#1C1E21", 0.30);
+          var plankHi2 = dDark ? mixHex(dHex, "#000000", 0.35) : mixHex(dHex, "#FFFFFF", 0.35);
+          for(var pk2=1; pk2<planks2; pk2++){
+            var py2 = sy + secH2*pk2/planks2;
+            out += '<line class="oh-plank" data-oh-id="'+o.id+'" x1="'+o.x+'" y1="'+py2+'" x2="'+(o.x+o.w)+'" y2="'+py2+'" stroke="'+plankLine2+'" stroke-width="0.6"/>';
+            out += '<line x1="'+o.x+'" y1="'+(py2+0.55)+'" x2="'+(o.x+o.w)+'" y2="'+(py2+0.55)+'" stroke="'+plankHi2+'" stroke-width="0.35" opacity="0.7"/>';
+          }
+          if(sI === liteSec){
+            /* slim-frame horizontal rectangular glass lites, aligned within this plank section */
+            var nLs = ohWft <= 9 ? 2 : (ohWft <= 13 ? 3 : 4);
+            var inXs = o.w*0.035, gapLs = o.w*0.018;
+            var lwS = (o.w - 2*inXs - (nLs-1)*gapLs) / nLs;
+            var frS = Math.max(0.9, secH2*0.07);
+            for(var lS=0; lS<nLs; lS++){
+              var lxS = o.x + inXs + lS*(lwS+gapLs);
+              out += '<rect class="oh-lite oh-lite-scandi" data-oh-id="'+o.id+'" data-oh-sec="'+(panels - sI)+'" x="'+lxS+'" y="'+(sy+secH2*0.20)+'" width="'+lwS+'" height="'+(secH2*0.60)+'" fill="#5B7388" stroke="'+dFrame+'" stroke-width="'+frS+'"/>';
+              out += '<line x1="'+(lxS+lwS*0.10)+'" y1="'+(sy+secH2*0.72)+'" x2="'+(lxS+lwS*0.34)+'" y2="'+(sy+secH2*0.28)+'" stroke="rgba(220,236,248,0.30)" stroke-width="1.2"/>';
+            }
+          }
+          continue;
+        }
         if(sI === liteSec){
           /* dark-framed glass lites in this section */
           var gCols = Math.max(2, Math.round(ohWft/2.3));
-          for(var cI=0;cI<gCols;cI++) out += '<rect class="oh-lite" data-oh-sec="'+(panels - sI)+'" x="'+(o.x + o.w*(cI+0.14)/gCols)+'" y="'+(sy+o.h/panels*0.20)+'" width="'+(o.w*0.72/gCols)+'" height="'+(o.h/panels*0.60)+'" fill="#5B7388" stroke="'+dFrame+'" stroke-width="0.9"/>';
+          for(var cI=0;cI<gCols;cI++) out += '<rect class="oh-lite" data-oh-id="'+o.id+'" data-oh-sec="'+(panels - sI)+'" x="'+(o.x + o.w*(cI+0.14)/gCols)+'" y="'+(sy+o.h/panels*0.20)+'" width="'+(o.w*0.72/gCols)+'" height="'+(o.h/panels*0.60)+'" fill="#5B7388" stroke="'+dFrame+'" stroke-width="0.9"/>';
         } else {
           for(var pC=0;pC<cols;pC++){
             var pw = o.w/cols, px0 = o.x + pw*(pC+0.10), py0 = sy + (o.h/panels)*0.18;
-            out += '<rect x="'+px0+'" y="'+py0+'" width="'+(pw*0.80)+'" height="'+((o.h/panels)*0.64)+'" fill="'+dRec+'" stroke="'+dLine+'" stroke-width="0.5"/>';
+            out += '<rect class="oh-raised" x="'+px0+'" y="'+py0+'" width="'+(pw*0.80)+'" height="'+((o.h/panels)*0.64)+'" fill="'+dRec+'" stroke="'+dLine+'" stroke-width="0.5"/>';
           }
         }
       }
@@ -9403,8 +9480,8 @@ function summaryRows(){
       var ohs = lst.filter(function(o){ return o.kind==="oh"; });
       if(ohs.length){
         var bySize = {};
-        ohs.forEach(function(o){ bySize[o.size] = (bySize[o.size]||0)+1; });
-        ohDesc.push(Object.keys(bySize).map(function(sz){ var dd = sizeDims(sz); return bySize[sz] + " × " + dd.w + "' × " + dd.h + "'"; }).join(" + ") + " on " + wallDesc(w) + " (" + ohs.map(function(o){ return o.pos; }).join(", ") + ")");
+        ohs.forEach(function(o){ var key = o.size + (ohDoorWindowsOn(o) ? "|W" : "|S"); bySize[key] = (bySize[key]||0)+1; });
+        ohDesc.push(Object.keys(bySize).map(function(key){ var sz = key.split("|")[0], dd = sizeDims(sz); return bySize[key] + " × " + dd.w + "' × " + dd.h + "'" + (key.slice(-1) === "W" ? " (Windows)" : " (Solid)"); }).join(" + ") + " on " + wallDesc(w) + " (" + ohs.map(function(o){ return o.pos; }).join(", ") + ")");
       }
       var mans = lst.filter(function(o){ return o.kind==="man"; });
       if(mans.length) manDesc.push(mans.length + " on " + wallDesc(w) + " (" + mans.map(function(o){ return o.pos; }).join(", ") + ")");
@@ -9520,7 +9597,7 @@ function buildSpec(){
       standard_man_door: "36x80 half-glass",
       wall_numbering: { wall_1: "bottom edge of plan (front / width wall)", wall_2: "right edge (right / length wall)", wall_3: "top edge (rear / width wall)", wall_4: "left edge (left / length wall)" },
       openings_by_wall: pavilion ? null : LAYOUT.walls,
-      openings_input_by_wall: pavilion ? null : (function(){ var r = {}; [1,2,3,4].forEach(function(w){ r["wall_"+w] = ((S.ops&&S.ops[w])||[]).map(function(o){ var x = {type: o.kind==="oh" ? "overhead_door" : (o.kind==="man" ? "man_door" : "window"), position: o.pos, nudge_ft: o.nudgeFt || 0}; if(o.kind==="oh"){ var dd = sizeDims(o.size); x.size = dd.w + "x" + dd.h; } else if(o.kind==="man"){ x.size = "36x80 half-glass"; } else { x.size = normWinSize(o.size); x.head_ft = WIN_HEAD; x.sill_ft = winSill(o.size); } return x; }); }); return r; })(),
+      openings_input_by_wall: pavilion ? null : (function(){ var r = {}; [1,2,3,4].forEach(function(w){ r["wall_"+w] = ((S.ops&&S.ops[w])||[]).map(function(o){ var x = {type: o.kind==="oh" ? "overhead_door" : (o.kind==="man" ? "man_door" : "window"), position: o.pos, nudge_ft: o.nudgeFt || 0}; if(o.kind==="oh"){ var dd = sizeDims(o.size); x.size = dd.w + "x" + dd.h; x.windows = ohDoorWindowsOn(o); x.windows_label = x.windows ? "Windows" : "Solid"; } else if(o.kind==="man"){ x.size = "36x80 half-glass"; } else { x.size = normWinSize(o.size); x.head_ft = WIN_HEAD; x.sill_ft = winSill(o.size); } return x; }); }); return r; })(),
       man_door_placement: clearanceReport().man_door_placement,
       foundation: S.foundation,
       slab_insulation: S.foundation==="slab" ? !!S.slabInsulation : null,
@@ -9677,13 +9754,24 @@ function opSizeOptions(w, current, opObj){
   var it = opObj ? leanOpItem(w, opObj) : null;
   var overL = it ? leanOverlapItem(it, w) : false;
   var maxLH = overL ? leanMaxOhHeight() : 1e9;
-  return doorSizeList().map(function(ds){
+  /* PPS-36: group the 30+ sizes by door width so the list stays easy to scan */
+  var sorted = doorSizeList().slice().sort(function(a,b){ return a[1]-b[1] || a[2]-b[2]; });
+  var html = "", group = null;
+  sorted.forEach(function(ds){
+    if(ds[1] !== group){
+      if(group !== null) html += '</optgroup>';
+      group = ds[1];
+      html += '<optgroup label="' + group + '\' Wide">';
+    }
     var okH = S.wallHeight >= minWallHeightFor(ds[2]);
     var okL = !overL || ds[2] <= maxLH + 1e-6;
+    var tooTall = doorExceedsMaxWall(ds[2]);
     var dis = (!okL && ds[0] !== current) ? ' disabled' : '';
-    var suffix = !okL ? ' (above lean-to ledger · max '+fmtFtIn(maxLH)+')' : (okH ? '' : ' (raises walls to '+ft(minWallHeightFor(ds[2]))+')');
-    return '<option value="'+ds[0]+'"'+(ds[0]===current?' selected':'')+dis+'>'+ds[1]+"' × "+ds[2]+"'"+suffix+'</option>';
-  }).join("");
+    var suffix = !okL ? ' (above lean-to ledger · max '+fmtFtIn(maxLH)+')' : (tooTall ? ' (needs ' + fmtFtIn(ds[2] + DOOR_HEAD_CLR) + ' clear height)' : (okH ? '' : ' (raises walls to '+ft(minWallHeightFor(ds[2]))+')'));
+    html += '<option value="'+ds[0]+'"'+(ds[0]===current?' selected':'')+dis+'>'+ds[1]+"' × "+ds[2]+"'"+suffix+'</option>';
+  });
+  if(group !== null) html += '</optgroup>';
+  return html;
 }
 function renderStep3(){
   if(!S.ops) opsFromLegacy();
@@ -9709,7 +9797,12 @@ function renderStep3(){
     var sizeCell = o.kind==="oh" ? '<select class="op-size" data-opsize="'+o.id+'" aria-label="Overhead door size">'+opSizeOptions(w, o.size, o)+'</select>' : (o.kind==="win" ? '<select class="op-size" data-opsize="'+o.id+'" aria-label="Window size">'+winSizeOptions(o.size)+'</select>' : '<span class="op-size"></span>');
     var pos = ["left","center","right"].map(function(pn){ return '<button type="button" data-oppos="'+o.id+'" data-pos="'+pn+'" aria-pressed="'+(o.pos===pn)+'">'+pn.charAt(0).toUpperCase()+pn.slice(1)+'</button>'; }).join("");
     var ordBtns = '<span class="op-ord"><button type="button" data-opmove="'+o.id+'" data-mdir="-1" aria-label="Move opening left / up" title="Move left (up in list)"'+(idx===0?' disabled':'')+'>▲</button><button type="button" data-opmove="'+o.id+'" data-mdir="1" aria-label="Move opening right / down" title="Move right (down in list)"'+(idx===rows.length-1?' disabled':'')+'>▼</button></span>';
-    return '<div class="op-row" data-op="'+o.id+'"><span class="op-name"><i style="background:'+colors[o.kind]+'"></i>'+names[o.kind]+(counts[o.kind]>1 || rows.filter(function(x){return x.kind===o.kind;}).length>1 ? ' '+counts[o.kind] : '')+'</span>'+sizeCell+'<span class="op-nudge">'+ordBtns+'<span class="op-shift"><button type="button" data-opnudge="'+o.id+'" data-dir="-1" aria-label="Nudge 6 inches left" title="Nudge 6&quot; left">◀ 6"</button><button type="button" data-opnudge="'+o.id+'" data-dir="1" aria-label="Nudge 6 inches right" title="Nudge 6&quot; right">6" ▶</button></span><span class="op-off'+(o.nudgeFt ? '' : ' is-zero')+'" aria-hidden="'+(o.nudgeFt ? 'false' : 'true')+'">'+(o.nudgeFt ? fmtNudgeV27(o.nudgeFt) : '+0"')+'</span></span><span class="op-pos" role="group" aria-label="Position">'+pos+'</span><button type="button" class="op-x" data-opdel="'+o.id+'" aria-label="Remove" title="Remove">×</button></div>';
+    var ohWinCtl = "";
+    if(o.kind === "oh"){
+      var won = ohDoorWindowsOn(o);
+      ohWinCtl = '<div class="op-ohwin"><span class="op-ohwin-label" id="ohWinLbl'+o.id+'">Windows</span><span class="oh-win-seg" role="group" aria-labelledby="ohWinLbl'+o.id+'" data-ohwin-op="'+o.id+'"><button type="button" data-ohwin-door="'+o.id+'" data-ohwin="on" aria-pressed="'+(won?'true':'false')+'" aria-label="Overhead door windows on">On</button><button type="button" data-ohwin-door="'+o.id+'" data-ohwin="off" aria-pressed="'+(won?'false':'true')+'" aria-label="Overhead door windows off">Off</button></span></div>';
+    }
+    return '<div class="op-row'+(o.kind==="oh"?' op-row-oh':'')+'" data-op="'+o.id+'"><span class="op-name"><i style="background:'+colors[o.kind]+'"></i>'+names[o.kind]+(counts[o.kind]>1 || rows.filter(function(x){return x.kind===o.kind;}).length>1 ? ' '+counts[o.kind] : '')+'</span>'+sizeCell+ohWinCtl+'<span class="op-nudge">'+ordBtns+'<span class="op-shift"><button type="button" data-opnudge="'+o.id+'" data-dir="-1" aria-label="Nudge 6 inches left" title="Nudge 6&quot; left">◀ 6"</button><button type="button" data-opnudge="'+o.id+'" data-dir="1" aria-label="Nudge 6 inches right" title="Nudge 6&quot; right">6" ▶</button></span><span class="op-off'+(o.nudgeFt ? '' : ' is-zero')+'" aria-hidden="'+(o.nudgeFt ? 'false' : 'true')+'">'+(o.nudgeFt ? fmtNudgeV27(o.nudgeFt) : '+0"')+'</span></span><span class="op-pos" role="group" aria-label="Position">'+pos+'</span><button type="button" class="op-x" data-opdel="'+o.id+'" aria-label="Remove" title="Remove">×</button></div>';
   }).join("");
 }
 function fmtNudgeV27(v){
@@ -10235,20 +10328,84 @@ function t3bar(p0, p1, w, h, mat){
 }
 
 /* Crisp raised standing-seam ribs down a rectangular sloped roof plane: pE0..pE1 eave, pR0..pR1 ridge */
-function t3addSeams(group, pE0, pE1, pR0, pR1, spacing, seamMat){
+function t3addSeams(group, pE0, pE1, pR0, pR1, spacing, seamMat, seamInset){
   var eLen = Math.hypot(pE1[0]-pE0[0], pE1[1]-pE0[1], pE1[2]-pE0[2]);
   var count = Math.max(2, Math.round(eLen / spacing));
-  for(var i = 0; i <= count; i++){
+  for(var i = (seamInset === "skipEnds" ? 1 : 0); i <= (seamInset === "skipEnds" ? count - 1 : count); i++){
     var f = i / count;
     var e = [pE0[0] + (pE1[0]-pE0[0])*f, pE0[1] + (pE1[1]-pE0[1])*f + 0.025, pE0[2] + (pE1[2]-pE0[2])*f];
     var r = [pR0[0] + (pR1[0]-pR0[0])*f, pR0[1] + (pR1[1]-pR0[1])*f + 0.025, pR0[2] + (pR1[2]-pR0[2])*f];
+    if(seamInset && seamInset !== "skipEnds" && (i === 0 || i === count)){
+      /* PPS-37: keep the end standing-seam ribs fully on the roof so they don't poke past the rake ends */
+      var ix = (pE1[0]-pE0[0]) / eLen * seamInset * (i === 0 ? 1 : -1);
+      var iy = (pE1[1]-pE0[1]) / eLen * seamInset * (i === 0 ? 1 : -1);
+      var iz = (pE1[2]-pE0[2]) / eLen * seamInset * (i === 0 ? 1 : -1);
+      e = [e[0] + ix, e[1] + iy, e[2] + iz];
+      r = [r[0] + ix, r[1] + iy, r[2] + iz];
+    }
     var b = t3bar(e, r, 0.045, 0.055, seamMat);
     if(b) group.add(b);
   }
 }
 
+/* PPS-37 (Ryan, Dec 27): Scandinavian overhead door = Clopay Modern Steel Grooved / Garaga Plank look.
+   Continuous edge-to-edge horizontal planks (~7" each, 3 per ~2' section) with crisp reveal grooves, section seams
+   every ~2', zero raised rectangular panels. Windows On: slim-frame horizontal rectangular glass lites in the
+   PPS-36 lite section (top section < 12' tall; ~6'-8' section on 12'+ doors). */
+function t3scandiPlankDoor(g, cw, ch, px, hft, wft, opId, baseHex, isDark, isCedar){
+  var nsec = ohSectionCount(hft);
+  var sh = ch / nsec;
+  var planks = Math.max(2, Math.round((hft / nsec) / (7/12)));
+  var groove = isDark ? "rgba(0,0,0,0.62)" : (isCedar ? "rgba(52,26,8,0.55)" : "rgba(28,28,30,0.46)");
+  var hi = isDark ? "rgba(255,255,255,0.20)" : (isCedar ? "rgba(255,226,184,0.34)" : "rgba(255,255,255,0.62)");
+  var seam = isDark ? "rgba(0,0,0,0.78)" : (isCedar ? "rgba(40,20,6,0.72)" : "rgba(20,20,22,0.62)");
+  var gw = Math.max(1.5, px * 0.028), hw = Math.max(1.2, px * 0.022);
+  for(var s = 0; s < nsec; s++){
+    for(var p = 0; p < planks; p++){
+      if((s * planks + p) % 2 === 1){
+        g.fillStyle = isDark ? "rgba(255,255,255,0.025)" : "rgba(0,0,0,0.022)";
+        g.fillRect(0, s * sh + p * sh / planks, cw, sh / planks);
+      }
+    }
+  }
+  var winOn = ohDoorWindowsById(opId);
+  var liteSec = ohLiteSectionFromTop(nsec, hft, winOn);
+  ohNoteWindows(hft, nsec, liteSec);
+  OH_WIN_LOG.push({view:"3d", id:opId, win:winOn && liteSec >= 0, hft:hft, nsec:nsec, fromBottom: liteSec >= 0 ? nsec - liteSec : 0});
+  for(var s2 = 0; s2 < nsec; s2++){
+    var y0 = s2 * sh;
+    for(var p2 = 1; p2 < planks; p2++){
+      var gy = y0 + sh * p2 / planks;
+      g.fillStyle = groove; g.fillRect(0, gy - gw / 2, cw, gw);
+      g.fillStyle = hi; g.fillRect(0, gy + gw / 2, cw, hw);
+    }
+    if(s2 > 0){
+      g.fillStyle = seam; g.fillRect(0, y0 - gw * 1.1, cw, gw * 2.0);
+      g.fillStyle = hi; g.fillRect(0, y0 + gw * 0.9, cw, hw * 1.2);
+    }
+    if(s2 === liteSec){
+      var nL = wft <= 9 ? 2 : (wft <= 13 ? 3 : 4);
+      var inset = cw * 0.035, gap = cw * 0.018;
+      var lw = (cw - 2 * inset - (nL - 1) * gap) / nL;
+      var ly = y0 + sh * 0.20, lh = sh * 0.60;
+      var fr = Math.max(3, px * 0.045);
+      var frameCol = isDark ? "#0E1013" : "#23272C";
+      for(var l = 0; l < nL; l++){
+        var lx = inset + l * (lw + gap);
+        g.fillStyle = frameCol; g.fillRect(lx - fr, ly - fr, lw + 2 * fr, lh + 2 * fr);
+        var grad = g.createLinearGradient(lx, ly, lx + lw, ly + lh);
+        grad.addColorStop(0, "#3D5166"); grad.addColorStop(0.55, "#5A7289"); grad.addColorStop(1, "#354659");
+        g.fillStyle = grad; g.fillRect(lx, ly, lw, lh);
+        g.fillStyle = "rgba(220,236,248,0.20)";
+        g.beginPath(); g.moveTo(lx + lw * 0.10, ly); g.lineTo(lx + lw * 0.26, ly); g.lineTo(lx + lw * 0.12, ly + lh); g.lineTo(lx, ly + lh); g.lineTo(lx, ly + lh * 0.55); g.closePath(); g.fill();
+        g.strokeStyle = "rgba(0,0,0,0.40)"; g.lineWidth = 1.5; g.strokeRect(lx + 0.75, ly + 0.75, lw - 1.5, lh - 1.5);
+      }
+    }
+  }
+}
+
 /* Crisp architectural door / window canvas texture */
-function t3doorTexture(kind, wft, hft, size){
+function t3doorTexture(kind, wft, hft, size, opId){
   var px = 72, cw = Math.max(48, Math.round(wft * px)), ch = Math.max(48, Math.round(hft * px));
   var c = t3canvas(cw, ch, function(g){
     if(kind === "oh"){
@@ -10287,8 +10444,13 @@ function t3doorTexture(kind, wft, hft, size){
         }
       }
 
+      var scandiOH3 = (S.style === "scandi");   /* PPS-37: Scandinavian = horizontal flush / grooved plank door */
+      if(window.OH_DOOR_STYLE_LOG) window.OH_DOOR_STYLE_LOG.push({view:"3d", id:opId, style: scandiOH3 ? "scandi-plank" : "trad-raised"});
+      if(scandiOH3){
+        t3scandiPlankDoor(g, cw, ch, px, hft, wft, opId, baseHex, isDark, isCedar);
+      } else {
       /* Horizontal section joints & crisp recessed panels */
-      var nsec = hft <= 8.01 ? 4 : (hft <= 10.01 ? 5 : 6);
+      var nsec = ohSectionCount(hft);   /* PPS-36: ~2' sections, matches the 2D elevation */
       var ncol = wft <= 8.5 ? 2 : (wft <= 12.5 ? 4 : (wft <= 16.5 ? 4 : 6));
       var sh = ch / nsec;
       var padX = Math.max(12, Math.round(cw * 0.032));
@@ -10303,8 +10465,10 @@ function t3doorTexture(kind, wft, hft, size){
           g.fillStyle = grooveCol; g.fillRect(0, y0 - 2, cw, 3.5);
           g.fillStyle = hiCol; g.fillRect(0, y0 + 1.5, cw, 2);
         }
-        var liteSec3 = ohLiteSectionFromTop(nsec, hft);
+        var winOn3 = ohDoorWindowsById(opId);
+        var liteSec3 = ohLiteSectionFromTop(nsec, hft, winOn3);
         ohNoteWindows(hft, nsec, liteSec3);
+        if(s === 0) OH_WIN_LOG.push({view:"3d", id:opId, win:winOn3 && liteSec3 >= 0, hft:hft, nsec:nsec, fromBottom: liteSec3 >= 0 ? nsec - liteSec3 : 0});
         if(s === liteSec3){
           /* Crisp dark-framed glass lites (windows) — top section, or ~6'-8' panel on 12'+ doors */
           var gy0 = y0 + syH * 0.19, gh = syH * 0.62;
@@ -10365,6 +10529,7 @@ function t3doorTexture(kind, wft, hft, size){
             }
           }
         }
+      }
       }
       /* Subtle perimeter jamb shadow reveal + dark rubber bottom astragal seal */
       g.strokeStyle = "rgba(0,0,0,0.34)"; g.lineWidth = 8;
@@ -10440,14 +10605,14 @@ function t3opening(g, r, WT, trimMat, revealMat){
   if(r.kind === "win") lbox(a - 0.001, y0 - 0.001, -WT, b + 0.001, y0 + rj, 0.006, revealMat);
 
   /* Door / window unit recessed inside opening */
-  var tex = t3doorTexture(r.kind, w, h, r.size);
+  var tex = t3doorTexture(r.kind, w, h, r.size, r.id);
   var isOhMetal = (r.kind === "oh" && (S.doorColor || "trim") !== "cedar");
   var pm = t3mat("#FFFFFF", { map: tex, rough: r.kind === "oh" ? (isOhMetal ? 0.42 : 0.68) : 0.48, metal: isOhMetal ? 0.18 : 0.04 });
   lbox(a + rj * 0.6, y0 + (r.kind === "win" ? rj * 0.6 : 0), -rec - slabD, b - rj * 0.6, y1 - rj * 0.6, -rec, pm);
   if(r.kind === "oh"){
     /* Crisp dark perimeter weatherstrip jamb & header reveal + bottom rubber seal */
     var wsMat = t3mat("#22252A", { rough: 0.78, metal: 0.10 });
-    var nsec3 = h <= 8.01 ? 4 : (h <= 10.01 ? 5 : 6);
+    var nsec3 = ohSectionCount(h);
     lbox(a + rj * 0.35, y0, -rec + 0.002, a + rj * 0.35 + 0.07, y1, -rec + 0.055, wsMat);
     lbox(b - rj * 0.35 - 0.07, y0, -rec + 0.002, b - rj * 0.35, y1, -rec + 0.055, wsMat);
     lbox(a + rj * 0.35, y1 - rj * 0.35 - 0.06, -rec + 0.002, b - rj * 0.35, y1 - rj * 0.35, -rec + 0.055, wsMat);
@@ -10896,7 +11061,7 @@ function t3build(){
     if(shingles && leanRoofIsMetal31() && ltSlab31) t3roofSlopeUV(ltSlab31, 1.5, false);   /* PPS-31: metal seam texture scale */
     pps30Add(root, ltSlab31, { kind: "leanto", ltIdx: leanSlotT3 });
     if(leanRoofIsMetal31()){
-      t3addSeams(root, P4, P3, P1, P2, 1.5, seamMat);
+      t3addSeams(root, P4, P3, P1, P2, 1.5, seamMat, "skipEnds");   /* PPS-37: end ribs sat on the rake edge and read as a raised lip beside the gable */
     }
     /* Solid carrier beam (BoxGeometry — guaranteed outward normals!) */
     var bTop = beamTop, bBot = beamTop - 0.85;
@@ -10942,7 +11107,31 @@ function t3build(){
       var gTop = eaveTop - 1 / 12;   /* Dec 24 Ryan: gutter top 1" below top of finished roofing */
       [[4, -ov, -1], [2, W + ov, 1]].forEach(function(sd){
         if(dualWallsX[sd[0]]) return;
-        gutterRun('z', { e: sd[1], sgn: sd[2] }, -ov, Ln + ov, gTop, [{ a: -ov, dir: -1 }, { a: Ln + ov, dir: 1 }]);
+        /* PPS-37: a wall-ledger lean-to on this eave side sits below the main eave, so the main-eave gutter
+           along the lean-to span is hidden behind the lean-to roof and its end poked out past the gable rake
+           as a small dark tab. Omit the gutter over the lean-to span (and through the gable overhang when the
+           lean-to reaches that building end); keep it on any uncovered part of the eave. */
+        var cov37 = [];
+        var ctx37 = captureLeanCtx();
+        for(var sl37 = 0; sl37 < leanTotalCount(); sl37++){
+          loadLeanSlot(sl37);
+          if(S.leanTo && S.leanWall === sd[0]){
+            var sp37 = leanSpanFt(sd[0]);
+            var zA37 = sd[0] === 2 ? Ln - sp37.s1 : sp37.s0;
+            var zB37 = sd[0] === 2 ? Ln - sp37.s0 : sp37.s1;
+            if(zA37 <= 0.01) zA37 = -ov;
+            if(zB37 >= Ln - 0.01) zB37 = Ln + ov;
+            cov37.push([zA37, zB37]);
+          }
+        }
+        restoreLeanCtx(ctx37);
+        cov37.sort(function(a, b){ return a[0] - b[0]; });
+        var cur37 = -ov;
+        cov37.forEach(function(cv){
+          if(cv[0] - cur37 > 0.05) gutterRun('z', { e: sd[1], sgn: sd[2] }, cur37, cv[0], gTop, []);
+          cur37 = Math.max(cur37, cv[1]);
+        });
+        if((Ln + ov) - cur37 > 0.05) gutterRun('z', { e: sd[1], sgn: sd[2] }, cur37, Ln + ov, gTop, []);
       });
     } else if(S.roof === "hip"){
       var hTop = H - 1 / 12;
@@ -11238,13 +11427,19 @@ function drawClay(){
         var dh = y1, dw = b - a;
         var DOOR = "#E3DFD8";
         face(rect(a, b, 0, dh, IN), DOOR, {lw:1.1, stroke:"#5A564F", bias:0.06});
-        var nsec = dh <= 8.01 ? 4 : (dh <= 10.01 ? 5 : 6);
+        var nsec = ohSectionCount(dh);
         var secH = dh / nsec;
         var ncol = dw <= 10.01 ? 2 : (dw <= 14.01 ? 3 : 4);
+        var scandiClay = (S.style === "scandi");   /* PPS-37 */
         for(var sN=0; sN<nsec; sN++){
           var ya = sN*secH, yb = (sN+1)*secH;
           if(sN>0) dl(P3(a+0.05, ya, IN+0.006), P3(b-0.05, ya, IN+0.006), "#6E6A63", 1.3);
-          var liteSecC = ohLiteSectionFromTop(nsec, dh);
+          var liteSecC = ohLiteSectionFromTop(nsec, dh, ohDoorWindowsById(it.id));
+          if(scandiClay){
+            var plC = Math.max(2, Math.round((dh/nsec) / (7/12)));
+            for(var pkC=1; pkC<plC; pkC++){ var yyC = ya + secH*pkC/plC; dl(P3(a+0.03, yyC, IN+0.006), P3(b-0.03, yyC, IN+0.006), "#8A857C", 0.7); }
+            continue;
+          }
           if(sN === nsec-1-liteSecC) continue; /* this section holds the lites (none when windows Off) */
           var mx = 0.45, my = secH*0.2;
           var pw = (dw - mx*(ncol+1)) / ncol;
@@ -11260,7 +11455,12 @@ function drawClay(){
         /* glass lites section */
         var ty0 = (nsec-1-liteSecC)*secH, nL = Math.max(2, Math.round(dw/2));
         ohNoteWindows(dh, nsec, liteSecC);
-        if(liteSecC >= 0){
+        OH_WIN_LOG.push({view:"clay", id:it.id, win:ohDoorWindowsById(it.id) && liteSecC >= 0, hft:dh, nsec:nsec, fromBottom: liteSecC >= 0 ? nsec - liteSecC : 0});
+        if(liteSecC >= 0 && scandiClay){
+          var nLsC = dw <= 9 ? 2 : (dw <= 13 ? 3 : 4), inC = dw*0.035, gpC = dw*0.018;
+          var lwC = (dw - 2*inC - (nLsC-1)*gpC) / nLsC;
+          for(var lC=0; lC<nLsC; lC++){ var laC = a + inC + lC*(lwC+gpC); glassPane(laC, laC + lwC, ty0 + secH*0.20, ty0 + secH*0.80, IN+0.005); }
+        } else if(liteSecC >= 0){
         var lm = 0.35, lg = 0.22;
         var lw2 = (dw - lm*2 - lg*(nL-1)) / nL;
         var ly0 = ty0 + secH*0.22, ly1 = ty0 + secH*0.80;
@@ -11899,6 +12099,10 @@ function enforceDoorWallRule(){
   if(S.wallHeight + curb + 1e-9 >= b.h + DOOR_HEAD_CLR) return;
   var prev = S.wallHeight;
   S.wallHeight = minH;
+  if(doorExceedsMaxWall(b.h)){
+    doorWallNote = "The " + doorRuleName(b) + " (Wall " + b.wall + ") needs at least " + fmtFtIn(b.h + DOOR_HEAD_CLR) + " of clear height (door height + 16\"), more than the " + fmtFtIn(maxClearHeightForDoors()) + " available with the tallest " + fmtFtIn(WALL_HEIGHTS[WALL_HEIGHTS.length-1]) + " walls" + (foundationCurb() ? " on a frost wall" : "") + ". Choose a shorter overhead door, or ask Canboro about taller engineered walls.";
+    return;
+  }
   doorWallNote = "Wall height raised from " + fmtFtIn(prev) + " to " + fmtFtIn(minH) + ": the " + doorRuleName(b) + " (Wall " + b.wall + ") needs at least " + fmtFtIn(b.h + DOOR_HEAD_CLR) + " of clear height (door height + 16\"). " + (curb ? "With the frost wall's 8\" above the slab, " + fmtFtIn(minH) + " walls are enough." : "On a " + (S.foundation === "piers" ? "pole barn / post-frame foundation" : "floating slab") + " (no foundation wall above the slab) that means at least " + fmtFtIn(minH) + " walls.");
 }
 function renderDoorWallRule(){
@@ -12240,6 +12444,8 @@ function enforceVaultPitch(){
 }
 
 function render(){
+  OH_WIN_LOG = [];
+  window.OH_WIN_LOG = OH_WIN_LOG;
   ohSyncWindowsDefault();
   enforceLowSlopeRoofing();
   /* UNO-75: an invalid size / wall-height value (select value "") made width, length or wall height NaN,
@@ -12946,6 +13152,17 @@ function encodeShortBuild(o){
   /* PPS-20: a ver 3 tail omits the v4 flag when there is no v4 data, and the decoder reads that missing
      flag from the next bit. Write an explicit 0 when extra lean-tos follow so their marker is not read as v4. */
   if(xlPre.length && ver === 3 && !hasV4) w.put(0, 1);
+  /* PPS-36: true when the per-door windows tail will be written (some OH door differs from the style default) */
+  function pps36TailBits(){
+    var opsE = o.ops, bits = [], defOn = String(g("style") || "trad").toLowerCase() !== "scandi";
+    if(!opsE) return null;
+    [1,2,3,4].forEach(function(wall){ (opsE[wall] || opsE[String(wall)] || []).forEach(function(op){ if(op.k === "oh") bits.push((op.win === true || op.win === false) ? (op.win ? 1 : 0) : (defOn ? 1 : 0)); }); });
+    if(!bits.length || bits.every(function(b){ return b === (defOn ? 1 : 0); })) return null;
+    return bits;
+  }
+  /* PPS-36: a ver 2 code has no explicit end to its extension loop, so a vaulted ceiling tail (starts with 1) or
+     anything after it would be read as another extension. Close the loop with 0 before the ceiling tail when our tail follows. */
+  if(ver === 2 && pps36TailBits()) w.put(0, 1);
   /* Dec 24 ceiling pitch tail (after everything else; old codes have only zero padding here):
      0 = legacy / flat, 10 = 2:12 vault, 11 = 4:12 vault */
   var cpE = (g("roof") === "gable") ? Number(g("ceilingPitch") || 0) : 0;
@@ -12969,6 +13186,21 @@ function encodeShortBuild(o){
       if(hasWant) scPutNum(w, x.want, 8, true);
     });
   }
+  /* PPS-36: per-door overhead door windows tail, written only when a door differs from its style default.
+     Layout keeps old decoders (and concept-pdf/buildcode.py) aligned: ver 2 codes first close the v2 extension
+     loop (0); then, when no extra lean-tos follow, a vaulted build without a ceiling-pitch tail gets 0, and a
+     0 marks "no extra lean-tos"; then marker 1 + one bit per OH door (walls 1..4, list order; 1 = windows). */
+  (function(){
+    var bits = pps36TailBits();
+    if(!bits) return;
+    if(!xlE.length){
+      if(ver === 3 && !hasV4) w.put(0, 1);   /* explicit "no v4 extension" so the tail marker is not read as v4 */
+      if(g("vaulted") && !(cpE === 2 || cpE === 4)) w.put(0, 1);
+      w.put(0, 1);
+    }
+    w.put(1, 1);
+    bits.forEach(function(b){ w.put(b, 1); });
+  })();
   var body=[ver].concat(w.bytes());
   return "CB2-" + scB64Enc(body.concat([scSha256First(body)]));
 }
@@ -13093,6 +13325,12 @@ function decodeShortBuild(code){
     }
     o.extraLeans = xlOut;
   }
+  /* PPS-36: per-door overhead door windows tail (see encoder) */
+  if(o.ops && r.p < r.bits.length && r.get(1) === 1){
+    var ohList36 = [];
+    [1,2,3,4].forEach(function(wall){ (o.ops[String(wall)] || o.ops[wall] || []).forEach(function(x){ if(x.k === "oh") ohList36.push(x); }); });
+    ohList36.forEach(function(x){ if(r.p < r.bits.length) x.win = r.get(1) === 1; });
+  }
   return o;
 }
 function scReadWinSizes(r, o){
@@ -13128,7 +13366,7 @@ function buildStateNow(){
   BUILD_KEYS.forEach(function(k){ if(S[k] !== undefined) o[k] = S[k]; });
   o.extraLeans = (S.leanTo ? extraLeans() : []).map(function(x){ var c = {wall:x.wall, width:x.width, length:(x.length === undefined ? null : x.length), offset:Number(x.offset)||0, slope:x.slope, slopeTouched:!!x.slopeTouched, beamH:x.beamH}; if(typeof x.want === "number" && x.length !== null && x.length !== undefined && x.length >= wallLen(x.wall) && x.want < wallLen(x.wall)) c.want = x.want; return c; });
   o.ops = {};
-  [1,2,3,4].forEach(function(w){ o.ops[w] = ((S.ops && S.ops[w]) || []).map(function(op){ var x = {k: op.kind, p: op.pos || "center"}; if(op.kind==="oh") x.s = op.size || S.doorSize; if(op.kind==="win") x.s = normWinSize(op.size); if(op.nudgeFt) x.n = op.nudgeFt; return x; }); });
+  [1,2,3,4].forEach(function(w){ o.ops[w] = ((S.ops && S.ops[w]) || []).map(function(op){ var x = {k: op.kind, p: op.pos || "center"}; if(op.kind==="oh"){ x.s = op.size || S.doorSize; x.win = ohDoorWindowsOn(op); } if(op.kind==="win") x.s = normWinSize(op.size); if(op.nudgeFt) x.n = op.nudgeFt; return x; }); });
   return o;
 }
 function buildCodeNow(){ return encodeShortBuild(buildStateNow()); }
@@ -13221,7 +13459,7 @@ function sanitizeBuild(o){
   if(out.style !== "scandi" && out.roofPitch) out.roofPitch = snapWholePitch(out.roofPitch);
   out.pavilionMode = buildOneOf(o.pavilionMode, T.pavs, d.pavilionMode);
   out.doorCount = Math.max(0, Math.min(8, Math.round(buildNum(o.doorCount, d.doorCount))));
-  out.doorSize = buildOneOf(o.doorSize, T.ohsizes, d.doorSize);
+  out.doorSize = knownOhSize(o.doorSize) ? o.doorSize : buildOneOf(o.doorSize, T.ohsizes, d.doorSize);
   out.manDoors = Math.max(0, Math.min(6, Math.round(buildNum(o.manDoors, d.manDoors))));
   out.windows = Math.max(0, Math.min(12, Math.round(buildNum(o.windows, d.windows))));
   out.ohWall = buildWall(o.ohWall, d.ohWall);
@@ -13240,7 +13478,7 @@ function sanitizeBuild(o){
         var kind = buildOneOf(x.k, T.kinds, null);
         if(!kind) return null;
         var item = { k: kind, p: buildOneOf(x.p, ["left","center","right"], "center") };
-        if(kind === "oh") item.s = buildOneOf(x.s, T.ohsizes, d.doorSize);
+        if(kind === "oh"){ item.s = knownOhSize(x.s) ? x.s : buildOneOf(x.s, T.ohsizes, d.doorSize); if(x.win === true || x.win === false) item.win = x.win; }
         if(kind === "win") item.s = normWinSize(x.s);
         if(typeof x.n === "number" && isFinite(x.n)) item.n = Math.max(-20, Math.min(20, x.n));
         return item;
@@ -13257,7 +13495,7 @@ function applyBuild(o){
   BUILD_KEYS.forEach(function(k){ if(o[k] !== undefined) S[k] = o[k]; });
   if(o.ops){
     var ops = emptyOps();
-    [1,2,3,4].forEach(function(w){ (o.ops[w] || []).forEach(function(x){ var op = mkOp(x.k, x.p, x.s); if(typeof x.n==="number") op.nudgeFt = x.n; ops[w].push(op); }); });
+    [1,2,3,4].forEach(function(w){ (o.ops[w] || []).forEach(function(x){ var op = mkOp(x.k, x.p, x.s); if(typeof x.n==="number") op.nudgeFt = x.n; if(x.k==="oh" && (x.win===true || x.win===false)) op.windows = x.win; ops[w].push(op); }); });
     S.ops = ops; S.opsRebuild = false;
   } else { S.ops = null; S.opsRebuild = true; }
   clearAutoRemovedOps();
