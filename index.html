@@ -2188,6 +2188,106 @@ body.embedded .pe-strip,body.embedded footer.site{display:none}
 .mto-addon .mto-total{margin-top:var(--s-2);padding-top:var(--s-2);border-top:1px solid var(--border);font-size:var(--t-caption);display:flex;justify-content:space-between;gap:var(--s-2);flex-wrap:wrap}
 .mto-addon .mto-total strong{font-size:1.05em}
 </style>
+<style id="quickOrderStyles">
+/* Dec 27 (Ryan) PPS-18: pinned Package & Order bar — Project Pro toggle + live total + Permit tier + Review & Order, visible from Step 1. */
+.quick-order{
+  display:grid;
+  grid-template-columns:24px minmax(0,1fr) auto auto auto;
+  grid-template-areas:
+    "chk title total tier btn"
+    "sub sub   sub   sub  btn";
+  align-items:center;
+  gap:var(--s-1) var(--s-2);
+  padding:var(--s-2) var(--s-3);
+  background:var(--gold-soft);
+  border:1px solid var(--gold);
+  border-radius:var(--r-card);
+  min-width:0;
+}
+.quick-order .qo-pro{display:contents}
+.quick-order .qo-pro input[type="checkbox"]{
+  grid-area:chk;
+  width:24px;height:24px;min-width:24px;margin:0;
+  accent-color:var(--ink);cursor:pointer;
+}
+.quick-order .qo-pro-title{
+  grid-area:title;
+  display:flex;align-items:center;
+  min-height:32px;
+  font-size:var(--t-label);line-height:20px;font-weight:600;color:var(--ink);
+  cursor:pointer;
+}
+.quick-order .qo-pro-sub{
+  grid-area:sub;
+  padding-left:36px;
+  font-size:var(--t-caption);line-height:16px;color:var(--ink-soft);
+  cursor:pointer;
+}
+.quick-order .qo-total{grid-area:total;justify-self:end;font-size:18px;line-height:24px;font-weight:600;color:var(--ink);white-space:nowrap}
+.quick-order .qo-tier{
+  grid-area:tier;
+  justify-self:end;
+  display:inline-flex;align-items:center;
+  padding:0 var(--s-2);
+  border:1px solid var(--line);
+  border-radius:999px;
+  background:var(--white);
+  font-size:var(--t-caption);line-height:18px;font-weight:500;color:var(--ink-soft);
+  white-space:nowrap;
+}
+.quick-order .btn.gold.qo-btn{
+  grid-area:btn;
+  width:auto;
+  min-height:var(--tap-lg);
+  padding:var(--s-2) var(--s-4);
+  white-space:nowrap;
+}
+/* Tablet + laptop 768–1359: CTA drops to a full-width row; subtext gets the full width, tier sits on its own line */
+@media (min-width:768px) and (max-width:1359px){
+  .quick-order{
+    grid-template-columns:24px minmax(0,1fr) auto auto;
+    grid-template-areas:
+      "chk title total total"
+      "sub sub   sub   sub"
+      "tier tier tier  tier"
+      "btn btn   btn   btn";
+    gap:var(--s-1) var(--s-2);
+  }
+  .quick-order .qo-pro-sub{padding-left:0}
+  .quick-order .qo-tier{justify-self:start}
+  .quick-order .btn.gold.qo-btn{width:100%;margin-top:var(--s-1)}
+}
+/* Tablet 768–1023 tier can share the total row when there is room */
+@media (min-width:768px) and (max-width:1023px){
+  .quick-order{
+    grid-template-areas:
+      "chk title total tier"
+      "sub sub   sub   sub"
+      "btn btn   btn   btn";
+  }
+}
+/* Phone <= 767 (mobsticky): bar sits at the top of the scrolling controls pane, below the pinned viewer */
+@media (max-width:767px){
+  form#cfg > .quick-order{
+    grid-template-columns:24px minmax(0,1fr) auto;
+    grid-template-areas:
+      "chk title title"
+      "sub sub   sub"
+      "total total tier"
+      "btn btn   btn";
+    gap:var(--s-1) var(--s-2);
+    padding:var(--s-2) var(--s-3) var(--s-3);
+    margin:0 0 var(--s-2);
+  }
+  form#cfg > .quick-order .qo-pro-title{min-height:var(--tap)}
+  form#cfg > .quick-order .qo-pro input[type="checkbox"]{width:24px;height:24px}
+  form#cfg > .quick-order .qo-total{justify-self:start}
+  form#cfg > .quick-order .qo-btn{width:100%;margin-top:var(--s-1)}
+}
+@media print{
+  .quick-order{display:none !important}
+}
+</style>
 <style id="printLockStyles">
 /* Dec 25 print lock: browser printing shows only a Canboro notice, never the build, drawings, specs or pricing. */
 #printBlockedNotice{display:none}
@@ -2529,6 +2629,17 @@ body.embedded .pe-strip,body.embedded footer.site{display:none}
         </details>
         <h3 id="renderTitle" hidden></h3>
       </div>
+      <!-- Dec 27 PPS-18: Package & Order bar (desktop: under the preview & view controls, above Finishes; phone: moved to top of controls pane) -->
+      <section class="quick-order" id="quickOrderBar" aria-label="Package and order">
+        <label class="qo-pro" for="quickProToggle">
+          <input type="checkbox" id="quickProToggle" aria-describedby="quickProSub">
+          <span class="qo-pro-title">Add Project Pro (+$195 + HST)</span>
+          <span class="qo-pro-sub" id="quickProSub">Sheet A8 Material Take-Off (PDF), 1-Yr Project Dashboard &amp; 1 Rev 2 option</span>
+        </label>
+        <div class="qo-total" id="quickOrderTotal" aria-live="polite">$395 + HST</div>
+        <div class="qo-tier" id="quickPermitTier">Permit Plans: Tier 1 ($1,195 + HST)</div>
+        <button type="button" class="btn gold qo-btn" id="quickOrderBtn">Review &amp; Order — $395 + HST</button>
+      </section>
       <button type="button" class="mob-fold" id="mobLookToggle" aria-expanded="false" aria-controls="pvLook"><span class="mf-t">Finishes</span><span class="mf-sum" id="mobLookSum"></span><span class="mf-chev" aria-hidden="true">&#9662;</span></button>
       <div class="look-strip look-strip-bottom pv-dock-bottom" id="pvLook" aria-label="Cladding, exterior colour, trim, roofing material and garage door colour"></div>
     </div>
@@ -4993,42 +5104,42 @@ var STARTER_PRESETS = [
     type:"garage", style:"trad", roofPitch:null, scandiPitchTouched:false, preset:"2car", width:24, length:26, wallHeight:10, foundation:"frost", foundationTouched:false,
     wallType:"2x6", roof:"gable", loftPitch:10, vaulted:false, ceilingPitch:0, ceilingLegacy:false, atticStorage:false, gableShelf:false, flatDir:"1-3", flatSlope:0.25, pavilionMode:"open",
     leanTo:false, leanWall:2, leanWidth:10, leanLength:null, leanOffset:0, leanSlope:0.25, leanSlopeTouched:false, leanBeamH:8,
-    insulation:"unheated", cladding:"siding_h", stoneSkirt:"none", roofMaterial:"metal", extColor:"clay", trimColor:"black", doorColor:"trim",
+    insulation:"unheated", cladding:"siding_h", stoneSkirt:"none", roofMaterial:"shingles", extColor:"clay", trimColor:"black", doorColor:"trim",
     doorCount:2, doorSize:"8x8", manDoors:1, windows:1, ohWall:1, manWall:2, winWall:2, ohPos:"center", manPos:"center", winPos:"even"
   }},
   {id:"garage_leanto", name:"Garage + Lean-To", desc:"24'×26'×10' · Frost · 10' lean-to", cfg:{
     type:"garage", style:"trad", roofPitch:null, scandiPitchTouched:false, preset:"2car", width:24, length:26, wallHeight:10, foundation:"frost", foundationTouched:false,
     wallType:"2x6", roof:"gable", loftPitch:10, vaulted:false, ceilingPitch:0, ceilingLegacy:false, atticStorage:false, gableShelf:false, flatDir:"1-3", flatSlope:0.25, pavilionMode:"open",
     leanTo:true, leanWall:2, leanWidth:10, leanLength:26, leanOffset:0, leanSlope:0.25, leanSlopeTouched:false, leanBeamH:8,
-    insulation:"unheated", cladding:"siding_h", stoneSkirt:"none", roofMaterial:"metal", extColor:"clay", trimColor:"black", doorColor:"trim",
+    insulation:"unheated", cladding:"siding_h", stoneSkirt:"none", roofMaterial:"shingles", extColor:"clay", trimColor:"black", doorColor:"trim",
     doorCount:2, doorSize:"8x8", manDoors:1, windows:1, ohWall:1, manWall:2, winWall:2, ohPos:"center", manPos:"center", winPos:"center"
   }},
   {id:"loft_barn", name:"Loft Garage / Barn", desc:"28'×36'×10' · Frost · Loft", cfg:{
     type:"loft", style:"trad", roofPitch:null, scandiPitchTouched:false, preset:"custom", width:28, length:36, wallHeight:10, foundation:"frost", foundationTouched:false,
     wallType:"2x6", roof:"loft", loftPitch:10, loftWin:{1:"3x4",3:"3x4"}, loftWinInit:true, vaulted:false, ceilingPitch:0, ceilingLegacy:false, atticStorage:false, gableShelf:false, flatDir:"1-3", flatSlope:0.25, pavilionMode:"open",
     leanTo:false, leanWall:2, leanWidth:10, leanLength:null, leanOffset:0, leanSlope:0.25, leanSlopeTouched:false, leanBeamH:8,
-    insulation:"seasonal", cladding:"bnb", stoneSkirt:"none", roofMaterial:"metal", extColor:"clay", trimColor:"black", doorColor:"trim",
+    insulation:"seasonal", cladding:"bnb", stoneSkirt:"none", roofMaterial:"shingles", extColor:"clay", trimColor:"black", doorColor:"trim",
     doorCount:2, doorSize:"8x8", manDoors:1, windows:2, ohWall:1, manWall:2, winWall:2, ohPos:"center", manPos:"center", winPos:"center"
   }},
   {id:"pole_barn", name:"Pole Barn / Shop", desc:"30'×40'×12' · Post-frame", cfg:{
     type:"garage", style:"trad", roofPitch:null, scandiPitchTouched:false, preset:"custom", width:30, length:40, wallHeight:12, foundation:"piers", foundationTouched:true,
     wallType:"post", roof:"gable", loftPitch:10, vaulted:false, ceilingPitch:0, ceilingLegacy:false, atticStorage:false, gableShelf:false, flatDir:"1-3", flatSlope:0.25, pavilionMode:"open",
     leanTo:false, leanWall:2, leanWidth:10, leanLength:null, leanOffset:0, leanSlope:0.25, leanSlopeTouched:false, leanBeamH:8,
-    insulation:"unheated", cladding:"metal", stoneSkirt:"none", roofMaterial:"metal", extColor:"clay", trimColor:"black", doorColor:"trim",
+    insulation:"unheated", cladding:"metal", stoneSkirt:"none", roofMaterial:"shingles", extColor:"clay", trimColor:"black", doorColor:"trim",
     doorCount:1, doorSize:"12x10", manDoors:1, windows:2, ohWall:1, manWall:1, winWall:2, ohPos:"center", manPos:"right", winPos:"even"
   }},
   {id:"workshop", name:"Backyard Workshop", desc:"16'×24'×10' · Frost · 1 OHD", cfg:{
     type:"garage", style:"trad", roofPitch:null, scandiPitchTouched:false, preset:"custom", width:16, length:24, wallHeight:10, foundation:"frost", foundationTouched:false,
     wallType:"2x6", roof:"gable", loftPitch:10, vaulted:false, ceilingPitch:0, ceilingLegacy:false, atticStorage:false, gableShelf:false, flatDir:"1-3", flatSlope:0.25, pavilionMode:"open",
     leanTo:false, leanWall:2, leanWidth:10, leanLength:null, leanOffset:0, leanSlope:0.25, leanSlopeTouched:false, leanBeamH:8,
-    insulation:"seasonal", cladding:"siding_h", stoneSkirt:"none", roofMaterial:"metal", extColor:"clay", trimColor:"black", doorColor:"trim",
+    insulation:"seasonal", cladding:"siding_h", stoneSkirt:"none", roofMaterial:"shingles", extColor:"clay", trimColor:"black", doorColor:"trim",
     doorCount:1, doorSize:"8x8", manDoors:1, windows:2, ohWall:1, manWall:2, winWall:2, ohPos:"center", manPos:"left", winPos:"even"
   }},
   {id:"backyard_studio", name:"Backyard Studio", desc:"16'\u00d724'\u00d710' \u00b7 Frost \u00b7 Heated", cfg:{
     type:"garage", style:"trad", roofPitch:null, scandiPitchTouched:false, preset:"studio", width:16, length:24, wallHeight:10, foundation:"frost", foundationTouched:false,
     wallType:"2x6", roof:"gable", loftPitch:10, vaulted:false, ceilingPitch:0, ceilingLegacy:false, atticStorage:false, gableShelf:false, flatDir:"1-3", flatSlope:0.25, pavilionMode:"open",
     leanTo:false, leanWall:2, leanWidth:10, leanLength:null, leanOffset:0, leanSlope:0.25, leanSlopeTouched:false, leanBeamH:8,
-    insulation:"heated", cladding:"bnb", stoneSkirt:"none", roofMaterial:"metal", extColor:"clay", trimColor:"black", doorColor:"trim",
+    insulation:"heated", cladding:"bnb", stoneSkirt:"none", roofMaterial:"shingles", extColor:"clay", trimColor:"black", doorColor:"trim",
     doorCount:0, doorSize:"8x8", manDoors:1, windows:3, ohWall:1, manWall:1, winWall:2, ohPos:"center", manPos:"center", winPos:"even"
   }},
 ];
@@ -5339,7 +5450,7 @@ var S = {
   leanWall:2, leanWidth:10, leanLength:null, leanOffset:0, leanSlope:0.25, leanSlopeTouched:false, leanBeamH:8, flatDir:"1-3", flatSlope:0.25,
   foundation:"frost", foundationTouched:false,
   roof:"gable", leanTo:false,
-  wallType:"2x6", style:"trad", roofPitch:null, projectTitle:"", insulation:"unheated", cladding:"siding_h", stoneSkirt:"none", roofMaterial:"metal", slabInsulation:false, slabInsTouched:false, extColor:"clay", trimColor:"black", doorColor:"trim",
+  wallType:"2x6", style:"trad", roofPitch:null, projectTitle:"", insulation:"unheated", cladding:"siding_h", stoneSkirt:"none", roofMaterial:"shingles", slabInsulation:false, slabInsTouched:false, extColor:"clay", trimColor:"black", doorColor:"trim",
   loftPitch:10, loftWin:{1:"3x4",3:"3x4"}, loftWinInit:false, vaulted:false, ceilingPitch:0, atticStorage:false, gableShelf:false, pavilionMode:"open",
   starterPreset:"2car_garage",
   view:"schematic"
@@ -5856,8 +5967,12 @@ var WIN_SIZES = {
   "24x80": {w:2.0, h:80/12, lites:1, label:"24″ × 80″ (1-Lite)", short:"24″×80″ Single-Lite"},
   "28x72": {w:28/12, h:6, lites:1, label:"28″ × 72″ (1-Lite)", short:"28″×72″ Single-Lite"},
   "32x80": {w:32/12, h:80/12, lites:1, label:"32″ × 80″ (1-Lite)", short:"32″×80″ Single-Lite"},
-  "36x84": {w:3.0, h:7, lites:1, label:"36″ × 84″ (1-Lite)", short:"36″×84″ Single-Lite"}
+  "36x84": {w:3.0, h:7, lites:1, label:"36″ × 84″ (1-Lite)", short:"36″×84″ Single-Lite"},
+  "24x36": {w:2.0, h:3.0, lites:1, label:"24″ × 36″ Single Casement", short:"24″ × 36″ Single Casement"},
+  "30x48": {w:2.5, h:4.0, lites:1, label:"30″ × 48″ Single Casement", short:"30″ × 48″ Single Casement"}
 };
+/* Dec 27 (Ryan): loft gable-end window choices - 4x2 transom removed; 24x36 and 30x48 single casements added */
+var LOFT_WIN_SIZE_ORDER = ["3x4","4x4","4x5","24x36","30x48"];
 var WIN_SIZE_ORDER = ["3x4","4x4","4x5","4x2"];
 var SCANDI_WIN_ORDER = ["18x60","24x80","28x72","32x80","36x84","4x2","3x4","4x4"];
 var WIN_DEFAULT = "4x4";
@@ -5870,6 +5985,8 @@ function normWinSize(v){
   if(t==="48x48") return "4x4";
   if(t==="48x60") return "4x5";
   if(t==="48x24") return "4x2";
+  if(t==="2x3" || t==="36x24") return "24x36";
+  if(t==="2.5x4" || t==="48x30") return "30x48";
   return WIN_DEFAULT; /* old 48x36 or unknown -> default */
 }
 function winDims(v){ return WIN_SIZES[normWinSize(v)]; }
@@ -6025,6 +6142,7 @@ function ensureLoftWinObj(){
   if(!S.loftWin || typeof S.loftWin !== "object") S.loftWin = {1:"3x4", 3:"3x4"};
   if(S.loftWin[1] === undefined) S.loftWin[1] = "3x4";
   if(S.loftWin[3] === undefined) S.loftWin[3] = "3x4";
+  [1,3,"1","3"].forEach(function(k){ if(S.loftWin[k] && S.loftWin[k] !== "none" && normWinSize(S.loftWin[k]) === "4x2") S.loftWin[k] = "3x4"; });
 }
 function activeLoftWin(w){
   if(S.roof !== "loft" || (w !== 1 && w !== 3) || isOpenPavilion()) return null;
@@ -6054,7 +6172,7 @@ function loftWinRowHtml(w){
   var cur = normWinSize(sz);
   return '<div class="loft-win-row"><span class="loft-win-lbl">Wall '+w+' (Gable)</span>'+
     '<select data-loftwinsize="'+w+'" aria-label="Wall '+w+' loft gable window size">'+
-    WIN_SIZE_ORDER.map(function(k){ return '<option value="'+k+'"'+(k===cur?' selected':'')+'>'+WIN_SIZES[k].short+'</option>'; }).join("")+
+    LOFT_WIN_SIZE_ORDER.map(function(k){ return '<option value="'+k+'"'+(k===cur?' selected':'')+'>'+WIN_SIZES[k].short+'</option>'; }).join("")+
     '</select><span class="loft-win-meta">'+meta+'</span>'+
     '<button type="button" class="lw-del" data-loftwindel="'+w+'" aria-label="Delete Wall '+w+' loft gable window">Delete</button></div>';
 }
@@ -7215,20 +7333,20 @@ function drawSchematic(){
       for(var cI=0;cI<gCols;cI++) out += '<rect x="'+(o.x + o.w*(cI+0.14)/gCols)+'" y="'+(y+o.h/panels*0.20)+'" width="'+(o.w*0.72/gCols)+'" height="'+(o.h/panels*0.60)+'" fill="#5B7388" stroke="'+dFrame+'" stroke-width="0.9"/>';
     } else if(o.kind==="man"){
       var ym = gradeY - o.h;
-      out += '<rect x="'+o.x+'" y="'+ym+'" width="'+o.w+'" height="'+o.h+'" fill="#3E4146" stroke="'+INK+'" stroke-width="1.2"/>';
+      out += '<rect x="'+o.x+'" y="'+ym+'" width="'+o.w+'" height="'+o.h+'" fill="'+trimHex()+'" stroke="'+INK+'" stroke-width="1.2"/>';
       /* v1.8: 36" x 80" half-glass man door — upper half-lite, solid lower panel, handle */
       var gx = o.x + o.w*0.16, gw = o.w*0.68;
       out += '<rect x="'+gx+'" y="'+(ym + o.h*0.06)+'" width="'+gw+'" height="'+(o.h*0.40)+'" fill="#CBD5D8" stroke="#E9ECEC" stroke-width=".8"/>';
       out += '<line x1="'+(gx+gw/2)+'" y1="'+(ym + o.h*0.06)+'" x2="'+(gx+gw/2)+'" y2="'+(ym + o.h*0.46)+'" stroke="#9FB0B6" stroke-width=".7"/>';
-      out += '<rect x="'+gx+'" y="'+(ym + o.h*0.56)+'" width="'+gw+'" height="'+(o.h*0.36)+'" fill="none" stroke="#6A6E74" stroke-width=".9"/>';
+      out += '<rect x="'+gx+'" y="'+(ym + o.h*0.56)+'" width="'+gw+'" height="'+(o.h*0.36)+'" fill="none" stroke="'+(lumHex(trimHex()) < 0.45 ? "rgba(255,255,255,0.55)" : "rgba(28,30,33,0.45)")+'" stroke-width=".9"/>';
       out += '<circle cx="'+(o.x+o.w*0.84)+'" cy="'+(ym+o.h*0.52)+'" r="'+Math.max(1.4, o.w*0.045)+'" fill="'+GOLD+'"/>';
     } else if(o.kind==="win"){
       var yw = gradeY - o.sill - o.h;
       /* v1.8: standard 48" x 36" window with frame + mullions */
-      out += '<rect x="'+(o.x-1.5)+'" y="'+(yw-1.5)+'" width="'+(o.w+3)+'" height="'+(o.h+3)+'" fill="#F4F1EB" stroke="'+INK+'" stroke-width=".8"/>';
+      out += '<rect x="'+(o.x-1.5)+'" y="'+(yw-1.5)+'" width="'+(o.w+3)+'" height="'+(o.h+3)+'" fill="'+trimHex()+'" stroke="'+INK+'" stroke-width=".8"/>';
       out += '<rect x="'+o.x+'" y="'+yw+'" width="'+o.w+'" height="'+o.h+'" fill="#CBD5D8" stroke="'+INK+'" stroke-width="1.1"/>';
       /* UNO-69: two-lite = vertical centre mullion only; 4'x2' transom = single lite (no mullion) */
-      if(o.lites !== 1) out += '<line x1="'+(o.x+o.w/2)+'" y1="'+yw+'" x2="'+(o.x+o.w/2)+'" y2="'+(yw+o.h)+'" stroke="'+INK+'" stroke-width=".8"/>';
+      if(o.lites !== 1) out += '<line x1="'+(o.x+o.w/2)+'" y1="'+yw+'" x2="'+(o.x+o.w/2)+'" y2="'+(yw+o.h)+'" stroke="'+trimHex()+'" stroke-width="1.6"/>';
     } else if(o.kind==="open"){
       var yo = wallTop + wallH*0.12;
       out += '<rect x="'+o.x+'" y="'+yo+'" width="'+o.w+'" height="'+(gradeY-yo)+'" fill="#FBFAF8" stroke="'+LINE+'" stroke-width="1"/>';
@@ -7396,8 +7514,8 @@ function drawSchematic(){
       var hipLine = gableView ? "#6E6A62" : "#7A756C";
       var hipEdge = gableView ? "#5E5A53" : "#6B665E";
       var eaveY = wallTop - fd;               /* top of the eave fascia */
-      var pts = isTri ? [[x0-ov, wallTop],[cx, ridgeYH],[x1+ov, wallTop]]
-                      : [[x0-ov, wallTop],[cx-topHalf, ridgeYH],[cx+topHalf, ridgeYH],[x1+ov, wallTop]];
+      var pts = isTri ? [[x0-ov, eaveY],[cx, ridgeYH],[x1+ov, eaveY]]
+                      : [[x0-ov, eaveY],[cx-topHalf, ridgeYH],[cx+topHalf, ridgeYH],[x1+ov, eaveY]];
       var cid = 'clipHip'+V+'_'+Math.round(x0)+'_'+Math.round(wallTop);
       out += '<clipPath id="'+cid+'">'+P(pts)+'/></clipPath>';
       out += P(pts) + ' fill="'+hipBase+'" stroke="'+INK+'" stroke-width="1.3" stroke-linejoin="miter"/>';
@@ -7407,15 +7525,15 @@ function drawSchematic(){
       } else {
         var seamH = Math.max(9, 1.5*scale);
         var k0 = Math.ceil((x0-ov+3 - cx)/seamH), k1 = Math.floor((x1+ov-3 - cx)/seamH);
-        for(var kH=k0; kH<=k1; kH++){ var sxH = cx + kH*seamH; out += '<line x1="'+sxH.toFixed(1)+'" y1="'+(ridgeYH+1)+'" x2="'+sxH.toFixed(1)+'" y2="'+wallTop+'" stroke="'+hipLine+'" stroke-width=".8"/>'; }
+        for(var kH=k0; kH<=k1; kH++){ var sxH = cx + kH*seamH; out += '<line x1="'+sxH.toFixed(1)+'" y1="'+(ridgeYH+1)+'" x2="'+sxH.toFixed(1)+'" y2="'+eaveY+'" stroke="'+hipLine+'" stroke-width=".8"/>'; }
       }
       out += '</g>';
       /* hip ridges / hip corner lines */
       if(isTri){
-        out += '<line x1="'+cx+'" y1="'+ridgeYH+'" x2="'+cx+'" y2="'+wallTop+'" stroke="'+hipEdge+'" stroke-width=".8" opacity="0"/>';
+        out += '<line x1="'+cx+'" y1="'+ridgeYH+'" x2="'+cx+'" y2="'+eaveY+'" stroke="'+hipEdge+'" stroke-width=".8" opacity="0"/>';
       } else {
-        out += '<line x1="'+(cx-topHalf)+'" y1="'+ridgeYH+'" x2="'+(x0-ov)+'" y2="'+wallTop+'" stroke="'+hipEdge+'" stroke-width="1"/>';
-        out += '<line x1="'+(cx+topHalf)+'" y1="'+ridgeYH+'" x2="'+(x1+ov)+'" y2="'+wallTop+'" stroke="'+hipEdge+'" stroke-width="1"/>';
+        out += '<line x1="'+(cx-topHalf)+'" y1="'+ridgeYH+'" x2="'+(x0-ov)+'" y2="'+eaveY+'" stroke="'+hipEdge+'" stroke-width="1"/>';
+        out += '<line x1="'+(cx+topHalf)+'" y1="'+ridgeYH+'" x2="'+(x1+ov)+'" y2="'+eaveY+'" stroke="'+hipEdge+'" stroke-width="1"/>';
         out += '<line x1="'+(cx-topHalf)+'" y1="'+ridgeYH+'" x2="'+(cx+topHalf)+'" y2="'+ridgeYH+'" stroke="'+INK+'" stroke-width="1.2"/>';
       }
       /* horizontal eave fascia + overhang ends */
@@ -7500,7 +7618,7 @@ function drawSchematic(){
           var ltw = Math.max(2, 0.333 * scale);
           out += '<rect x="'+(lx0-ltw)+'" y="'+(ly0-ltw)+'" width="'+(lww+2*ltw)+'" height="'+(lhh+2*ltw)+'" fill="'+trimHex()+'" stroke="'+trimStroke()+'" stroke-width="0.8"/>';
           out += '<rect x="'+lx0+'" y="'+ly0+'" width="'+lww+'" height="'+lhh+'" fill="#CBD5D8" stroke="'+INK+'" stroke-width="1.2"/>';
-          if(lwG.lites !== 1) out += '<line x1="'+(lx0+lww/2)+'" y1="'+ly0+'" x2="'+(lx0+lww/2)+'" y2="'+(ly0+lhh)+'" stroke="'+INK+'" stroke-width=".9"/>';
+          if(lwG.lites !== 1) out += '<line x1="'+(lx0+lww/2)+'" y1="'+ly0+'" x2="'+(lx0+lww/2)+'" y2="'+(ly0+lhh)+'" stroke="'+trimHex()+'" stroke-width="1.6"/>';
         }
       }
     } else {
@@ -7920,7 +8038,7 @@ function drawSchematic(){
   }
   function planOpening(w, t0, t1, kind){
     var A = planPoint(w, t0), B = planPoint(w, t1);
-    var fill = kind==="oh" ? GOLD : (kind==="man" ? "#3E4146" : "#CBD5D8");
+    var fill = kind==="oh" ? GOLD : (kind==="man" ? trimHex() : "#CBD5D8");
     var t = openPav ? (kind==="oh" ? 8 : 6) : wallT;
     function jambs(x, y, horiz, len){
       /* jamb lines across the wall band at each end of the opening */
@@ -8119,7 +8237,7 @@ function drawSchematic(){
     } else if(it.kind==="oh"){
       out += '<rect x="'+lgX+'" y="'+(cy-3)+'" width="22" height="6" fill="'+GOLD+'"/>';
     } else if(it.kind==="man"){
-      out += '<rect x="'+lgX+'" y="'+(cy-3)+'" width="22" height="6" fill="#3E4146"/>';
+      out += '<rect x="'+lgX+'" y="'+(cy-3)+'" width="22" height="6" fill="'+trimHex()+'" stroke="'+INK+'" stroke-width=".6"/>';
     } else if(it.kind==="win"){
       out += '<rect x="'+lgX+'" y="'+(cy-3)+'" width="22" height="6" fill="#CBD5D8" stroke="'+INK+'" stroke-width=".6"/>';
     }
@@ -8395,10 +8513,6 @@ function buildSpec(){
     if(S.insulation==="heated") flags.push({t:"Heated / four-season — adjust cladding strapping, window bucks and trim details for exterior continuous rigid insulation."});
   }
   if(S.roof==="flat") flags.push({t:"Single slope / shed roof — "+flatRoofSpec().framing+", fascia "+flatRoofSpec().fascia_label+" (width tier "+flatRoofSpec().tier+"')."});
-  (function(){ var ms = minRoofSlope();
-    if(ms < 4) flags.push({t:"Low slope (below 4:12) — provide ice & water shield over all roofs sloped less than 4:12."});
-    if(ms < 2) flags.push({t:"Slope below 2:12 — 2-ply SBS modified bitumen or EPDM / TPO membrane roofing; asphalt shingles not permitted below 2:12."});
-  })();
   if(S.roof==="gable" && S.vaulted) flags.push({t:"Scissor trusses, " + (vaultPitchOf() || "") + ":12 ceiling — confirm insulation depth."});
   if(S.roof==="gable" && S.atticStorage) flags.push({t:"Attic storage trusses — confirm attic floor live load and access."});
   if(S.type==="pavilion" && S.pavilionMode==="enclosed") flags.push({t:"Enclosed pool house / cabana — T6 enclosed pool house SKU; walls, windows and doors per enclosed pavilion template."});
@@ -9253,8 +9367,9 @@ function t3doorTexture(kind, wft, hft, size){
       g.strokeRect(0, 0, cw, ch);
       g.fillStyle = "#1E2024"; g.fillRect(0, ch - Math.max(8, Math.round(px * 0.14)), cw, Math.max(8, Math.round(px * 0.14)));
     } else if(kind === "man"){
-      g.fillStyle = "#43474D"; g.fillRect(0, 0, cw, ch);
-      g.fillStyle = "#EAE6DE"; g.fillRect(10, 10, cw - 20, ch - 16);
+      var manTrim = trimHex(), manDark = lumHex(manTrim) < 0.45;
+      g.fillStyle = manTrim; g.fillRect(0, 0, cw, ch);
+      g.fillStyle = manTrim; g.fillRect(10, 10, cw - 20, ch - 16);
       /* Upper glass lite */
       var gx = cw * 0.19, gy = ch * 0.10, gw = cw * 0.62, gh = ch * 0.36;
       g.fillStyle = "#4A5E70"; g.fillRect(gx, gy, gw, gh);
@@ -9262,20 +9377,21 @@ function t3doorTexture(kind, wft, hft, size){
       g.beginPath(); g.moveTo(gx, gy); g.lineTo(gx + gw * 0.5, gy); g.lineTo(gx, gy + gh); g.closePath(); g.fill();
       g.strokeStyle = "#9BA0A6"; g.lineWidth = 3; g.strokeRect(gx, gy, gw, gh);
       /* Lower recessed panel */
-      g.fillStyle = "#DDD7CD"; g.fillRect(cw * 0.19, ch * 0.54, cw * 0.62, ch * 0.34);
-      g.strokeStyle = "rgba(90,85,78,0.45)"; g.lineWidth = 2; g.strokeRect(cw * 0.19, ch * 0.54, cw * 0.62, ch * 0.34);
+      g.fillStyle = manDark ? "rgba(255,255,255,0.10)" : "rgba(0,0,0,0.06)"; g.fillRect(cw * 0.19, ch * 0.54, cw * 0.62, ch * 0.34);
+      g.strokeStyle = manDark ? "rgba(255,255,255,0.45)" : "rgba(28,30,33,0.40)"; g.lineWidth = 2; g.strokeRect(cw * 0.19, ch * 0.54, cw * 0.62, ch * 0.34);
       /* Threshold */
       g.fillStyle = "#7D8186"; g.fillRect(0, ch - 8, cw, 8);
     } else {
-      g.fillStyle = "#F4F2EE"; g.fillRect(0, 0, cw, ch);
+      var winTrim = trimHex();
+      g.fillStyle = winTrim; g.fillRect(0, 0, cw, ch);
       var m = Math.round(0.20 * px);
       g.fillStyle = "#495E72"; g.fillRect(m, m, cw - 2 * m, ch - 2 * m);
       g.fillStyle = "rgba(220,235,248,0.30)";
       g.beginPath(); g.moveTo(m, m); g.lineTo(cw * 0.45, m); g.lineTo(m, ch * 0.72); g.closePath(); g.fill();
       if(winDims(size).lites !== 1){
-        g.fillStyle = "#F4F2EE"; g.fillRect(cw / 2 - 4, m, 8, ch - 2 * m);
+        g.fillStyle = winTrim; g.fillRect(cw / 2 - 4, m, 8, ch - 2 * m);
       }
-      g.strokeStyle = "#7C7972"; g.lineWidth = 3; g.strokeRect(m, m, cw - 2 * m, ch - 2 * m);
+      g.strokeStyle = lumHex(winTrim) < 0.45 ? "rgba(255,255,255,0.35)" : "#7C7972"; g.lineWidth = 3; g.strokeRect(m, m, cw - 2 * m, ch - 2 * m);
     }
   });
   var t = new THREE.CanvasTexture(c);
@@ -10090,15 +10206,15 @@ function drawClay(){
         }
       } else if(kind==="man"){
         var mh = y1;
-        var SLAB = "#3B3E43";
+        var SLAB = trimHex();
         face(rect(a, b, 0, mh, IN), SLAB, {lw:1.1, stroke:"#1E2023", bias:0.06});
         /* half-glass lite with inner sash */
         var gx0 = a+0.4, gx1 = b-0.4, gy0 = mh*0.55, gy1 = mh-0.4;
-        face(rect(gx0-0.1, gx1+0.1, gy0-0.1, gy1+0.1, IN+0.003), "#D9D6D0", {lw:0.8, stroke:"#1E2023", bias:0.068});
+        face(rect(gx0-0.1, gx1+0.1, gy0-0.1, gy1+0.1, IN+0.003), trimHex(), {lw:0.8, stroke:"#1E2023", bias:0.068});
         glassPane(gx0, gx1, gy0, gy1, IN+0.005);
-        dl(P3((gx0+gx1)/2, gy0, IN+0.008), P3((gx0+gx1)/2, gy1, IN+0.008), "#D9D6D0", 1.1);
+        dl(P3((gx0+gx1)/2, gy0, IN+0.008), P3((gx0+gx1)/2, gy1, IN+0.008), trimHex(), 1.1);
         /* recessed lower panel */
-        face(rect(a+0.45, b-0.45, 0.55, mh*0.46, IN+0.003), "#43474D", {lw:0.9, stroke:"#23262A", bias:0.07});
+        face(rect(a+0.45, b-0.45, 0.55, mh*0.46, IN+0.003), mixHex(trimHex(), lumHex(trimHex()) < 0.45 ? "#FFFFFF" : "#000000", 0.10), {lw:0.9, stroke:lumHex(trimHex()) < 0.45 ? "rgba(255,255,255,0.45)" : "#23262A", bias:0.07});
         dl(P3(a+0.45, mh*0.46, IN+0.008), P3(b-0.45, mh*0.46, IN+0.008), "#5C6168", 1.0);
         dl(P3(a+0.45, 0.55, IN+0.008), P3(a+0.45, mh*0.46, IN+0.008), "#5C6168", 1.0);
         /* lever handle */
@@ -10110,13 +10226,13 @@ function drawClay(){
       } else {
         var sill = y0, wh = y1 - y0;
         /* sash frame */
-        face(rect(a, b, sill, y1, IN), "#F3F1EC", {lw:1.0, stroke:"#6E6A63", bias:0.06});
+        face(rect(a, b, sill, y1, IN), trimHex(), {lw:1.0, stroke:"#6E6A63", bias:0.06});
         var sx0 = a+0.22, sx1 = b-0.22, sy0 = sill+0.22, sy1 = y1-0.22;
         glassPane(sx0, sx1, sy0, sy1, IN+0.004);
         /* sash inner frame strokes + centre mullion + meeting rail */
         var midx = (a+b)/2, midy = (sill+y1)/2;
         /* UNO-69: two-lite = vertical centre mullion; 4'x2' transom = single lite */
-        if(winDims(it.size).lites !== 1) dl(P3(midx, sy0, IN+0.008), P3(midx, sy1, IN+0.008), "#F3F1EC", 2.0);
+        if(winDims(it.size).lites !== 1) dl(P3(midx, sy0, IN+0.008), P3(midx, sy1, IN+0.008), trimHex(), 2.0);
         /* projecting sill (+0.12' proud) with underside shadow line */
         var so = 0.12, ext = 0.12;
         face([P3(a-TW3c()-ext, sill, so), P3(b+TW3c()+ext, sill, so), P3(b+TW3c()+ext, sill, IN), P3(a-TW3c()-ext, sill, IN)], mixHex(trimHex(), "#FFFFFF", 0.05), {lw:0.9, stroke:trimStroke(), bias:0.08});
@@ -10542,11 +10658,11 @@ function lookStripHTML(compact){
     return '<button type="button" class="lk-pill" data-lookroof="'+c[0]+'" aria-pressed="'+(S.roofMaterial===c[0])+'" aria-label="'+esc(c[1])+'"><span class="lk-long">'+esc(c[1])+'</span><span class="lk-short" aria-hidden="true">'+esc(c[2])+'</span></button>';
   }).join('') + '</div>' + (shingleSwitchNote ? '<span class="lk-note" id="shingleSlopeNote">' + shingleSwitchNote + '</span>' : '');
   var dcId = S.doorColor || "trim";
-  h += '<div class="lk-group lk-door"><span class="lk-label">Door Colour</span><span class="door-row">' + DOOR_COLOURS.map(function(c){
+  h += '<div class="lk-group lk-door"><span class="lk-label">Garage Door Colour</span><span class="door-row">' + DOOR_COLOURS.map(function(c){
     var col = c[2] || trimHex();
-    if(c[0]==="trim"){ return '<button type="button" class="door-pill-trim" data-lookdoor="trim" title="Match Trim" aria-label="Door colour: Match Trim" aria-pressed="'+(dcId==="trim")+'"><i style="background:'+col+'"></i>Match Trim</button>'; }
+    if(c[0]==="trim"){ return '<button type="button" class="door-pill-trim" data-lookdoor="trim" title="Match Trim" aria-label="Garage Door Colour: Match Trim" aria-pressed="'+(dcId==="trim")+'"><i style="background:'+col+'"></i>Match Trim</button>'; }
     var cls = "door-sw" + (c[0]==="cedar" ? " door-sw-cedar" : "");
-    return '<button type="button" class="'+cls+'" data-lookdoor="'+c[0]+'" style="background:'+col+'" title="'+esc(c[1])+'" aria-label="Door colour: '+esc(c[1])+'" aria-pressed="'+(dcId===c[0])+'"></button>';
+    return '<button type="button" class="'+cls+'" data-lookdoor="'+c[0]+'" style="background:'+col+'" title="'+esc(c[1])+'" aria-label="Garage Door Colour: '+esc(c[1])+'" aria-pressed="'+(dcId===c[0])+'"></button>';
   }).join('') + '<span class="lk-door-name">'+esc(doorColour()[0]==="trim" ? "" : doorColour()[1])+'</span></span></div>';
   h += '<p class="look-note">Representative preview colours — final cladding &amp; trim colours are chosen with your builder.</p>';
   return h;
@@ -10569,18 +10685,18 @@ function renderLook(){
       var col = c[2] || wallColourHex();
       return '<button type="button" class="swatch fr-trimdot'+(c[0]==="match" ? " fr-match" : "")+'" data-looktrim="'+c[0]+'" style="background:'+col+'" title="Trim: '+esc(c[1])+'" aria-label="Trim: '+esc(c[1])+'" aria-pressed="'+(S.trimColor===c[0])+'"></button>';
     }).join('') + '</span></span>';
-    h += '<span class="fr-group"><span class="fr-label">Door</span><span class="fr-col">';
+    h += '<span class="fr-group"><span class="fr-label">Garage Door</span><span class="fr-col">';
     h += DOOR_COLOURS.map(function(c){
       var col = c[2] || trimHex();
-      if(c[0]==="trim") return '<button type="button" class="door-sw fr-door-trim" data-lookdoor="trim" style="background:'+col+'" title="Door: Match Trim" aria-label="Door colour: Match Trim" aria-pressed="'+(dcId==="trim")+'"><b>T</b></button>';
-      return '<button type="button" class="door-sw'+(c[0]==="cedar" ? " door-sw-cedar" : "")+'" data-lookdoor="'+c[0]+'" style="background:'+col+'" title="Door: '+esc(c[1])+'" aria-label="Door colour: '+esc(c[1])+'" aria-pressed="'+(dcId===c[0])+'"></button>';
+      if(c[0]==="trim") return '<button type="button" class="door-sw fr-door-trim" data-lookdoor="trim" style="background:'+col+'" title="Door: Match Trim" aria-label="Garage Door Colour: Match Trim" aria-pressed="'+(dcId==="trim")+'"><b>T</b></button>';
+      return '<button type="button" class="door-sw'+(c[0]==="cedar" ? " door-sw-cedar" : "")+'" data-lookdoor="'+c[0]+'" style="background:'+col+'" title="Door: '+esc(c[1])+'" aria-label="Garage Door Colour: '+esc(c[1])+'" aria-pressed="'+(dcId===c[0])+'"></button>';
     }).join('') + '</span></span>';
     L.innerHTML = h;
     /* Dec 23k (Ryan): phones get 3 tall vertical WALL / TRIM / DOOR buttons + a slide-out colour tray (desktop keeps the dot columns) */
     (function(){
       var doorHex = (typeof doorColourHex==="function") ? doorColourHex() : trimHex();
       var tab = function(k, lab, col){ return '<button type="button" class="fr-mtab" data-mtray="'+k+'" aria-expanded="'+(window.__frTray===k)+'" aria-controls="frTray" aria-label="'+lab+' colour"><span class="fr-mtxt">'+lab+'</span><i class="fr-mdot" style="background:'+col+'"></i></button>'; };
-      var m = '<span class="fr-mtabs">'+tab("wall","Wall",wallColourHex())+tab("trim","Trim",trimHex())+tab("door","Door",doorHex)+'</span>';
+      var m = '<span class="fr-mtabs">'+tab("wall","Wall",wallColourHex())+tab("trim","Trim",trimHex())+tab("door","Garage Door",doorHex)+'</span>';
       var panel = function(k){
         var t = '<div class="fr-tray tr-'+k+'" data-tray="'+k+'" role="group">';
         if(k==="trim"){
@@ -10589,10 +10705,10 @@ function renderLook(){
             return '<span class="fr-cell"><button type="button" class="swatch fr-trimdot'+(c[0]==="match" ? " fr-match" : "")+'" data-looktrim="'+c[0]+'" style="background:'+col+'" title="Trim: '+esc(c[1])+'" aria-label="Trim: '+esc(c[1])+'" aria-pressed="'+(S.trimColor===c[0])+'"></button><small>'+esc(c[0]==="match" ? "Match Wall" : c[1])+'</small></span>';
           }).join('')+'</div>';
         } else if(k==="door"){
-          t += '<div class="fr-tray-h">Door colour</div>';
-          t += '<button type="button" class="fr-matchpill" data-lookdoor="trim" aria-pressed="'+(dcId==="trim")+'" aria-label="Door colour: Match Trim"><i style="background:'+trimHex()+'"></i>Match Trim</button>';
+          t += '<div class="fr-tray-h">Garage Door Colour</div>';
+          t += '<button type="button" class="fr-matchpill" data-lookdoor="trim" aria-pressed="'+(dcId==="trim")+'" aria-label="Garage Door Colour: Match Trim"><i style="background:'+trimHex()+'"></i>Match Trim</button>';
           t += '<div class="fr-tray-grid">'+DOOR_COLOURS.filter(function(c){return c[0]!=="trim";}).map(function(c){
-            return '<span class="fr-cell"><button type="button" class="door-sw'+(c[0]==="cedar" ? " door-sw-cedar" : "")+'" data-lookdoor="'+c[0]+'" style="background:'+c[2]+'" title="Door: '+esc(c[1])+'" aria-label="Door colour: '+esc(c[1])+'" aria-pressed="'+(dcId===c[0])+'"></button><small>'+esc(c[1].split(" ").pop())+'</small></span>';
+            return '<span class="fr-cell"><button type="button" class="door-sw'+(c[0]==="cedar" ? " door-sw-cedar" : "")+'" data-lookdoor="'+c[0]+'" style="background:'+c[2]+'" title="Door: '+esc(c[1])+'" aria-label="Garage Door Colour: '+esc(c[1])+'" aria-pressed="'+(dcId===c[0])+'"></button><small>'+esc(c[1].split(" ").pop())+'</small></span>';
           }).join('')+'</div>';
         } else {
           t += '<div class="fr-tray-h">Wall colour</div><div class="fr-tray-grid">'+EXT_COLOURS.map(function(c){
@@ -11496,8 +11612,6 @@ function updateAccordionSummaries(){
   var sf = $("sumFlags");
   if(sf){
     var msF = minRoofSlope(), fl = [];
-    if(msF < 4) fl.push("Low slope (below 4:12) — provide ice & water shield over all roofs sloped less than 4:12.");
-    if(msF < 2) fl.push("Slope below 2:12 — 2-ply SBS modified bitumen or EPDM / TPO membrane roofing; asphalt shingles not permitted below 2:12.");
     sf.innerHTML = fl.map(function(t){ return '<li class="review">' + esc(t) + '</li>'; }).join("");
     sf.hidden = !fl.length;
   }
@@ -11525,6 +11639,7 @@ function updatePermitStrip(){
   [].forEach.call(document.querySelectorAll('#permitTiers .ps-t'), function(el){
     el.classList.toggle("active", parseInt(el.getAttribute("data-ptier"),10) === info.tier);
   });
+  if(typeof updateQuickPermitTier === "function") updateQuickPermitTier();
 }
 (function(){
   var closeBtn = document.getElementById("mobBannerClose"), bn = document.getElementById("mobBanner");
@@ -11671,7 +11786,7 @@ function encodeShortBuild(o){
   }
   var loV = Number(g("leanOffset")||0) || 0;
   var lwO = g("loftWin");
-  var lwCode = function(v){ return (!v || v==="none") ? 0 : (["4x4","3x4","4x5","4x2"].indexOf(normWinSize(v)) + 1); };
+  var lwCode = function(v){ return (!v || v==="none") ? 0 : (["4x4","3x4","4x5","4x2","24x36","30x48"].indexOf(normWinSize(v)) + 1); };
   var lw1 = (lwO && lwO[1] !== undefined) ? lwCode(lwO[1]) : 2;
   var lw3 = (lwO && lwO[3] !== undefined) ? lwCode(lwO[3]) : 2;
   var dcIdx = Math.max(0, T.doorcols.indexOf(g("doorColor") || "trim"));
@@ -11783,7 +11898,7 @@ function decodeShortBuild(code){
   o.roofPitch = null;
   if(ver === 3 && r.p < r.bits.length && r.get(1) === 1){
     o.leanOffset = r.get(1) ? scGetNudge(r) : 0;
-    var lwc = [null,"4x4","3x4","4x5","4x2"];
+    var lwc = [null,"4x4","3x4","4x5","4x2","24x36","30x48"];
     var c1 = (r.p + 3 <= r.bits.length) ? r.get(3) : 2;
     var c3 = (r.p + 3 <= r.bits.length) ? r.get(3) : 2;
     o.loftWin = {1: lwc[c1] !== undefined ? lwc[c1] : "3x4", 3: lwc[c3] !== undefined ? lwc[c3] : "3x4"};
@@ -12224,6 +12339,31 @@ function updateMtoUI(){
 var MTO_ON_CHANGE = [];
 if($("includeMto")) $("includeMto").addEventListener("change", updateMtoUI);
 
+/* Dec 27 PPS-18: Package & Order bar — strict 2-way sync with the Order modal Project Pro checkbox (#includeMto). */
+function updateQuickOrderBar(){
+  var on = mtoIncluded();
+  var q = $("quickProToggle"); if(q && q.checked !== on) q.checked = on;
+  var t = $("quickOrderTotal"); if(t) t.textContent = mtoTotalLabel();
+  var b = $("quickOrderBtn"); if(b) b.textContent = "Review & Order \u2014 " + mtoTotalLabel();
+}
+function updateQuickPermitTier(){
+  var el = $("quickPermitTier"); if(!el || typeof permitTierInfo !== "function") return;
+  var info = permitTierInfo();
+  el.textContent = "Permit Plans: Tier " + info.tier + " ($" + info.price.toLocaleString() + " + HST)";
+  el.setAttribute("data-tier", String(info.tier));
+}
+if($("quickProToggle")) $("quickProToggle").addEventListener("change", function(){
+  var m = $("includeMto"); if(!m) return;
+  if(m.checked !== this.checked){ m.checked = this.checked; m.dispatchEvent(new Event("change", {bubbles:true})); }
+  updateQuickOrderBar();
+});
+if($("quickOrderBtn")) $("quickOrderBtn").addEventListener("click", function(){
+  var qb = $("quoteBtn"); if(qb) qb.click();
+});
+MTO_ON_CHANGE.push(function(){ updateQuickOrderBar(); });
+updateQuickOrderBar();
+updateQuickPermitTier();
+
 /* Beta: pass include_mto in the Web3Forms payload so beta test requests can be generated with --include-mto. */
 (function(){
   var orig = betaWeb3FormsBody;
@@ -12518,6 +12658,21 @@ if($("includeMto")) $("includeMto").addEventListener("change", updateMtoUI);
     try { window.print = function(){ showNotice(); }; } catch(e2) {}
   }
   window.__printLockNotice = showNotice;
+})();
+</script>
+<script id="quickOrderMobileScript">
+/* Dec 27 PPS-18: on phones the Package & Order bar moves to the top of the scrolling controls pane (below the pinned viewer) so the 3D canvas is not squashed. */
+(function(){
+  var bar=document.getElementById('quickOrderBar'), form=document.querySelector('form#cfg');
+  if(!bar || !form) return;
+  var home=bar.parentNode, next=bar.nextSibling;
+  var mq=window.matchMedia('(max-width:767px)');
+  function place(){
+    if(mq.matches){ if(bar.parentNode!==form) form.insertBefore(bar, form.firstChild); }
+    else if(bar.parentNode!==home){ home.insertBefore(bar, (next && next.parentNode===home) ? next : null); }
+  }
+  if(mq.addEventListener) mq.addEventListener('change', place); else mq.addListener(place);
+  place();
 })();
 </script>
 </body>
