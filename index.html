@@ -2470,10 +2470,10 @@ body.embedded .pe-strip,body.embedded footer.site{display:none}
             <div class="ps-k">Step 3 — Construction-Ready Permit Plans (No Modifications)</div>
             <div class="ps-p" id="permitPrice">$1,195 <span>+ HST</span></div>
           </div>
-          <div class="ps-tier" id="permitTierDesc">Tier 1 · Standard single-storey Garage / Workshop ≤ 1,200 sq ft</div>
+          <div class="ps-tier" id="permitTierDesc">Tier 1 · Frost wall single-storey Garage / Workshop ≤ 1,200 sq ft</div>
           <div class="ps-tiers" id="permitTiers">
-            <div class="ps-t" data-ptier="1"><strong>$1,195 + HST</strong>Standard single-storey ≤ 1,200 sq ft, no lean-to</div>
-            <div class="ps-t" data-ptier="2"><strong>$1,695 + HST</strong>Pole Barns, Lean-To, or 1,200–2,400 sq ft</div>
+            <div class="ps-t" data-ptier="1"><strong>$1,195 + HST</strong>Frost wall single-storey ≤ 1,200 sq ft, no lean-to</div>
+            <div class="ps-t" data-ptier="2"><strong>$1,695 + HST</strong>Pole Barns &amp; Floating Slabs (engineering required), Lean-To, or 1,200–2,400 sq ft</div>
             <div class="ps-t" data-ptier="3"><strong>$2,395 + HST</strong>1.5-Storey Lofts or Ag Shops &gt; 2,400 sq ft</div>
           </div>
           <p class="ps-scope">Construction-ready drawings for the physical building only, exactly as configured (no custom modifications; assumes min. 75 kPa soil bearing). Excludes site plans, lot grading, zoning/planning review, conservation/septic approvals, site visits, municipal permit submission, geotechnical/soil testing, mechanical/electrical design, municipal permit fees, and supplier-engineered roof truss shop drawings. Custom changes &amp; post-issuance support billed at $240/hr + HST (1-hour minimum).</p>
@@ -11503,10 +11503,13 @@ function permitTierInfo(){
   if(S.type==="loft" || S.roof==="loft" || area > 2400){
     return {tier:3, price:2395, label:"Tier 3 · 1.5-Storey Loft or Large Ag / Storage Shop (> 2,400 sq ft)"};
   }
-  if(S.type==="pole" || (S.foundation==="piers" && S.type!=="pavilion") || S.leanTo || area > 1200){
-    return {tier:2, price:1695, label:"Tier 2 · Pole Barn, Lean-To, or single-storey 1,200–2,400 sq ft"};
+  /* Dec 27 (Ryan): Tier 1 is frost wall only; pole barn / post-frame and floating slab (slab-on-grade) require engineering and are minimum Tier 2 */
+  var poleBarn = S.type==="pole" || S.foundation==="piers";
+  var floatingSlab = S.foundation==="slab";
+  if(poleBarn || floatingSlab || S.leanTo || area > 1200){
+    return {tier:2, price:1695, label:"Tier 2 · Pole Barn, Floating Slab, Lean-To, or single-storey 1,200–2,400 sq ft"};
   }
-  return {tier:1, price:1195, label:"Tier 1 · Standard single-storey Garage / Workshop ≤ 1,200 sq ft, no lean-to"};
+  return {tier:1, price:1195, label:"Tier 1 · Frost wall single-storey Garage / Workshop ≤ 1,200 sq ft, no lean-to"};
 }
 function updatePermitStrip(){
   var info = permitTierInfo();
