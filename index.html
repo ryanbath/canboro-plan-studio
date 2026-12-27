@@ -2843,6 +2843,7 @@ body.viewer-only #schematic svg,body.viewer-only #clayCanvas{width:100%;height:1
         </div>
         <div class="sub-label adv-only" id="leanSlopeLabel">Lean-To Slope</div>
         <div class="seg adv-only" id="leanSlopeSeg">
+          <label class="choice"><input type="radio" name="leanSlope" value="0"><span class="box"><span class="t">0:12</span><span class="d">Flat roof</span></span></label>
           <label class="choice"><input type="radio" name="leanSlope" value="0.25"><span class="box"><span class="t">1/4:12</span><span class="d">Flat / membrane</span></span></label>
           <label class="choice"><input type="radio" name="leanSlope" value="1"><span class="box"><span class="t">1:12</span><span class="d">Low-slope metal</span></span></label>
           <label class="choice"><input type="radio" name="leanSlope" value="2"><span class="box"><span class="t">2:12</span><span class="d">Low-slope / standing seam metal</span></span></label>
@@ -5557,14 +5558,31 @@ var SCANDI_PRESETS = [
     doorCount:2, doorSize:"8x8", manDoors:1, windows:3, ohWall:1, manWall:2, winWall:2, ohPos:"center", manPos:"left", winPos:"even"
   }},
   /* Dec 27 (Ryan): 4th Scandinavian preset with a lean-to. 9' frost walls keep the 8'x8' OH doors (door + 16");
-     1:12 lean-to (explicit; auto would pick 1/4:12 on 9' walls) meets the eave cleanly and the ledger underside
+     PPS-38 (Ryan, Dec 27): flat (0:12) lean-to roof with the 8'-0" beam, so the lean-to roof (top 8'-6")
+     comes in under the main-eave gutter (gutter bottom ~8'-6 3/4") on the 9' wall; the ledger underside
      clears the 36"x80" man door and 28"x72" windows on the lean-to wall. */
   {id:"scandi_leanto", name:"Scandi Garage + Lean-To", desc:"24'×30'×9' · Frost · 10' lean-to", cfg:{
     type:"garage", style:"scandi", preset:"custom", width:24, length:30, wallHeight:9, roofPitch:10, scandiPitchTouched:false,
     foundation:"frost", foundationTouched:false, wallType:"2x6", roof:"gable", loftPitch:12, vaulted:false, ceilingPitch:0, ceilingLegacy:false, atticStorage:false, gableShelf:false, flatDir:"1-3", flatSlope:0.25, pavilionMode:"open",
-    leanTo:true, leanWall:2, leanWidth:10, leanLength:30, leanOffset:0, leanSlope:1, leanSlopeTouched:true, leanBeamH:8,
+    leanTo:true, leanWall:2, leanWidth:10, leanLength:30, leanOffset:0, leanSlope:0, leanSlopeTouched:true, leanBeamH:8,
     insulation:"heated", cladding:"metal", stoneSkirt:"none", roofMaterial:"metal", extColor:"darkgrey", trimColor:"black", doorColor:"black",
     doorCount:2, doorSize:"8x8", manDoors:1, windows:3, ohWall:1, manWall:2, winWall:2, ohPos:"center", manPos:"left", winPos:"even"
+  }},
+  /* PPS-38 (Ryan, Dec 27): two more Scandinavian presets so Scandinavian matches the 6 Traditional presets,
+     each showing a different Plan Studio capability: a 1.5-storey loft garage and a single-slope shop. */
+  {id:"scandi_loft", name:"Scandi Loft Garage", desc:"24'×32'×10' · Frost · Loft · 12:12", cfg:{
+    type:"loft", style:"scandi", preset:"custom", width:24, length:32, wallHeight:10, roofPitch:12, scandiPitchTouched:false,
+    foundation:"frost", foundationTouched:false, wallType:"2x6", roof:"loft", loftPitch:12, vaulted:false, ceilingPitch:0, ceilingLegacy:false, atticStorage:false, gableShelf:false, flatDir:"1-3", flatSlope:0.25, pavilionMode:"open",
+    leanTo:false, leanWall:2, leanWidth:10, leanLength:null, leanOffset:0, leanSlope:2, leanSlopeTouched:false, leanBeamH:8,
+    insulation:"heated", cladding:"metal", stoneSkirt:"none", roofMaterial:"metal", extColor:"darkgrey", trimColor:"black", doorColor:"black",
+    doorCount:2, doorSize:"9x8", manDoors:1, windows:2, ohWall:1, manWall:2, winWall:2, ohPos:"center", manPos:"left", winPos:"even"
+  }},
+  {id:"scandi_post", name:"Scandi 3-Bay Post-Frame Shop", desc:"40'×56'×14' \u00b7 Post-frame \u00b7 3 OHDs", cfg:{
+    type:"garage", style:"scandi", preset:"custom", width:40, length:56, wallHeight:14, roofPitch:10, scandiPitchTouched:false,
+    foundation:"piers", foundationTouched:true, wallType:"post", roof:"gable", loftPitch:12, vaulted:false, ceilingPitch:0, ceilingLegacy:false, atticStorage:false, gableShelf:false, flatDir:"1-3", flatSlope:0.25, pavilionMode:"open",
+    leanTo:false, leanWall:2, leanWidth:10, leanLength:null, leanOffset:0, leanSlope:2, leanSlopeTouched:false, leanBeamH:8,
+    insulation:"unheated", cladding:"metal", stoneSkirt:"none", roofMaterial:"metal", extColor:"darkgrey", trimColor:"black", doorColor:"black",
+    doorCount:3, doorSize:"10x10", manDoors:1, windows:3, ohWall:1, manWall:2, winWall:2, ohPos:"center", manPos:"left", winPos:"even"
   }}
 ];
 function activeStarterList(){ return S.style === "scandi" ? SCANDI_PRESETS : STARTER_PRESETS; }
@@ -6526,7 +6544,7 @@ function simpleLeanAutoBeamH(depth, slope){
 }
 function leanBeamH(){ return Math.max(8, S.leanBeamH || 8); }
 function leanOuterH(depth, slope){ return leanBeamH(); }
-function leanLedgerH(depth, slope){ return leanBeamH() + (depth===undefined ? S.leanWidth : depth) * ((slope||S.leanSlope)/12); }
+function leanLedgerH(depth, slope){ return leanBeamH() + (depth===undefined ? S.leanWidth : depth) * (((slope===undefined || slope===null) ? S.leanSlope : slope)/12); }
 function leanAttachAt(beam, depth, slope){ return beam + depth * (slope/12); }
 /* Dec 21 (Ryan) lean-to tie-in rule:
    - attachment at/below the main wall top  -> WALL LEDGER tie-in (terminates against the main wall)
@@ -6564,15 +6582,15 @@ function leanTieInfo(beam, depth, slope){
   return r;
 }
 function leanBeamFits(beam, depth, slope){ return leanTieInfo(beam, depth, slope).ok; }
-function leanSlopeLabel(v){ v = v || S.leanSlope; return (v===0.25 ? "1/4" : String(v)) + ":12"; }
+function leanSlopeLabel(v){ if(v === undefined || v === null || v === "") v = S.leanSlope; if(Number(v) === 0) return "Flat"; return (Number(v)===0.25 ? "1/4" : String(v)) + ":12"; }   /* PPS-38: 0:12 flat lean-to reads "Flat" */
 function leanBestSlope(depth){
   var best = null;
   [4,3,2,1,0.25].forEach(function(sl){ if(best===null && leanBeamFits(8, depth, sl)) best = sl; });
   return best;
 }
 function leanMaxDepth(slope){
-  var sl = (slope||S.leanSlope)/12;
-  var lim = leanMaxAttachFor(slope||S.leanSlope);
+  var sl = (((slope===undefined || slope===null) ? S.leanSlope : slope))/12;
+  var lim = leanMaxAttachFor((slope===undefined || slope===null) ? S.leanSlope : slope);
   return (lim - 8) / sl + 1e-9;
 }
 function leanMinWall(depth, slope){ return 8 + depth * ((slope===undefined ? 0.25 : slope)/12); }
@@ -7872,7 +7890,7 @@ function extraLeanCardHtml(x, i){
   if(lopts.indexOf(x.length) < 0 && x.length) lopts.push(x.length);
   lopts.sort(function(a,b){ return a-b; });
   var lhtml = lopts.map(function(v){ return '<option value="'+v+'"'+(v===x.length?' selected':'')+'>'+v+"'"+(v>=L?' (full wall)':'')+'</option>'; }).join("");
-  var slopes = [[0.25,"1/4:12"],[1,"1:12"],[2,"2:12"],[3,"3:12"],[4,"4:12"]].map(function(s){
+  var slopes = [[0,"0:12 Flat"],[0.25,"1/4:12"],[1,"1:12"],[2,"2:12"],[3,"3:12"],[4,"4:12"]].map(function(s){
     return '<label class="choice"><input type="radio" name="xlSlope'+i+'" data-xl="slope" data-i="'+i+'" value="'+s[0]+'"'+(Math.abs(s[0]-x.slope)<1e-9?' checked':'')+'><span class="box"><span class="t">'+s[1]+'</span></span></label>';
   }).join("");
   var sp = withLeanSlot(i, function(){ return leanSpanFt(S.leanWall); });
@@ -7917,7 +7935,7 @@ function leanCompactRowHtml(i){
   lopts.sort(function(a,b){ return a-b; });
   var lhtml = lopts.map(function(v){ return '<option value="'+v+'"'+(v===x.length?' selected':'')+'>'+v+"'"+(v>=L?' (full)':'')+'</option>'; }).join("");
   var shtml = withLeanSlot(i, function(){
-    return [[0.25,"1/4:12"],[1,"1:12"],[2,"2:12"],[3,"3:12"],[4,"4:12"]].map(function(s){
+    return [[0,"0:12 Flat"],[0.25,"1/4:12"],[1,"1:12"],[2,"2:12"],[3,"3:12"],[4,"4:12"]].map(function(s){
       var dis = leanMaxDepth(s[0]) < 8 - 1e-9;
       return '<option value="'+s[0]+'"'+(Math.abs(s[0]-x.slope)<1e-9?' selected':'')+(dis?' disabled':'')+'>'+s[1]+'</option>';
     }).join("");
@@ -8230,10 +8248,14 @@ function drawSchematic(){
       out += '<rect x="'+o.x+'" y="'+ym+'" width="'+o.w+'" height="'+o.h+'" fill="'+trimHex()+'" stroke="'+INK+'" stroke-width="1.2"/>';
       /* Dec 27 Ryan: Scandinavian = full-glass man door (full-height lite, slim perimeter stile/rail frame in trim colour) */
       if(S.style === "scandi"){
-        var fgx = o.x + o.w*0.12, fgw = o.w*0.76;
-        out += '<rect class="scandi-full-glass-door" x="'+fgx+'" y="'+(ym + o.h*0.045)+'" width="'+fgw+'" height="'+(o.h*0.91)+'" fill="#CBD5D8" stroke="#E9ECEC" stroke-width=".8"/>';
-        out += '<line x1="'+(fgx + fgw*0.18)+'" y1="'+(ym + o.h*0.80)+'" x2="'+(fgx + fgw*0.62)+'" y2="'+(ym + o.h*0.14)+'" stroke="#E9ECEC" stroke-width="1.2" opacity=".7"/>';
-        out += '<rect x="'+(o.x+o.w*0.80)+'" y="'+(ym+o.h*0.44)+'" width="'+Math.max(1.2, o.w*0.05)+'" height="'+(o.h*0.16)+'" rx="1" fill="#C9CDD1" stroke="#5A5E63" stroke-width=".5"/>';
+        /* PPS-38 (Ryan, Dec 27): real full-lite door proportions on the 36"x80" slab - 6" stiles + 6" top rail, 10-1/2" bottom rail */
+        var fgS = o.w * (6 / 36), fgT = o.h * (6 / 80), fgB = o.h * (10.5 / 80);
+        var fgx = o.x + fgS, fgw = o.w - 2 * fgS, fgy = ym + fgT, fgh = o.h - fgT - fgB;
+        out += '<rect class="scandi-full-glass-door" x="'+fgx+'" y="'+fgy+'" width="'+fgw+'" height="'+fgh+'" fill="#CBD5D8" stroke="#E9ECEC" stroke-width=".8"/>';
+        out += '<rect class="scandi-full-glass-lite-frame" x="'+(fgx + o.w*0.02)+'" y="'+(fgy + o.w*0.02)+'" width="'+(fgw - o.w*0.04)+'" height="'+(fgh - o.w*0.04)+'" fill="none" stroke="#9FB0B6" stroke-width=".6" opacity=".8"/>';
+        out += '<line x1="'+(fgx + fgw*0.18)+'" y1="'+(fgy + fgh*0.80)+'" x2="'+(fgx + fgw*0.62)+'" y2="'+(fgy + fgh*0.14)+'" stroke="#E9ECEC" stroke-width="1.2" opacity=".7"/>';
+        var fgHW = Math.max(1.2, o.w * (1.75 / 36));
+        out += '<rect class="scandi-full-glass-handle" x="'+(o.x + o.w - fgS/2 - fgHW/2)+'" y="'+(ym+o.h*0.44)+'" width="'+fgHW+'" height="'+(o.h*0.16)+'" rx="1" fill="#C9CDD1" stroke="#5A5E63" stroke-width=".5"/>';
       } else {
       /* v1.8: 36" x 80" half-glass man door — upper half-lite, solid lower panel, handle */
       var gx = o.x + o.w*0.16, gw = o.w*0.68;
@@ -10539,12 +10561,16 @@ function t3doorTexture(kind, wft, hft, size, opId){
       /* Dec 27 Ryan: Scandinavian full-glass man door */
       var fgTrim = trimHex();
       g.fillStyle = fgTrim; g.fillRect(0, 0, cw, ch);
-      var fgx2 = cw * 0.12, fgy2 = ch * 0.045, fgw2 = cw * 0.76, fgh2 = ch * 0.90;
+      /* PPS-38 (Ryan, Dec 27): real full-lite proportions - 6" stiles + 6" top rail, 10-1/2" bottom rail on 36"x80" */
+      var fgx2 = cw * (6 / 36), fgy2 = ch * (6 / 80), fgw2 = cw * (24 / 36), fgh2 = ch * (63.5 / 80);
       g.fillStyle = "#4A5E70"; g.fillRect(fgx2, fgy2, fgw2, fgh2);
       g.fillStyle = "rgba(215,232,245,0.26)";
       g.beginPath(); g.moveTo(fgx2 + fgw2 * 0.15, fgy2 + fgh2); g.lineTo(fgx2 + fgw2 * 0.60, fgy2); g.lineTo(fgx2 + fgw2 * 0.78, fgy2); g.lineTo(fgx2 + fgw2 * 0.33, fgy2 + fgh2); g.closePath(); g.fill();
       g.strokeStyle = "#9BA0A6"; g.lineWidth = 3; g.strokeRect(fgx2, fgy2, fgw2, fgh2);
-      g.fillStyle = "#C9CDD1"; g.fillRect(cw * 0.905, ch * 0.44, cw * 0.045, ch * 0.15);
+      var fgIns3 = Math.max(2, cw * (0.6 / 36));
+      g.strokeStyle = "rgba(20,26,32,0.45)"; g.lineWidth = Math.max(1.5, cw * (0.25 / 36)); g.strokeRect(fgx2 + fgIns3, fgy2 + fgIns3, fgw2 - 2 * fgIns3, fgh2 - 2 * fgIns3);
+      var fgHW3 = cw * (1.75 / 36);
+      g.fillStyle = "#C9CDD1"; g.fillRect(cw * (33 / 36) - fgHW3 / 2, ch * 0.44, fgHW3, ch * 0.15);   /* pull centred on the 6" latch stile */
       g.fillStyle = "#7D8186"; g.fillRect(0, ch - 8, cw, 8);
     } else if(kind === "man"){
       var manTrim = trimHex(), manDark = lumHex(manTrim) < 0.45;
@@ -11116,6 +11142,11 @@ function t3build(){
         for(var sl37 = 0; sl37 < leanTotalCount(); sl37++){
           loadLeanSlot(sl37);
           if(S.leanTo && S.leanWall === sd[0]){
+            /* PPS-38 (Ryan, Dec 27): a flat lean-to roof that finishes below the main-eave gutter does not hide it,
+               so keep the main gutter running above the lean-to (flat roof comes in under the gutter). */
+            var ltTop38 = leanLedgerH() + 0.5;
+            var gBot38 = gTop - GH;
+            if(leanTieInfo().tie === "wall" && ltTop38 <= gBot38 - 0.02) continue;
             var sp37 = leanSpanFt(sd[0]);
             var zA37 = sd[0] === 2 ? Ln - sp37.s1 : sp37.s0;
             var zB37 = sd[0] === 2 ? Ln - sp37.s0 : sp37.s1;
@@ -11476,7 +11507,8 @@ function drawClay(){
         face(rect(a, b, 0, mh, IN), SLAB, {lw:1.1, stroke:"#1E2023", bias:0.06});
         /* Dec 27 Ryan: Scandinavian = full-glass man door (full-height lite, slim perimeter frame in trim colour) */
         if(S.style === "scandi"){
-          var fx0 = a+0.22, fx1 = b-0.22, fy0 = 0.22, fy1 = mh-0.22;
+          /* PPS-38: 6" stiles + 6" top rail, 10-1/2" bottom rail */
+          var fx0 = a+0.5, fx1 = b-0.5, fy0 = 10.5/12, fy1 = mh-0.5;
           glassPane(fx0, fx1, fy0, fy1, IN+0.005);
           dl(P3(fx0 + (fx1-fx0)*0.18, fy0 + (fy1-fy0)*0.18, IN+0.008), P3(fx0 + (fx1-fx0)*0.62, fy0 + (fy1-fy0)*0.82, IN+0.008), "rgba(233,236,236,0.55)", 1.2);
         } else {
@@ -12155,7 +12187,7 @@ function leanRafterDepthIn(proj){
   return 11.25;
 }
 function leanRafterVertFt(proj, slope){
-  return (leanRafterDepthIn(proj) / 12) / Math.cos(Math.atan((slope || 0.25) / 12));
+  return (leanRafterDepthIn(proj) / 12) / Math.cos(Math.atan(((slope === undefined || slope === null) ? 0.25 : slope) / 12));
 }
 function leanLedgerGeom(beam, depth, slope){
   beam = beam === undefined ? leanBeamH() : Math.max(8, beam || 8);
@@ -12960,7 +12992,7 @@ var SC_T = {
   types:["garage","pole","loft","ag","pavilion","shop"],
   presets:["custom","1car","2car","25car","3car","studio","loft1","loft2","loft3","pb1","pb2","pb3","rv","ag1","ag2","ag3","pv1","pv2","pv3"],
   orients:["gable","eave"], founds:["slab","frost","piers"], walls:["2x4","2x6","post"], roofs:["gable","hip","loft","flat"],
-  flatdirs:["1-3","3-1","4-2","2-4"], slopes:[0.25,1,2,3,4], insul:["unheated","seasonal","heated"],
+  flatdirs:["1-3","3-1","4-2","2-4"], slopes:[0,0.25,1,2,3,4], insul:["unheated","seasonal","heated"],
   clads:["siding_h","bnb","metal","board_batten","metal_v","corrugated"], skirts:["none","stone36"], roofmats:["metal","shingles"],
   exts:["white","clay","grey","darkgrey","blue","green","brown","red"], trims:["black","white","match"], doorcols:["trim","black","charcoal","white","cedar","bronze"], pavs:["open","enclosed"],
   poss:["center","left","right","even"], kinds:["oh","man","win"],
@@ -13501,8 +13533,8 @@ function applyBuild(o){
   clearAutoRemovedOps();
   if(opsMemIn && typeof opsMemIn === "object") pendingOpsMemU75 = opsMemIn;
   if(S.type==="pavilion") S.starterPreset = "";   /* Open Pavilion starter preset removed */
-  else if(S.roof==="loft") S.starterPreset = "loft_barn";
-  else if(S.foundation==="piers") S.starterPreset = "pole_barn";
+  else if(S.roof==="loft") S.starterPreset = (S.style === "scandi") ? "scandi_loft" : "loft_barn";   /* PPS-38 */
+  else if(S.foundation==="piers") S.starterPreset = (S.style === "scandi") ? "scandi_post" : "pole_barn";   /* PPS-38 */
   else if(S.leanTo) S.starterPreset = (S.style === "scandi") ? "scandi_leanto" : "garage_leanto";   /* PPS-33: keep the 4th Scandi preset highlighted on reload / shared link */
   else if(S.preset==="studio" || (S.insulation==="heated" && S.doorCount===0 && S.wallType!=="post")) S.starterPreset = "backyard_studio";
   else if(S.width===16 && S.length===24 && S.doorCount===1) S.starterPreset = "workshop";
