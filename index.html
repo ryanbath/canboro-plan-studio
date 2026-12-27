@@ -2599,6 +2599,7 @@ body.embedded .pe-strip,body.embedded footer.site{display:none}
         <label class="f"><span>Province</span><input type="text" id="qProvince" autocomplete="address-level1" placeholder="ON" value="ON" maxlength="20"></label>
         <label class="f"><span>Postal Code <span class="req">*</span></span><input type="text" id="qPostal" autocomplete="postal-code" placeholder="e.g., L3B 3W6" required></label>
         <input type="hidden" id="qAddress">
+        <label class="f full"><span>Contractor / Referred By (Optional)</span><input type="text" id="qContractor" name="contractor_referral" autocomplete="organization" maxlength="120" placeholder="Contractor or builder name (if referred or pricing this project)"></label>
         <label class="f full"><span>Project Notes (optional)</span><textarea id="qNotes" placeholder="Anything else we should know about your project?"></textarea></label>
       </div>
       <p class="err" id="qErr" hidden>Please fill in your name, phone, email, street address, city and postal code.</p>
@@ -5202,7 +5203,7 @@ var MUNICIPALITIES = [
   ["niagara", "Niagara Region", [["welland","Welland",1],["pelham","Pelham",1],["fonthill","Fonthill",1],["stcatharines","St. Catharines",1],["notl","Niagara-on-the-Lake",1],["niagarafalls","Niagara Falls",1],["lincoln","Lincoln",1],["westlincoln","West Lincoln",1],["wainfleet","Wainfleet",1],["forterie","Fort Erie",1],["portcolborne","Port Colborne",1],["thorold","Thorold",1],["grimsby","Grimsby",1]]],
   ["other", "Other Ontario", [["hamilton","Hamilton",1],["burlington","Burlington",1],["oakville","Oakville",1],["brantford","Brantford",2],["haldimand","Haldimand County",1],["kw","Kitchener-Waterloo",2],["guelph","Guelph",2],["london","London",2],["milton","Milton",2],["toronto","Toronto",1],["other","Other Ontario Municipality",null]]]
 ];
-var Q = { name:"", phone:"", email:"", address:"", street:"", city:"", province:"ON", postal:"", municipality:"", notes:"" };
+var Q = { name:"", phone:"", email:"", address:"", street:"", city:"", province:"ON", postal:"", municipality:"", notes:"", contractor:"" };
 /* Dec 23: structured project address (street, city, province, postal) with fallback to an older single address string */
 function composeAddress(q){
   q = q || Q;
@@ -8366,6 +8367,7 @@ function quoteRequestPayload(){
     municipality_group: mi ? (MUNICIPALITIES[0][2].some(function(m){return m[0]===mi.id;}) ? "Niagara Region" : "Other Ontario") : null,
     snow_load_tier: mi ? snowTierTag(mi.tier) : (Q.municipality ? snowTierTag(null) : null),
     project_notes: Q.notes || null,
+    contractor_referral: Q.contractor || null,
     build_code: quoteBuildInfo().code || null,
     build_url: quoteBuildInfo().url || null,
     submitted: false
@@ -11100,6 +11102,7 @@ function readQuoteForm(){
   Q.street = $("qStreet").value.trim(); Q.city = $("qCity").value.trim(); Q.province = $("qProvince").value.trim() || "ON"; Q.postal = $("qPostal").value.trim().toUpperCase(); if($("qPostal").value !== Q.postal && document.activeElement !== $("qPostal")) $("qPostal").value = Q.postal;
   Q.address = composeAddress(Q); $("qAddress").value = Q.address;
   Q.municipality = municipalityFromCity(Q.city); Q.notes = $("qNotes").value.trim();   /* derived from City */
+  Q.contractor = $("qContractor") ? $("qContractor").value.trim() : "";   /* Dec 27: optional contractor / referred by (never validated) */
 }
 function refreshModalSummary(){ readQuoteForm(); $("modalKv").innerHTML = kvHtml(summaryRows()); renderInternal(); }
 $("quoteBtn").addEventListener("click", function(){
@@ -11110,7 +11113,7 @@ $("quoteBtn").addEventListener("click", function(){
   $("quoteModal").scrollTop = 0;
   var mb = $("quoteModal").querySelector(".m-body"); if(mb) mb.scrollTop = 0; var qm=$("quoteModal"); if(qm) qm.scrollTop=0;
 });
-["qName","qPhone","qEmail","qStreet","qCity","qProvince","qPostal","qNotes"].forEach(function(id){
+["qName","qPhone","qEmail","qStreet","qCity","qProvince","qPostal","qNotes","qContractor"].forEach(function(id){
   $(id).addEventListener("input", function(){ $(id).classList.remove("invalid"); refreshModalSummary(); });
   $(id).addEventListener("change", refreshModalSummary);
 });
@@ -11125,6 +11128,7 @@ function quoteMailto(payload){
     "Name: " + (payload.contact.full_name || "") + "\nPhone: " + (payload.contact.phone || "") + "\nEmail: " + (payload.contact.email || "") +
     "\nProject address: " + (payload.contact.project_address || "") + "\nOntario municipality: " + (payload.contact.municipality || "") +
     (payload.contact.project_notes ? "\nNotes: " + payload.contact.project_notes : "") +
+    (payload.contact.contractor_referral ? "\nContractor / Referred By: " + payload.contact.contractor_referral : "") +
     "\n\nBUILDING\n" + quoteSummaryText().split("\n").filter(function(l){ return !/^(Project Title|Owner Name\(s\)|Full Name|Phone|Email|Project Address|Ontario Municipality|Project Notes|Build Code|Build Link)/.test(l); }).join("\n") +
     "\n\nThank you.";
   return "mailto:info@canboro.com?subject=" + encodeURIComponent(subject.replace(/\s+/g," ").trim()) + "&body=" + encodeURIComponent(body);
@@ -11140,7 +11144,7 @@ function buildQuotePayload(){
     spec_version: spec.spec_version,
     submitted_at: new Date().toISOString(),
     build_code: c.build_code, build_url: c.build_url,
-    contact: { full_name: c.full_name, phone: c.phone, email: c.email, project_address: c.project_address, addr_street: c.addr_street, addr_city: c.addr_city, addr_province: c.addr_province, addr_postal: c.addr_postal, municipality: c.municipality, municipality_group: c.municipality_group, snow_load_tier: c.snow_load_tier, project_notes: c.project_notes },
+    contact: { full_name: c.full_name, phone: c.phone, email: c.email, project_address: c.project_address, addr_street: c.addr_street, addr_city: c.addr_city, addr_province: c.addr_province, addr_postal: c.addr_postal, municipality: c.municipality, municipality_group: c.municipality_group, snow_load_tier: c.snow_load_tier, project_notes: c.project_notes, contractor_referral: c.contractor_referral },
     building_summary: { building_type: summary["Building Type"], size: summary["Size"] },
     summary: summary,
     spec: spec
@@ -11262,6 +11266,8 @@ function betaTestRequestText(){
     "MUNICIPALITY: " + oneLine((function(){ var mi = null; try { mi = municipalityInfo(Q.municipality); } catch(e){} return mi ? mi.name : Q.municipality; })()),
     "PROJECT_TITLE: " + oneLine(Q.projTitle),
     "NOTES: " + oneLine(Q.notes),
+    "CONTRACTOR_REFERRAL: " + oneLine(Q.contractor),
+    "Referred By / Contractor: " + oneLine(Q.contractor),
     "BETA_CONFIDENTIALITY_AGREED: " + ($("betaAgree") && $("betaAgree").checked ? "YES" : "NO")
   ].join("\n");
 }
