@@ -6925,7 +6925,20 @@ function sameWallLayout(L, nOh, ohW, nMan, manPos, ohPos){
 }
 /* ================= v2.0 per-wall openings model ================= */
 var OP_UID = 1;
-function mkOp(kind, pos, size){ var o = {id: OP_UID++, kind: kind, pos: pos || "center", nudgeFt: 0}; if(kind==="oh"){ o.size = size || "8x8"; o.windows = ohStyleDefaultWindows(); } if(kind==="man"){ o.glass = S.style === "scandi" ? "full" : "half"; } if(kind==="win"){ o.size = normWinSize(size); o.hi = false; } return o; }
+/* PPS-40: man-door swing (plan view). L/R = hinge side as seen from OUTSIDE facing the wall. Default Out - Left (exit doors swing out). */
+var DOOR_SWINGS = ["out-L","out-R","in-L","in-R"];
+var DOOR_SWING_LABELS = {"out-L":"Out \u00b7 Left","out-R":"Out \u00b7 Right","in-L":"In \u00b7 Left","in-R":"In \u00b7 Right"};
+function normSwing(v){ return DOOR_SWINGS.indexOf(v) >= 0 ? v : "out-L"; }
+function manDoorSwing(op){ return normSwing(op && op.swing); }
+/* PPS-40: compact plan window type tag */
+function winPlanTag(sz){
+  sz = normWinSize(sz);
+  if(sz === "4x2") return "AWN";
+  if(sz === "24x36" || sz === "30x48") return "CSMT";
+  if(sz === "3x4" || sz === "4x4" || sz === "4x5") return "CSMT";
+  return "FIX";
+}
+function mkOp(kind, pos, size){ var o = {id: OP_UID++, kind: kind, pos: pos || "center", nudgeFt: 0}; if(kind==="oh"){ o.size = size || "8x8"; o.windows = ohStyleDefaultWindows(); } if(kind==="man"){ o.glass = S.style === "scandi" ? "full" : "half"; o.swing = "out-L"; } if(kind==="win"){ o.size = normWinSize(size); o.hi = false; } return o; }
 function sizeDims(id){ var L=DOOR_SIZES.concat(DOOR_SIZES_7); for(var i=0;i<L.length;i++) if(L[i][0]===id) return {w:L[i][1], h:L[i][2]}; return {w:8,h:8}; }
 function emptyOps(){ return {1:[],2:[],3:[],4:[]}; }
 /* Build per-wall openings from the legacy count/wall/position fields (defaults, presets). */
@@ -9197,48 +9210,115 @@ function drawSchematic(){
     if(w===2) return {x: px1, y: py1 - t*pScale, horiz:false};
     return {x: px0, y: py0 + t*pScale, horiz:false};
   }
-  function planOpening(w, t0, t1, kind){
+  function planOpening(w, t0, t1, kind, it){
     var A = planPoint(w, t0), B = planPoint(w, t1);
-    var fill = kind==="oh" ? GOLD : (kind==="man" ? trimHex() : "#CBD5D8");
     var t = openPav ? (kind==="oh" ? 8 : 6) : wallT;
-    function jambs(x, y, horiz, len){
-      /* jamb lines across the wall band at each end of the opening */
-      if(horiz){ out += '<line x1="'+x+'" y1="'+y+'" x2="'+x+'" y2="'+(y+t)+'" stroke="'+INK+'" stroke-width="1"/>'; }
-      else { out += '<line x1="'+x+'" y1="'+y+'" x2="'+(x+t)+'" y2="'+y+'" stroke="'+INK+'" stroke-width="1"/>'; }
+    var opObj = (it && typeof opByIdV27 === "function") ? opByIdV27(w, it.id) : null;
+    /* local frame: u = unit vector along the wall in the direction of increasing t (t is measured from the
+       LEFT as seen from OUTSIDE facing the wall); n = unit vector pointing INTO the building */
+    var U = (w===1) ? [1,0] : (w===3) ? [-1,0] : (w===2) ? [0,-1] : [0,1];
+    var N = (w===1) ? [0,-1] : (w===3) ? [0,1] : (w===2) ? [-1,0] : [1,0];
+    var horiz = A.horiz;
+    /* outer face coordinate (perpendicular axis) */
+    var outer = (w===1) ? py1 : (w===3) ? py0 : (w===2) ? px1 : px0;
+    var perp0 = openPav ? outer + N[horiz ? 1 : 0] * (-t/2) : outer;
+    /* band start on perpendicular axis = min of outer and inner */
+    var bandStart;
+    if(horiz){ bandStart = openPav ? outer - t/2 : ((w===1) ? py1 - t : py0); }
+    else { bandStart = openPav ? outer - t/2 : ((w===2) ? px1 - t : px0); }
+    var innerFace = outer + (N[horiz ? 1 : 0]) * t;   /* interior face of the wall band */
+    if(openPav) innerFace = outer + (N[horiz ? 1 : 0]) * (t/2);
+    function P(tp, d){ var Q = planPoint(w, tp); return [Q.x + N[0]*d, Q.y + N[1]*d]; }
+    function f(v){ return (+v).toFixed(2); }
+    function ln(p, q, stroke, sw, dash, cls){
+      out += '<line'+(cls?' class="'+cls+'"':'')+' x1="'+f(p[0])+'" y1="'+f(p[1])+'" x2="'+f(q[0])+'" y2="'+f(q[1])+'" stroke="'+stroke+'" stroke-width="'+sw+'"'+(dash?' stroke-dasharray="'+dash+'"':'')+' stroke-linecap="butt"/>';
     }
-    if(A.horiz){
-      var xa = Math.min(A.x,B.x), xb = Math.max(A.x,B.x);
-      var yy = openPav ? ((w===1) ? py1 - t/2 : py0 - t/2) : ((w===1) ? py1 - t : py0);
-      out += '<rect x="'+xa+'" y="'+yy+'" width="'+(xb-xa)+'" height="'+t+'" fill="#FFFFFF"/>';
-      if(kind==="win"){
-        out += '<rect x="'+xa+'" y="'+yy+'" width="'+(xb-xa)+'" height="'+t+'" fill="'+fill+'"/>';
-        out += '<line x1="'+xa+'" y1="'+(yy+t/2)+'" x2="'+xb+'" y2="'+(yy+t/2)+'" stroke="'+INK+'" stroke-width=".8"/>';
-      } else if(kind==="oh"){
-        out += '<rect x="'+xa+'" y="'+(yy+t*0.3)+'" width="'+(xb-xa)+'" height="'+(t*0.4)+'" fill="'+fill+'"/>';
-      } else {
-        out += '<rect x="'+xa+'" y="'+(yy+t*0.35)+'" width="'+(xb-xa)+'" height="'+(t*0.3)+'" fill="'+fill+'"/>';
-      }
-      jambs(xa, yy, true); jambs(xb, yy, true);
-      out += '<line x1="'+xa+'" y1="'+yy+'" x2="'+xb+'" y2="'+yy+'" stroke="'+INK+'" stroke-width=".7"/><line x1="'+xa+'" y1="'+(yy+t)+'" x2="'+xb+'" y2="'+(yy+t)+'" stroke="'+INK+'" stroke-width=".7"/>';
+    var tL = Math.min(t0, t1), tR = Math.max(t0, t1);
+    var a0 = P(tL, 0), a1 = P(tR, 0);
+    /* clear the wall cavity cleanly across the full wall band */
+    if(horiz){
+      out += '<rect class="plan-op-clear" x="'+f(Math.min(a0[0],a1[0]))+'" y="'+f(bandStart)+'" width="'+f(Math.abs(a1[0]-a0[0]))+'" height="'+f(t)+'" fill="#FFFFFF"/>';
     } else {
-      var ya = Math.min(A.y,B.y), yb = Math.max(A.y,B.y);
-      var xx = openPav ? ((w===2) ? px1 - t/2 : px0 - t/2) : ((w===2) ? px1 - t : px0);
-      out += '<rect x="'+xx+'" y="'+ya+'" width="'+t+'" height="'+(yb-ya)+'" fill="#FFFFFF"/>';
-      if(kind==="win"){
-        out += '<rect x="'+xx+'" y="'+ya+'" width="'+t+'" height="'+(yb-ya)+'" fill="'+fill+'"/>';
-        out += '<line x1="'+(xx+t/2)+'" y1="'+ya+'" x2="'+(xx+t/2)+'" y2="'+yb+'" stroke="'+INK+'" stroke-width=".8"/>';
-      } else if(kind==="oh"){
-        out += '<rect x="'+(xx+t*0.3)+'" y="'+ya+'" width="'+(t*0.4)+'" height="'+(yb-ya)+'" fill="'+fill+'"/>';
-      } else {
-        out += '<rect x="'+(xx+t*0.35)+'" y="'+ya+'" width="'+(t*0.3)+'" height="'+(yb-ya)+'" fill="'+fill+'"/>';
+      out += '<rect class="plan-op-clear" x="'+f(bandStart)+'" y="'+f(Math.min(a0[1],a1[1]))+'" width="'+f(t)+'" height="'+f(Math.abs(a1[1]-a0[1]))+'" fill="#FFFFFF"/>';
+    }
+    /* jamb lines */
+    ln(P(tL, 0), P(tL, (innerFace-outer)*(N[horiz?1:0])), INK, 1.1);
+    ln(P(tR, 0), P(tR, (innerFace-outer)*(N[horiz?1:0])), INK, 1.1);
+    var dIn = (innerFace - outer) * (N[horiz?1:0]);   /* signed distance outer->inner along perp axis, expressed as depth along N */
+    if(kind === "win"){
+      /* architectural window: sill / glazing double line across the opening + frame lines at both faces */
+      var g1 = dIn*0.36, g2 = dIn*0.64;
+      ln(P(tL, 0), P(tR, 0), INK, 0.9, null, "plan-win-face");
+      ln(P(tL, dIn), P(tR, dIn), INK, 0.9, null, "plan-win-face");
+      ln(P(tL, g1), P(tR, g1), "#3E6E8E", 1.1, null, "plan-win-glass");
+      ln(P(tL, g2), P(tR, g2), "#3E6E8E", 1.1, null, "plan-win-glass");
+      var sz = (it && it.size) || (opObj && opObj.size) || "4x4";
+      sz = (typeof normWinSize === "function") ? normWinSize(sz) : sz;
+      var tag = winPlanTag(sz);
+      var postPad = (S.foundation === "piers") ? Math.max(4.5, Math.min(8, 0.46*pScale)) : 0;
+      var tc = P((tL+tR)/2, dIn + postPad + 15);
+      var tw = measureText(tag, 15) + 10;
+      out += '<g class="plan-win-tag" data-win-tag="'+tag+'"><rect x="'+f(tc[0]-tw/2)+'" y="'+f(tc[1]-9)+'" width="'+f(tw)+'" height="18" rx="4" fill="#FFFFFF" fill-opacity=".92" stroke="#3E6E8E" stroke-width=".8"/>';
+      out += '<text x="'+f(tc[0])+'" y="'+f(tc[1]+5)+'" font-size="15" font-weight="600" fill="#234E6B" text-anchor="middle" letter-spacing=".4">'+tag+'</text></g>';
+    } else if(kind === "oh"){
+      /* overhead door: thin door slab line in the opening + dashed raised-panel footprint & tracks into the bay */
+      ln(P(tL, dIn*0.5), P(tR, dIn*0.5), "#8A6A2E", 2.2, null, "plan-oh-slab");
+      var dh = 8;
+      try { var sd = sizeDims((it && it.size) || (opObj && opObj.size) || S.doorSize); if(sd && sd.h) dh = sd.h; } catch(e){}
+      var depthFt = Math.max(8, Math.min(10, dh));
+      var roomFt = ((w===1 || w===3) ? S.length : S.width) - 1.5;
+      depthFt = Math.max(2, Math.min(depthFt, roomFt));
+      var dep = depthFt * pScale;
+      var inset = Math.min(3, (tR-tL)*pScale*0.04);
+      var q1 = P(tL, dIn), q2 = P(tR, dIn), q3 = P(tR, dIn + dep), q4 = P(tL, dIn + dep);
+      out += '<polygon class="plan-oh-track" data-oh-depth-ft="'+depthFt+'" points="'+f(q1[0])+','+f(q1[1])+' '+f(q2[0])+','+f(q2[1])+' '+f(q3[0])+','+f(q3[1])+' '+f(q4[0])+','+f(q4[1])+'" fill="#FBF6EC" fill-opacity=".7" stroke="#8A6A2E" stroke-width="1.2" stroke-dasharray="6 4" stroke-linejoin="miter"/>';
+      /* horizontal tracks just inside each jamb */
+      var tr = Math.min(0.5*pScale, (tR-tL)*pScale*0.08);
+      var trT = tr / pScale;
+      ln(P(tL + trT, dIn + 1), P(tL + trT, dIn + dep - 1), "#8A6A2E", 1, "4 3", "plan-oh-rail");
+      ln(P(tR - trT, dIn + 1), P(tR - trT, dIn + dep - 1), "#8A6A2E", 1, "4 3", "plan-oh-rail");
+      /* raised-panel division lines across the footprint */
+      var nPan = Math.max(2, Math.round((tR-tL)/2.2));
+      for(var pk=1; pk<nPan; pk++){
+        var tp = tL + (tR-tL)*pk/nPan;
+        ln(P(tp, dIn + dep*0.12), P(tp, dIn + dep*0.88), "#C9A867", 0.8, "3 3", "plan-oh-panel");
       }
-      jambs(xx, ya, false); jambs(xx, yb, false);
-      out += '<line x1="'+xx+'" y1="'+ya+'" x2="'+xx+'" y2="'+yb+'" stroke="'+INK+'" stroke-width=".7"/><line x1="'+(xx+t)+'" y1="'+ya+'" x2="'+(xx+t)+'" y2="'+yb+'" stroke="'+INK+'" stroke-width=".7"/>';
+      var ow = (tR-tL)*pScale;
+      if(ow > 46 && dep > 40){
+        var oc = P((tL+tR)/2, dIn + dep*0.5);
+        out += '<text class="plan-oh-label" x="'+f(oc[0])+'" y="'+f(oc[1]+5)+'" font-size="15" font-weight="600" fill="#8A6A2E" text-anchor="middle" letter-spacing=".5">OHD</text>';
+      }
+    } else {
+      /* man door: threshold line + leaf + 90 degree swing arc */
+      ln(P(tL, dIn*0.5), P(tR, dIn*0.5), "#9A9690", 0.8, null, "plan-man-threshold");
+      var sw = manDoorSwing(opObj);
+      var hingeLeft = sw.charAt(sw.length-1) === "L";
+      var outward = sw.indexOf("out") === 0;
+      var th = hingeLeft ? tL : tR;
+      var dir = hingeLeft ? 1 : -1;          /* closed leaf runs from hinge toward the other jamb */
+      var leafFt = (tR - tL);
+      var sgn = outward ? -1 : 1;            /* open leaf direction along N */
+      var H = P(th, dIn*0.5);
+      var C = [H[0] + U[0]*dir*leafFt*pScale, H[1] + U[1]*dir*leafFt*pScale];
+      var O = [H[0] + N[0]*sgn*leafFt*pScale, H[1] + N[1]*sgn*leafFt*pScale];
+      var R = leafFt * pScale;
+      var pts = [];
+      for(var k=0;k<=14;k++){
+        var ang = (k/14) * Math.PI/2;
+        var vx = (C[0]-H[0])*Math.cos(ang) + (O[0]-H[0])*Math.sin(ang);
+        var vy = (C[1]-H[1])*Math.cos(ang) + (O[1]-H[1])*Math.sin(ang);
+        pts.push(f(H[0]+vx)+','+f(H[1]+vy));
+      }
+      out += '<g class="plan-door-swing" data-swing="'+sw+'" data-op-id="'+(it ? it.id : '')+'">';
+      out += '<polyline class="plan-door-arc" points="'+pts.join(' ')+'" fill="none" stroke="#3E4146" stroke-width="1" stroke-dasharray="3 2.5"/>';
+      out += '<line class="plan-door-leaf" x1="'+f(H[0])+'" y1="'+f(H[1])+'" x2="'+f(O[0])+'" y2="'+f(O[1])+'" stroke="#1C1E21" stroke-width="2.6" stroke-linecap="square"/>';
+      out += '<circle class="plan-door-hinge" cx="'+f(H[0])+'" cy="'+f(H[1])+'" r="1.8" fill="#1C1E21"/>';
+      out += '</g>';
     }
   }
   if(!pavilion){
     [1,2,3,4].forEach(function(w){
-      (LAY.walls[w]||[]).forEach(function(it){ planOpening(w, it.a, it.b, it.kind); });
+      (LAY.walls[w]||[]).forEach(function(it){ planOpening(w, it.a, it.b, it.kind, it); });
     });
   }
   /* lean-to in plan on its chosen wall */
@@ -9493,8 +9573,15 @@ function drawSchematic(){
         var bx = parseFloat(bg.getAttribute("data-bx")), by = parseFloat(bg.getAttribute("data-by"));
         if(isFinite(bx) && isFinite(by)) bg.setAttribute("transform", "rotate(-90 " + bx.toFixed(1) + " " + by.toFixed(1) + ")");
       });
+      Array.prototype.forEach.call(wrap.querySelectorAll(".plan-win-tag"), function(tg){
+        var rc = tg.querySelector("rect"); if(!rc) return;
+        var tcx = parseFloat(rc.getAttribute("x")) + parseFloat(rc.getAttribute("width")) / 2;
+        var tcy = parseFloat(rc.getAttribute("y")) + parseFloat(rc.getAttribute("height")) / 2;
+        tg.setAttribute("transform", "rotate(-90 " + tcx.toFixed(1) + " " + tcy.toFixed(1) + ")");
+      });
       Array.prototype.forEach.call(wrap.querySelectorAll("text"), function(tx){
         if(tx.closest && tx.closest(".plan-badge")) return;
+        if(tx.closest && tx.closest(".plan-win-tag")) return;   /* PPS-40: whole tag counter-rotates below */
         var curT = tx.getAttribute("transform") || "";
         if(curT.indexOf("rotate(-90)") >= 0) return;
         var xx = parseFloat(tx.getAttribute("x")), yy = parseFloat(tx.getAttribute("y"));
@@ -9628,7 +9715,7 @@ function drawSchematic(){
       placePlanLegendSide(svg, pg);
       var bb = planGroupBox(pg);
       if(!(bb && bb.width > 1 && bb.height > 1)) throw new Error("plan bbox unavailable");
-      var pad = Math.max(12, 0.045 * Math.max(bb.width, bb.height));   /* PPS-27: tight fit, no forced 0..W / split..vbH canvas */
+      var pad = Math.max(30, 0.075 * Math.max(bb.width, bb.height));   /* PPS-40: generous breathing room so wall pills & dims never clip (incl. 90 deg rotated plan) */
       var x0v = bb.x - pad, y0v = bb.y - pad;
       var x1v = bb.x + bb.width + pad, y1v = bb.y + bb.height + pad;
       svg.setAttribute("data-planvb", [x0v, y0v, x1v - x0v, y1v - y0v].map(function(v){ return (+v.toFixed(2)); }).join(" "));
@@ -10001,8 +10088,21 @@ function renderStep3(){
       var hiOn = !!o.hi;
       winHiCtl = '<div class="op-winhi"><span class="op-ohwin-label" id="winHiLbl'+o.id+'">Transom Height</span><span class="oh-win-seg" role="group" aria-labelledby="winHiLbl'+o.id+'"><button type="button" data-winhi="'+o.id+'" data-hi="0" aria-pressed="'+(!hiOn?'true':'false')+'">Standard</button><button type="button" data-winhi="'+o.id+'" data-hi="1" aria-pressed="'+(hiOn?'true':'false')+'">High (2\' down)</button></span></div>';
     }
-    return '<div class="op-row'+(o.kind==="oh"?' op-row-oh':'')+'" data-op="'+o.id+'"><span class="op-name"><i style="background:'+colors[o.kind]+'"></i>'+names[o.kind]+(counts[o.kind]>1 || rows.filter(function(x){return x.kind===o.kind;}).length>1 ? ' '+counts[o.kind] : '')+'</span>'+sizeCell+'<span class="op-nudge">'+ordBtns+'<span class="op-shift"><button type="button" data-opnudge="'+o.id+'" data-dir="-1" aria-label="Nudge 6 inches left" title="Nudge 6&quot; left">◀ 6"</button><button type="button" data-opnudge="'+o.id+'" data-dir="1" aria-label="Nudge 6 inches right" title="Nudge 6&quot; right">6" ▶</button></span>'+centerBtn+''+(o.kind==="oh" ? '' : '<span class="op-off'+(o.nudgeFt ? '' : ' is-zero')+'" aria-hidden="'+(o.nudgeFt ? 'false' : 'true')+'">'+(o.nudgeFt ? fmtNudgeV27(o.nudgeFt) : '+0"')+'</span>')+ohWinInline+'</span>'+winHiCtl+(o.kind==="oh" && o.nudgeFt ? '<span class="op-off op-off-oh">'+fmtNudgeV27(o.nudgeFt)+'</span>' : '')+'<span class="op-pos" role="group" aria-label="Position">'+pos+'</span><button type="button" class="op-x" data-opdel="'+o.id+'" aria-label="Remove" title="Remove">×</button></div>';
+    var swingCtl = "";
+    if(o.kind === "man"){
+      var swCur = manDoorSwing(o);
+      swingCtl = '<div class="op-swing"><button type="button" class="op-swing-btn" data-opswing="'+o.id+'" data-swing="'+swCur+'" aria-label="Door swing: '+DOOR_SWING_LABELS[swCur]+'. Click to cycle swing direction" title="Cycle door swing: Out \u00b7 Left, Out \u00b7 Right, In \u00b7 Left, In \u00b7 Right"><span class="op-swing-ico" aria-hidden="true">'+swingIconSVG(swCur)+'</span><span class="op-swing-txt">Swing: '+DOOR_SWING_LABELS[swCur]+'</span><span class="op-swing-cyc" aria-hidden="true">\u21bb</span></button></div>';
+    }
+    return '<div class="op-row'+(o.kind==="oh"?' op-row-oh':'')+(o.kind==="man"?' op-row-man':'')+'" data-op="'+o.id+'"><span class="op-name"><i style="background:'+colors[o.kind]+'"></i>'+names[o.kind]+(counts[o.kind]>1 || rows.filter(function(x){return x.kind===o.kind;}).length>1 ? ' '+counts[o.kind] : '')+'</span>'+sizeCell+'<span class="op-nudge">'+ordBtns+'<span class="op-shift"><button type="button" data-opnudge="'+o.id+'" data-dir="-1" aria-label="Nudge 6 inches left" title="Nudge 6&quot; left">◀ 6"</button><button type="button" data-opnudge="'+o.id+'" data-dir="1" aria-label="Nudge 6 inches right" title="Nudge 6&quot; right">6" ▶</button></span>'+centerBtn+''+(o.kind==="oh" ? '' : '<span class="op-off'+(o.nudgeFt ? '' : ' is-zero')+'" aria-hidden="'+(o.nudgeFt ? 'false' : 'true')+'">'+(o.nudgeFt ? fmtNudgeV27(o.nudgeFt) : '+0"')+'</span>')+ohWinInline+'</span>'+winHiCtl+(o.kind==="oh" && o.nudgeFt ? '<span class="op-off op-off-oh">'+fmtNudgeV27(o.nudgeFt)+'</span>' : '')+'<span class="op-pos" role="group" aria-label="Position">'+pos+'</span>'+swingCtl+'<button type="button" class="op-x" data-opdel="'+o.id+'" aria-label="Remove" title="Remove">×</button></div>';
   }).join("");
+}
+function swingIconSVG(sw){
+  var left = sw.charAt(sw.length-1) === "L", outw = sw.indexOf("out") === 0;
+  /* wall horizontal; outside = up. hinge at left or right end */
+  var hx = left ? 3 : 21, ox = left ? 21 : 3;
+  var ly = outw ? 3 : 21;
+  var sweep = (left !== outw) ? 1 : 0;
+  return '<svg viewBox="0 0 24 24" width="22" height="22"><line x1="1" y1="12" x2="23" y2="12" stroke="#B7B2A8" stroke-width="2"/><path d="M'+ox+' 12 A18 18 0 0 '+sweep+' '+hx+' '+ly+'" fill="none" stroke="#6B4E16" stroke-width="1.2" stroke-dasharray="2 2"/><line x1="'+hx+'" y1="12" x2="'+hx+'" y2="'+ly+'" stroke="#1C1E21" stroke-width="2.2"/></svg>';
 }
 function fmtNudgeV27(v){
   var sign = v > 0 ? "+" : "−", a = Math.abs(v), f = Math.floor(a), inch = Math.round((a-f)*12);
@@ -10192,6 +10292,18 @@ document.addEventListener("click", function(e){
     if(g){ S.ops[g.w] = S.ops[g.w].filter(function(o){ return o!==g.o; }); step3Note = ""; render(); }
     return;
   }
+});
+document.addEventListener("click", function(e){
+  var t = e.target.closest ? e.target.closest("[data-opswing]") : null;
+  if(!t) return;
+  var fs = findOp(parseInt(t.getAttribute("data-opswing"), 10));
+  if(!fs || fs.o.kind !== "man") return;
+  var cur = DOOR_SWINGS.indexOf(manDoorSwing(fs.o));
+  fs.o.swing = DOOR_SWINGS[(cur + 1) % DOOR_SWINGS.length];
+  if(S.starterPreset) S.starterPreset = "";
+  render();
+  var again = document.querySelector('[data-opswing="'+fs.o.id+'"]');
+  if(again && t === document.activeElement || true){ try{ if(again) again.focus({preventScroll:true}); }catch(x){} }
 });
 document.addEventListener("change", function(e){
   var t = e.target;
@@ -12259,11 +12371,11 @@ function lookStripHTML(compact){
     var shortL = c[0]==="siding_h" ? "Horizontal" : (c[0]==="bnb" ? "Bd & Batten" : (c[0]==="metal" ? "Vert. Metal" : (c[0]==="corrugated" ? "Corrugated" : full)));
     return '<button type="button" class="lk-pill" data-lookclad="'+c[0]+'" aria-pressed="'+(S.cladding===c[0])+'" aria-label="'+esc(full)+'"><span class="lk-long">'+esc(full)+'</span><span class="lk-short" aria-hidden="true">'+esc(shortL)+'</span></button>';
   }).join('') + '</div>';
-  h += '<div class="lk-break" aria-hidden="true"></div><div class="lk-group lk-ext"><span class="lk-label">Exterior Colour</span><span class="sw-row">' + EXT_COLOURS.map(function(c){
+  h += '<div class="lk-break" aria-hidden="true"></div><div class="lk-group lk-ext"><span class="lk-label">Exterior Colour <span class="lk-sel">\u2014 '+esc(extColourLabel())+'</span></span><span class="sw-row">' + EXT_COLOURS.map(function(c){
     var nm = c[0]==="clay" ? "Off White (default)" : c[1];
     return '<button type="button" class="swatch" data-lookcolour="'+c[0]+'" style="background:'+c[2]+'" title="'+esc(nm)+'" aria-label="'+esc(nm)+'" aria-pressed="'+(S.extColor===c[0])+'"></button>';
   }).join('') + '<span class="sw-name">'+esc(extColourLabel())+'</span></span></div>';
-  h += '<div class="lk-group lk-trim"><span class="lk-label">Trim</span>' + TRIM_COLOURS.map(function(c){
+  h += '<div class="lk-group lk-trim"><span class="lk-label">Trim <span class="lk-sel">\u2014 '+esc(trimLabel())+'</span></span>' + TRIM_COLOURS.map(function(c){
     var col = c[2] || wallColourHex();
     return '<button type="button" class="trim-pill" data-looktrim="'+c[0]+'" aria-pressed="'+(S.trimColor===c[0])+'" aria-label="Trim: '+c[1]+'"><i style="background:'+col+'"></i><span class="lk-long">'+c[1]+'</span><span class="lk-short" aria-hidden="true">'+(c[0]==="match" ? "Match" : c[1])+'</span></button>';
   }).join('') + '</div>';
@@ -12271,7 +12383,7 @@ function lookStripHTML(compact){
     return '<button type="button" class="lk-pill" data-lookroof="'+c[0]+'" aria-pressed="'+(S.roofMaterial===c[0])+'" aria-label="'+esc(c[1])+'"><span class="lk-long">'+esc(c[1])+'</span><span class="lk-short" aria-hidden="true">'+esc(c[2])+'</span></button>';
   }).join('') + '</div>' + (shingleSwitchNote ? '<span class="lk-note" id="shingleSlopeNote">' + shingleSwitchNote + '</span>' : '');
   var dcId = S.doorColor || "trim";
-  h += '<div class="lk-group lk-door"><span class="lk-label">Garage Door Colour</span><span class="door-row">' + DOOR_COLOURS.map(function(c){
+  h += '<div class="lk-group lk-door"><span class="lk-label">Garage Door Colour <span class="lk-sel">\u2014 '+esc(doorColourLabel())+'</span></span><span class="door-row">' + DOOR_COLOURS.map(function(c){
     var col = c[2] || trimHex();
     if(c[0]==="trim"){ return '<button type="button" class="door-pill-trim" data-lookdoor="trim" title="Match Trim" aria-label="Garage Door Colour: Match Trim" aria-pressed="'+(dcId==="trim")+'"><i style="background:'+col+'"></i>Match Trim</button>'; }
     var cls = "door-sw" + (c[0]==="cedar" ? " door-sw-cedar" : "");
@@ -13522,7 +13634,18 @@ function encodeShortBuild(o){
     if(!mgDiff && !hiAny) return null;
     return { mg: mgDiff ? mg : null, hi: hiAny ? hi : null };
   }
-  if(ver === 2 && (pps36TailBits() || pps39TailData())) w.put(0, 1);
+  function pps40SwingData(){
+    var opsE = o.ops; if(!opsE) return null;
+    var arr = [], diff = false;
+    [1,2,3,4].forEach(function(wall){ (opsE[wall] || opsE[String(wall)] || []).forEach(function(op){
+      if(op.k !== "man") return;
+      var v = normSwing(op.swing);
+      if(v !== "out-L") diff = true;
+      arr.push(DOOR_SWINGS.indexOf(v));
+    }); });
+    return (diff && arr.length) ? arr : null;
+  }
+  if(ver === 2 && (pps36TailBits() || pps39TailData() || pps40SwingData())) w.put(0, 1);
   /* Dec 24 ceiling pitch tail (after everything else; old codes have only zero padding here):
      0 = legacy / flat, 10 = 2:12 vault, 11 = 4:12 vault */
   var cpE = (g("roof") === "gable") ? Number(g("ceilingPitch") || 0) : 0;
@@ -13553,7 +13676,8 @@ function encodeShortBuild(o){
   (function(){
     var bits = pps36TailBits();
     var t39 = pps39TailData();
-    if(!bits && !t39) return;
+    var sw40 = pps40SwingData();
+    if(!bits && !t39 && !sw40) return;
     if(!xlE.length){
       if(ver === 3 && !hasV4) w.put(0, 1);
       if(g("vaulted") && !(cpE === 2 || cpE === 4)) w.put(0, 1);
@@ -13571,6 +13695,13 @@ function encodeShortBuild(o){
       if(t39.mg) t39.mg.forEach(function(v){ w.put(v, 2); });
       w.put(t39.hi ? 1 : 0, 1);
       if(t39.hi) t39.hi.forEach(function(v){ w.put(v, 1); });
+    } else if(sw40) {
+      w.put(0, 1); /* PPS-40: explicit "no PPS-39 tail" so the swing tail stays aligned */
+    }
+    /* PPS-40: man-door swing tail: marker 1 + 2 bits per man door (walls 1..4, list order): 0=out-L 1=out-R 2=in-L 3=in-R */
+    if(sw40){
+      w.put(1, 1);
+      sw40.forEach(function(v){ w.put(v, 2); });
     }
   })();
   var body=[ver].concat(w.bytes());
@@ -13727,6 +13858,16 @@ function decodeShortBuild(code){
         });
       }
     }
+    /* PPS-40: man-door swing tail (follows the PPS-39 marker bit, whether or not that tail is present) */
+    if(o.ops && r.p < r.bits.length && r.get(1) === 1){
+        [1,2,3,4].forEach(function(wall){
+          (o.ops[String(wall)] || o.ops[wall] || []).forEach(function(x){
+            if(x.k === "man" && r.p + 2 <= r.bits.length){
+              x.swing = DOOR_SWINGS[r.get(2)] || "out-L";
+            }
+          });
+        });
+      }
   }
   return o;
 }
@@ -13763,7 +13904,7 @@ function buildStateNow(){
   BUILD_KEYS.forEach(function(k){ if(S[k] !== undefined) o[k] = S[k]; });
   o.extraLeans = (S.leanTo ? extraLeans() : []).map(function(x){ var c = {wall:x.wall, width:x.width, length:(x.length === undefined ? null : x.length), offset:Number(x.offset)||0, slope:x.slope, slopeTouched:!!x.slopeTouched, beamH:x.beamH}; if(typeof x.want === "number" && x.length !== null && x.length !== undefined && x.length >= wallLen(x.wall) && x.want < wallLen(x.wall)) c.want = x.want; return c; });
   o.ops = {};
-  [1,2,3,4].forEach(function(w){ o.ops[w] = ((S.ops && S.ops[w]) || []).map(function(op){ var x = {k: op.kind, p: op.pos || "center"}; if(op.kind==="oh"){ x.s = op.size || S.doorSize; x.win = ohDoorWindowsOn(op); } if(op.kind==="man" && op.glass) x.glass = op.glass; if(op.kind==="win"){ x.s = normWinSize(op.size); if(op.hi) x.hi = true; } if(op.nudgeFt) x.n = op.nudgeFt; return x; }); });
+  [1,2,3,4].forEach(function(w){ o.ops[w] = ((S.ops && S.ops[w]) || []).map(function(op){ var x = {k: op.kind, p: op.pos || "center"}; if(op.kind==="oh"){ x.s = op.size || S.doorSize; x.win = ohDoorWindowsOn(op); } if(op.kind==="man" && op.glass) x.glass = op.glass; if(op.kind==="man" && op.swing && op.swing !== "out-L") x.swing = normSwing(op.swing); if(op.kind==="win"){ x.s = normWinSize(op.size); if(op.hi) x.hi = true; } if(op.nudgeFt) x.n = op.nudgeFt; return x; }); });
   return o;
 }
 function buildCodeNow(){ return encodeShortBuild(buildStateNow()); }
@@ -13877,6 +14018,7 @@ function sanitizeBuild(o){
         var item = { k: kind, p: buildOneOf(x.p, ["left","center","right"], "center") };
         if(kind === "oh"){ item.s = knownOhSize(x.s) ? x.s : buildOneOf(x.s, T.ohsizes, d.doorSize); if(x.win === true || x.win === false) item.win = x.win; }
         if(kind === "win") item.s = normWinSize(x.s);
+        if(kind === "man" && DOOR_SWINGS.indexOf(x.swing) >= 0) item.swing = x.swing;
         if(typeof x.n === "number" && isFinite(x.n)) item.n = Math.max(-20, Math.min(20, x.n));
         return item;
       }).filter(Boolean);
@@ -13892,7 +14034,7 @@ function applyBuild(o){
   BUILD_KEYS.forEach(function(k){ if(o[k] !== undefined) S[k] = o[k]; });
   if(o.ops){
     var ops = emptyOps();
-    [1,2,3,4].forEach(function(w){ (o.ops[w] || []).forEach(function(x){ var op = mkOp(x.k, x.p, x.s); if(typeof x.n==="number") op.nudgeFt = x.n; if(x.k==="oh" && (x.win===true || x.win===false)) op.windows = x.win; if(x.k==="man" && (x.glass==="full" || x.glass==="half" || x.glass==="solid")) op.glass = x.glass; if(x.k==="win" && x.hi) op.hi = true; ops[w].push(op); }); });
+    [1,2,3,4].forEach(function(w){ (o.ops[w] || []).forEach(function(x){ var op = mkOp(x.k, x.p, x.s); if(typeof x.n==="number") op.nudgeFt = x.n; if(x.k==="oh" && (x.win===true || x.win===false)) op.windows = x.win; if(x.k==="man" && (x.glass==="full" || x.glass==="half" || x.glass==="solid")) op.glass = x.glass; if(x.k==="man" && x.swing) op.swing = normSwing(x.swing); if(x.k==="win" && x.hi) op.hi = true; ops[w].push(op); }); });
     S.ops = ops; S.opsRebuild = false;
   } else { S.ops = null; S.opsRebuild = true; }
   clearAutoRemovedOps();
@@ -15043,6 +15185,57 @@ body.viewer-only #elevSvg .edit-hit > rect, body.viewer-only #elevSvg .edit-hit 
 #clayCanvas.pps30-hover{cursor:pointer}
 .pps30-flash{outline:2px solid #D0AC68 !important;outline-offset:2px;box-shadow:0 0 0 6px rgba(208,172,104,.26) !important;border-radius:8px;transition:outline-color .2s ease, box-shadow .2s ease}
 @media (prefers-reduced-motion: reduce){ #elevSvg .edit-hit > rect, #elevSvg .edit-hit > polygon{transition:none} }
+
+/* ===== PPS-40: Exterior Materials panel redesign (2-column spec grid, inline selected names, non-overlapping swatches) ===== */
+#pvLook.look-strip{
+  display:grid;
+  grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);
+  gap:16px 24px;
+  padding:16px;
+  align-items:start;
+  background:var(--surface);
+}
+#pvLook > .lk-break, #pvLook > .lk-div-tr{display:none !important}
+#pvLook > .lk-group{display:flex;flex-direction:column;align-items:flex-start;gap:8px;width:auto;min-width:0;margin:0;padding:0}
+#pvLook > .lk-clad{grid-column:1;grid-row:1;order:0}
+#pvLook > .lk-roof{grid-column:2;grid-row:1;order:0;margin-left:0}
+#pvLook > .lk-ext{grid-column:1;grid-row:2;order:0}
+#pvLook > .lk-trim{grid-column:2;grid-row:2;order:0}
+#pvLook > .lk-door{grid-column:1 / -1;grid-row:3;order:0}
+#pvLook > .lk-note{grid-column:1 / -1;order:0}
+#pvLook > .look-note{grid-column:1 / -1;order:0;margin:0;text-align:left;padding:8px 0 0;border-top:1px solid var(--line);background:transparent}
+#pvLook .lk-label{display:block;flex:none;width:auto;margin:0 0 4px;line-height:16px}
+#pvLook .lk-sel{color:var(--ink);font-weight:600;letter-spacing:.02em;text-transform:none}
+#pvLook .lk-group > button{margin:0}
+#pvLook .lk-clad, #pvLook .lk-roof, #pvLook .lk-trim{flex-direction:row;flex-wrap:wrap;align-items:center;column-gap:8px;row-gap:8px}
+#pvLook .lk-clad > .lk-label, #pvLook .lk-roof > .lk-label, #pvLook .lk-trim > .lk-label{flex:1 0 100%;margin-bottom:0}
+#pvLook .sw-row, #pvLook .door-row, #pvLook .lk-ext .sw-row, #pvLook .lk-door .door-row{
+  display:flex;flex-wrap:wrap;align-items:center;gap:0 8px;width:auto;max-width:100%;
+}
+#pvLook .swatch, #pvLook .door-sw{margin:0 !important;margin-inline:0 !important}
+#pvLook .sw-name, #pvLook .lk-door-name{display:none !important}
+#pvLook .lk-door .door-pill-trim{margin-right:4px}
+#pvLook .lk-ext, #pvLook .lk-trim, #pvLook .lk-door{padding-top:12px;border-top:1px solid var(--line)}
+@media (max-width:767px){
+  #pvLook.look-strip{grid-template-columns:minmax(0,1fr);gap:12px;padding:12px}
+  #pvLook > .lk-clad, #pvLook > .lk-roof, #pvLook > .lk-ext, #pvLook > .lk-trim, #pvLook > .lk-door{grid-column:1;grid-row:auto}
+  #pvLook > .lk-roof{padding-top:12px;border-top:1px solid var(--line)}
+}
+/* PPS-40: man door swing cycle button */
+.op-swing{grid-column:1 / -1;display:flex;align-items:center;gap:8px}
+.op-swing-btn{display:inline-flex;align-items:center;gap:8px;min-height:var(--tap);padding:0 12px;border:1px solid var(--border);border-radius:var(--r-pill);background:var(--white);color:var(--ink);font-size:var(--t-label);line-height:20px;font-weight:600;cursor:pointer;white-space:nowrap}
+.op-swing-btn:hover{border-color:var(--ink);background:var(--surface)}
+.op-swing-btn:focus-visible{outline:2px solid var(--gold-deep);outline-offset:2px}
+.op-swing-ico{display:inline-flex;width:22px;height:22px}
+.op-swing-cyc{color:var(--gold-deep);font-weight:600;font-size:16px}
+/* PPS-40: opening size dropdown wide enough for full labels (e.g. 28" x 72" Single-Lite) */
+@media (min-width:768px){
+  .op-row{grid-template-columns:minmax(0,1fr) minmax(200px,260px) var(--tap)}
+  .op-row.op-row-man{grid-template-columns:minmax(0,1fr) minmax(150px,190px) var(--tap)}
+  .op-row.op-row-man .op-size{min-width:150px;max-width:190px}
+  .op-row .op-size{width:100%;min-width:200px;max-width:260px;justify-self:end}
+  .op-row.op-row-oh .op-size{justify-self:stretch;max-width:none;min-width:0}
+}
 </style>
 <script id="pps30ClickToEdit">
 /* PPS-30: click any building element in Plan / Wall 1-4 / 3D to jump to its builder control. */
