@@ -5726,6 +5726,7 @@ function applyStarterPreset(id){
   var sp = list.filter(function(x){ return x.id===id; })[0];
   if(!sp) return;
   S.starterPreset = id;
+  setAgStarterActive(id === "ag_barn" || id === "ag_shop_leanto"); /* PPS-40b */
   if(sp.custom){
     if(S.type==="pavilion") S.type = "garage";
     render();
@@ -6925,11 +6926,63 @@ function sameWallLayout(L, nOh, ohW, nMan, manPos, ohPos){
 }
 /* ================= v2.0 per-wall openings model ================= */
 var OP_UID = 1;
-/* PPS-40: man-door swing (plan view). L/R = hinge side as seen from OUTSIDE facing the wall. Default Out - Left (exit doors swing out). */
+/* PPS-40: man-door swing (plan view). L/R = hinge side as seen from OUTSIDE facing the wall. Default from defaultManDoorSwing(state) (OBC 2024). */
+/* PPS-40b (Ryan, Dec 27: "per obc"): default man-door swing follows OBC 2024.
+   Inward (In - Left) wherever the Code allows an exit door to swing inward:
+   - OBC 9.9.6.5.(1.1) / 3.4.6.12.(3): an exit door need not swing in the direction of exit travel where it serves a
+     room, suite or floor area with an occupant load of not more than 60 persons.
+   Outward (Out - Left) only where the Code requires it:
+   - occupant load > 60 (9.9.6.5.(1.1) / 3.4.6.12.(3)), occupant load per Table 3.1.17.1 storage / storage garage = 46 m2/person; or
+   - a large farm building under OBC 2024 Part 2 (building area > 600 m2, Art. 2.1.2.1), where Art. 2.2.7.7.(1) requires
+     every exit door to open in the direction of exit travel (no 60-person exemption).
+   Agricultural use = "Large Ag / Storage Shop" building type, or an Ag starter preset still selected. */
+var OBC_SWING_FT2_TO_M2 = 0.09290304;
+function obcLeanAlongFt(st, wall, len){
+  var full = (wall === 1 || wall === 3) ? (Number(st.width) || 0) : (Number(st.length) || 0);
+  var L = (len === null || len === undefined || len === "") ? full : Number(len);
+  if(!isFinite(L) || L <= 0) L = full;
+  return Math.min(L, full);
+}
+function obcBuildingAreaM2(st){
+  st = st || S;
+  var ft2 = (Number(st.width) || 0) * (Number(st.length) || 0);
+  if(st.leanTo){
+    ft2 += (Number(st.leanWidth) || 0) * obcLeanAlongFt(st, Number(st.leanWall) || 2, st.leanLength);
+    (Array.isArray(st.extraLeans) ? st.extraLeans : []).forEach(function(x){
+      if(x && typeof x === "object") ft2 += (Number(x.width) || 0) * obcLeanAlongFt(st, Number(x.wall) || 2, x.length);
+    });
+  }
+  return ft2 * OBC_SWING_FT2_TO_M2;
+}
+/* Ag starter presets are typed "garage" and the starter highlight clears on the first edit and is not stored in CB2 codes,
+   so remember the Ag starter choice for this browser session (sessionStorage) to keep the Part 2 check after edits / reload. */
+var AG_STARTER_KEY = "canboroPlanStudio.agStarter.v1";
+var AG_STARTER_MEM = null;
+function agStarterActive(){
+  if(AG_STARTER_MEM === null){ try{ AG_STARTER_MEM = sessionStorage.getItem(AG_STARTER_KEY) === "1"; }catch(e){ AG_STARTER_MEM = false; } }
+  return AG_STARTER_MEM;
+}
+function setAgStarterActive(on){
+  AG_STARTER_MEM = !!on;
+  try{ if(on) sessionStorage.setItem(AG_STARTER_KEY, "1"); else sessionStorage.removeItem(AG_STARTER_KEY); }catch(e){}
+}
+function obcIsAgricultural(st){
+  st = st || S;
+  if(st.type === "ag" || st.starterPreset === "ag_barn" || st.starterPreset === "ag_shop_leanto") return true;
+  return st === S && agStarterActive();
+}
+function defaultManDoorSwing(state){
+  var st = state || S;
+  var area = obcBuildingAreaM2(st);
+  var occupantLoad = Math.ceil(area / 46);
+  if(occupantLoad > 60) return "out-L";
+  if(obcIsAgricultural(st) && area > 600) return "out-L";
+  return "in-L";
+}
 var DOOR_SWINGS = ["out-L","out-R","in-L","in-R"];
 var DOOR_SWING_LABELS = {"out-L":"Out \u00b7 Left","out-R":"Out \u00b7 Right","in-L":"In \u00b7 Left","in-R":"In \u00b7 Right"};
-function normSwing(v){ return DOOR_SWINGS.indexOf(v) >= 0 ? v : "out-L"; }
-function manDoorSwing(op){ return normSwing(op && op.swing); }
+function normSwing(v){ return DOOR_SWINGS.indexOf(v) >= 0 ? v : defaultManDoorSwing(S); }
+function manDoorSwing(op){ return (op && DOOR_SWINGS.indexOf(op.swing) >= 0) ? op.swing : defaultManDoorSwing(S); }
 /* PPS-40: compact plan window type tag */
 function winPlanTag(sz){
   sz = normWinSize(sz);
@@ -6938,7 +6991,7 @@ function winPlanTag(sz){
   if(sz === "3x4" || sz === "4x4" || sz === "4x5") return "CSMT";
   return "FIX";
 }
-function mkOp(kind, pos, size){ var o = {id: OP_UID++, kind: kind, pos: pos || "center", nudgeFt: 0}; if(kind==="oh"){ o.size = size || "8x8"; o.windows = ohStyleDefaultWindows(); } if(kind==="man"){ o.glass = S.style === "scandi" ? "full" : "half"; o.swing = "out-L"; } if(kind==="win"){ o.size = normWinSize(size); o.hi = false; } return o; }
+function mkOp(kind, pos, size){ var o = {id: OP_UID++, kind: kind, pos: pos || "center", nudgeFt: 0}; if(kind==="oh"){ o.size = size || "8x8"; o.windows = ohStyleDefaultWindows(); } if(kind==="man"){ o.glass = S.style === "scandi" ? "full" : "half"; o.swing = defaultManDoorSwing(S); } if(kind==="win"){ o.size = normWinSize(size); o.hi = false; } return o; }
 function sizeDims(id){ var L=DOOR_SIZES.concat(DOOR_SIZES_7); for(var i=0;i<L.length;i++) if(L[i][0]===id) return {w:L[i][1], h:L[i][2]}; return {w:8,h:8}; }
 function emptyOps(){ return {1:[],2:[],3:[],4:[]}; }
 /* Build per-wall openings from the legacy count/wall/position fields (defaults, presets). */
@@ -13639,11 +13692,11 @@ function encodeShortBuild(o){
     var arr = [], diff = false;
     [1,2,3,4].forEach(function(wall){ (opsE[wall] || opsE[String(wall)] || []).forEach(function(op){
       if(op.k !== "man") return;
-      var v = normSwing(op.swing);
-      if(v !== "out-L") diff = true;
+      var v = (DOOR_SWINGS.indexOf(op.swing) >= 0) ? op.swing : defaultManDoorSwing(o);
+      if(v !== defaultManDoorSwing(o)) diff = true; /* PPS-40b: tail written whenever a swing differs from this building's OBC default */
       arr.push(DOOR_SWINGS.indexOf(v));
     }); });
-    return (diff && arr.length) ? arr : null;
+    return arr.length ? arr : null; /* PPS-40b: always write explicit swings so saved Out/In choices survive a change of default */
   }
   if(ver === 2 && (pps36TailBits() || pps39TailData() || pps40SwingData())) w.put(0, 1);
   /* Dec 24 ceiling pitch tail (after everything else; old codes have only zero padding here):
@@ -13863,7 +13916,7 @@ function decodeShortBuild(code){
         [1,2,3,4].forEach(function(wall){
           (o.ops[String(wall)] || o.ops[wall] || []).forEach(function(x){
             if(x.k === "man" && r.p + 2 <= r.bits.length){
-              x.swing = DOOR_SWINGS[r.get(2)] || "out-L";
+              x.swing = DOOR_SWINGS[r.get(2)]; /* explicit value, incl. out-L; missing swing = OBC default via mkOp */
             }
           });
         });
@@ -13904,7 +13957,7 @@ function buildStateNow(){
   BUILD_KEYS.forEach(function(k){ if(S[k] !== undefined) o[k] = S[k]; });
   o.extraLeans = (S.leanTo ? extraLeans() : []).map(function(x){ var c = {wall:x.wall, width:x.width, length:(x.length === undefined ? null : x.length), offset:Number(x.offset)||0, slope:x.slope, slopeTouched:!!x.slopeTouched, beamH:x.beamH}; if(typeof x.want === "number" && x.length !== null && x.length !== undefined && x.length >= wallLen(x.wall) && x.want < wallLen(x.wall)) c.want = x.want; return c; });
   o.ops = {};
-  [1,2,3,4].forEach(function(w){ o.ops[w] = ((S.ops && S.ops[w]) || []).map(function(op){ var x = {k: op.kind, p: op.pos || "center"}; if(op.kind==="oh"){ x.s = op.size || S.doorSize; x.win = ohDoorWindowsOn(op); } if(op.kind==="man" && op.glass) x.glass = op.glass; if(op.kind==="man" && op.swing && op.swing !== "out-L") x.swing = normSwing(op.swing); if(op.kind==="win"){ x.s = normWinSize(op.size); if(op.hi) x.hi = true; } if(op.nudgeFt) x.n = op.nudgeFt; return x; }); });
+  [1,2,3,4].forEach(function(w){ o.ops[w] = ((S.ops && S.ops[w]) || []).map(function(op){ var x = {k: op.kind, p: op.pos || "center"}; if(op.kind==="oh"){ x.s = op.size || S.doorSize; x.win = ohDoorWindowsOn(op); } if(op.kind==="man" && op.glass) x.glass = op.glass; if(op.kind==="man") x.swing = manDoorSwing(op); /* PPS-40b: always carry the explicit swing into the build code */ if(op.kind==="win"){ x.s = normWinSize(op.size); if(op.hi) x.hi = true; } if(op.nudgeFt) x.n = op.nudgeFt; return x; }); });
   return o;
 }
 function buildCodeNow(){ return encodeShortBuild(buildStateNow()); }
@@ -14030,6 +14083,7 @@ function applyBuild(o){
   var leanWantIn = o && o.leanLenWant;
   var opsMemIn = o && o.autoRemovedMem;
   o = sanitizeBuild(o);
+  if(o && (o.starterPreset === "ag_barn" || o.starterPreset === "ag_shop_leanto")) setAgStarterActive(true); /* PPS-40b: legacy JSON keeps its starter */
   if(typeof leanWantIn === "number") o.leanLenWant = leanWantIn;
   BUILD_KEYS.forEach(function(k){ if(o[k] !== undefined) S[k] = o[k]; });
   if(o.ops){
@@ -14187,6 +14241,7 @@ window.CanboroBuild = { setStyle: setStyleMode, stateLive: function(){ return S;
   $("bbInput").addEventListener("keydown", function(e){ if(e.key === "Enter"){ e.preventDefault(); $("bbLoadBtn").click(); } });
   $("bbReset").addEventListener("click", function(){
     try{ localStorage.removeItem(BUILD_STORE); }catch(e){}
+    setAgStarterActive(false);
     if(location.hash) history.replaceState(null, "", location.href.split("#")[0]);
     location.reload();
   });
