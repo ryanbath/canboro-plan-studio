@@ -2731,7 +2731,7 @@ body.viewer-only #schematic svg,body.viewer-only #clayCanvas{width:100%;height:1
         <div class="style-seg-wrap">
           <div class="sub-label first">Architectural Style</div>
           <div class="style-seg" id="styleSeg" role="group" aria-label="Architectural Style">
-            <button type="button" data-style="trad" aria-pressed="true">Traditional<small>6:12 pitch · 12"–18" overhangs</small></button>
+            <button type="button" data-style="trad" aria-pressed="true">Traditional<small>6:12 pitch · 18" overhangs</small></button>
             <button type="button" data-style="scandi" aria-pressed="false">Scandinavian<small>10:12–12:12 · tight 1" overhangs</small></button>
           </div>
         </div>
@@ -2846,7 +2846,7 @@ body.viewer-only #schematic svg,body.viewer-only #clayCanvas{width:100%;height:1
           </select></label>
         </div>
       </div>
-        <p class="note">Gable, hip and loft roofs use a 1'-0" overhang. Pitch: Traditional Gable / Hip 1:12–12:12 (standard 6:12) · Scandinavian Gable 8:12, 10:12 or 12:12 · Loft 10:12 or 12:12 · Single Slope / Shed 1/4:12–12:12.</p>
+        <p class="note">Traditional gable, hip and loft roofs use a 1'-6" (18") overhang (Scandinavian uses tight minimal overhangs). Pitch: Traditional Gable / Hip 1:12–12:12 (standard 6:12) · Scandinavian Gable 8:12, 10:12 or 12:12 · Loft 10:12 or 12:12 · Single Slope / Shed 1/4:12–12:12.</p>
       <p class="note" id="roofNote"></p>
         <div class="acc-next"><button type="button" class="next-btn" data-next="5">Next Step: Lean-To →</button></div>
       </div>
@@ -5657,6 +5657,21 @@ var SCANDI_PRESETS = [
     2:[{k:"win",p:"center",s:"24x80"},{k:"man",p:"center",glass:"full",swing:"in-L"},{k:"win",p:"center",s:"24x80"},{k:"win",p:"center",s:"24x80"}],
     3:[{k:"win",p:"center",s:"24x80"},{k:"win",p:"center",s:"24x80"},{k:"win",p:"center",s:"24x80"}],
     4:[{k:"win",p:"center",s:"24x80"},{k:"win",p:"center",s:"24x80"},{k:"win",p:"center",s:"24x80"}]
+  }},
+  /* PPS-45 (Ryan, Dec 28): 8th Scandinavian starter so the Scandi grid fills an even 4 x 2 —
+     30'x44'x14' frost-wall RV / toy barn: Wall 1 tall 12'x12' RV bay + 10'x10' shop bay, Wall 2 man door
+     (in-swing per OBC default for 1,320 sq ft) + tall 24"x80" windows, matching tall windows on Walls 3 and 4. */
+  {id:"scandi_rv", name:"Scandi RV / Toy Barn", desc:"30'\u00d744'\u00d714' \u00b7 Frost \u00b7 Tall RV bay", cfg:{
+    type:"garage", style:"scandi", preset:"custom", width:30, length:44, wallHeight:14, roofPitch:10, scandiPitchTouched:false,
+    foundation:"frost", foundationTouched:false, wallType:"2x6", roof:"gable", loftPitch:12, vaulted:false, ceilingPitch:0, ceilingLegacy:false, atticStorage:false, gableShelf:false, flatDir:"1-3", flatSlope:0.25, pavilionMode:"open",
+    leanTo:false, leanWall:2, leanWidth:10, leanLength:null, leanOffset:0, leanSlope:2, leanSlopeTouched:false, leanBeamH:8,
+    insulation:"seasonal", cladding:"metal", stoneSkirt:"none", roofMaterial:"metal", extColor:"darkgrey", trimColor:"black", doorColor:"black",
+    doorCount:2, doorSize:"10x10", manDoors:1, windows:6, ohWall:1, manWall:2, winWall:2, ohPos:"center", manPos:"left", winPos:"even"
+  }, ops:{
+    1:[{k:"oh",p:"center",s:"12x12",win:false},{k:"oh",p:"center",s:"10x10",win:false}],
+    2:[{k:"man",p:"left",glass:"full",swing:"in-L"},{k:"win",p:"center",s:"24x80"},{k:"win",p:"center",s:"24x80"}],
+    3:[{k:"win",p:"center",s:"24x80"},{k:"win",p:"center",s:"24x80"}],
+    4:[{k:"win",p:"center",s:"24x80"},{k:"win",p:"center",s:"24x80"}]
   }}
 ];
 function activeStarterList(){ return S.style === "scandi" ? SCANDI_PRESETS : STARTER_PRESETS; }
@@ -5678,7 +5693,7 @@ function minRoofSlope(){
   return m;
 }
 function shinglesBlockedBySlope(){ return minRoofSlope() <= 2; }
-function effOvhFt(){ return S.style === "scandi" ? (1.0 / 12) : 1.0; }   /* Ryan Dec 23: Scandinavian overhangs tightened to 1" */
+function effOvhFt(){ return S.style === "scandi" ? (1.0 / 12) : 1.5; }   /* Ryan Dec 23: Scandinavian overhangs tightened to 1" */
 function scandiDefaultPitch(w){ return Number(w) <= 14 ? 12 : 10; }   /* Ryan Dec 23: 12:12 on ≤14' wide, 10:12 on ≥16' wide */
 var lastTradSnapshot = null;   /* Dec 23: last Traditional build, restored when switching back from Scandinavian */
 function snapshotTradState(){
@@ -6156,7 +6171,7 @@ function sizeStep(){ return (S.type==="pole" || S.type==="ag") ? 8 : 2; }
 function dimValues(dim){
   /* Ryan Dec 22: presets are starting points only — always list the full unified range */
   if(dim==="width") return range(10, 40, 2).concat([48,56,64,72,80]);
-  return range(16, 40, 2).concat([48,56,64,72,80,88,96,100,104,112,120]);
+  return range(16, 40, 2).concat([42,44,46,48,56,64,72,80,88,96,100,104,112,120]);   /* PPS-45: 42/44/46 ft lengths so the 30x44 Scandi RV / Toy Barn preset holds its size */
 }
 function snapDim(v, dim){
   var vals = dimValues(dim), best = vals[0];
@@ -8622,7 +8637,7 @@ function drawSchematic(){
     var cbTopL, cbTopR;
     if(gableEndWall){
       /* gable end: corner boards run up to the rake; rake frieze follows the underside of the rakes */
-      var ovT = Math.max(7, Math.min(1.0*scale, 16));
+      var ovT = Math.max(7, Math.min(effOvhFt()*scale, 24));
       var yWU = wallTop - ovT*pitch;
       var cxT = (x0+x1)/2;
       var pkU = wallTop - (cxT - (x0-ovT))*pitch;
@@ -8658,7 +8673,7 @@ function drawSchematic(){
   /* ---------------- roof (v1.5): soffit / fascia bottom sits exactly on the wall top plate (wallTop) ---------------- */
   (function drawRoof(){
     var roofFill = "#4A4742", roofSide = "#5E5A53", fasciaFill = trimHex(), fasciaStroke = trimStroke();
-    var ov = S.style==="scandi" ? Math.max(1, Math.min(effOvhFt()*scale, 4)) : Math.max(7, Math.min(1.0*scale, 16));
+    var ov = S.style==="scandi" ? Math.max(1, Math.min(effOvhFt()*scale, 4)) : Math.max(7, Math.min(effOvhFt()*scale, 24));
     var fd = Math.max(5, Math.min((5.5/12)*scale, 11));
     var cx = (x0+x1)/2;
     function P(pts){ return '<polygon points="'+pts.map(function(q){return q[0].toFixed(1)+','+q[1].toFixed(1);}).join(' ')+'"'; }
@@ -8838,7 +8853,7 @@ function drawSchematic(){
   var shelfOn = S.roof==="gable" && S.gableShelf && !pavilion && S.style !== "scandi";
   if(shelfOn){
     var shD = 1.5, shSlope = 12/12;
-    var ovs = Math.max(7, Math.min(1.0*scale, 16));
+    var ovs = Math.max(7, Math.min(effOvhFt()*scale, 24));
     var fdS = Math.max(5, Math.min((5.5/12)*scale, 11));
     var eaveTop = wallTop - fdS;                          /* top of roof at the main eave */
     var halfOut = faceW/2 + ovs;                          /* (W/2 + overhang) in px, gable views */
@@ -8938,7 +8953,7 @@ function drawSchematic(){
         var ltFill31, ltLine31, ltSeamW31, ltGrid31;
         if(isFlat){ ltFill31 = "#A9A49B"; ltLine31 = ltMetal31 ? "#6E6A62" : "#BCB7AE"; ltSeamW31 = ".9"; ltGrid31 = x0; }
         else if(S.roof === "hip"){ ltFill31 = gableView ? "#4A4742" : "#56524B"; ltLine31 = gableView ? "#6E6A62" : "#7A756C"; ltSeamW31 = ".8"; ltGrid31 = (x0+x1)/2; }
-        else { ltFill31 = "#8C877F"; ltLine31 = ltMetal31 ? "#5E5A53" : "#A39E95"; ltSeamW31 = ".9"; ltGrid31 = x0 - (S.style==="scandi" ? Math.max(1, Math.min(effOvhFt()*scale, 4)) : Math.max(7, Math.min(1.0*scale, 16))); }
+        else { ltFill31 = "#8C877F"; ltLine31 = ltMetal31 ? "#5E5A53" : "#A39E95"; ltSeamW31 = ".9"; ltGrid31 = x0 - (S.style==="scandi" ? Math.max(1, Math.min(effOvhFt()*scale, 4)) : Math.max(7, Math.min(effOvhFt()*scale, 24))); }
         out += '<rect class="pps31-leanto-roof" data-lt-idx="'+leanSlotA+'" data-lt-mat="'+(ltMetal31 ? "metal" : "shingles")+'" x="'+fx0+'" y="'+roofTopWall+'" width="'+(fx1-fx0)+'" height="'+(roofTopOuter-roofTopWall)+'" fill="'+ltFill31+'" stroke="'+INK+'" stroke-width="1.1"/>';
         if(!ltMetal31){ for(var sy2=roofTopWall+7; sy2<roofTopOuter-2; sy2+=7) out += '<line class="pps31-leanto-roof-line" x1="'+(fx0+1)+'" y1="'+sy2+'" x2="'+(fx1-1)+'" y2="'+sy2+'" stroke="'+ltLine31+'" stroke-width=".7"/>'; }
         else {
@@ -8983,7 +8998,7 @@ function drawSchematic(){
   /* ---------- Dec 23 (Ryan: "gutters dont show up on the elevations"): eave gutters on the 2D Wall 1-4 elevations (no downspouts) ---------- */
   if(!pavilion){
     var gFill = trimHex(), gStroke = trimStroke();
-    var gOv = S.style==="scandi" ? Math.max(1, Math.min(effOvhFt()*scale, 4)) : Math.max(7, Math.min(1.0*scale, 16));
+    var gOv = S.style==="scandi" ? Math.max(1, Math.min(effOvhFt()*scale, 4)) : Math.max(7, Math.min(effOvhFt()*scale, 24));
     var gFd = Math.max(5, Math.min((5.5/12)*scale, 11));
     var gH = Math.max(3.5, Math.min((3.5/12)*scale, 7.5));
     var gW = Math.max(4.5, Math.min((5/12)*scale, 9.5));
@@ -14162,6 +14177,7 @@ function applyBuild(o){
   clearAutoRemovedOps();
   if(opsMemIn && typeof opsMemIn === "object") pendingOpsMemU75 = opsMemIn;
   if(S.type==="pavilion") S.starterPreset = "";   /* Open Pavilion starter preset removed */
+  else if(S.style === "scandi" && S.type === "garage" && S.roof === "gable" && Number(S.width) === 30 && Number(S.length) === 44 && Number(S.wallHeight) === 14 && !S.leanTo && S.foundation === "frost") S.starterPreset = "scandi_rv";   /* PPS-45: recognise the Scandi RV / Toy Barn on reload / shared link */
   else if(S.style === "scandi" && S.roof === "loft" && Number(S.width) === 30 && Number(S.length) === 40 && Number(S.wallHeight) === 10 && S.leanTo && Number(S.leanWall) === 2 && S.foundation === "frost") S.starterPreset = "scandi_build03";   /* PPS-43: short build codes do not store starterPreset, so recognise the Build 03 loft + Wall 2 lean-to on reload */
   else if(S.roof==="loft") S.starterPreset = (S.style === "scandi") ? "scandi_loft" : "loft_barn";   /* PPS-38 */
   else if(S.foundation==="piers") S.starterPreset = (S.style === "scandi") ? "scandi_post" : "pole_barn";   /* PPS-38 */
@@ -15536,6 +15552,159 @@ body.viewer-only #elevSvg .edit-hit > rect, body.viewer-only #elevSvg .edit-hit 
       if(t) jump(t);
     }, true);
     cv.addEventListener("pointercancel", function(){ d3 = null; }, true);
+  }
+})();
+</script>
+
+<style id="pps45MobileFixes">
+/* =====================================================================
+   PPS-45 (Dec 28): phone UI fixes — 3D zoom pill clearance, shorter pinned
+   viewer, Review & Order modal polish, 44px tap targets, brand header first.
+   Phone rules are scoped to <=767px (and not the ?viewer=1 embed) so desktop,
+   tablet and embeds are unchanged.
+   ===================================================================== */
+
+/* Fix 3a: the dialog title is focused programmatically on open; never draw the
+   gold ring for that. Keyboard users still get a ring via :focus-visible only
+   when the title is reached with the keyboard (see script: data-kbd). */
+#quoteModal #mTitle:focus{outline:none}
+#quoteModal #mTitle[data-kbd="1"]:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+
+/* Fix 3c: sticky modal header — solid, crisp edge, above scrolled content */
+#quoteModal .m-head{
+  position:sticky;
+  top:0;
+  z-index:5;
+  background:var(--white);
+  border-bottom:1px solid var(--line);
+  box-shadow:0 1px 0 var(--line), 0 6px 12px -8px rgba(28,30,33,.28);
+}
+#quoteModal .m-body{scroll-padding-top:var(--s-4)}
+#quoteModal{scroll-padding-top:var(--s-4)}
+
+@media (max-width:767px){
+  body:not(.viewer-only) .pv-group-bar button,
+  body:not(.viewer-only) .pv-tabs-flat button{min-height:var(--tap)}
+
+  /* Fix 2: pinned viewer ~36–42% of the phone viewport */
+  body:not(.viewer-only) .pv-stage{padding:var(--s-1);gap:var(--s-1)}
+  body:not(.viewer-only) #schematic,
+  body:not(.viewer-only) .render-slot{
+    height:clamp(120px,calc(40dvh - 120px),250px);
+    min-height:0;
+  }
+
+  /* Fix 1: 3D view — zoom pill docked at the right end of the caption strip (never over the model,
+     the "Drag to orbit" hint or the caption); "Drag to orbit" stays bottom-centre on the canvas floor */
+  body:not(.viewer-only) #renderSlot > .vz-pill{top:auto;bottom:1px;right:var(--s-1)}
+  body:not(.viewer-only) #renderSlot .clay-hint{
+    min-height:48px;
+    display:flex;
+    align-items:center;
+    justify-content:flex-start;
+    text-align:left;
+    padding:var(--s-1) 148px var(--s-1) var(--s-3);
+  }
+  body:not(.viewer-only) #renderSlot .orbit-hint-m{bottom:auto;top:var(--s-2);left:auto;right:var(--s-2);transform:none}
+
+  /* Plan view on phones: keep the floating zoom pill in its own band below the plan + legend */
+  body:not(.viewer-only) #schematic:has(#planLegend){padding-bottom:54px}
+  body:not(.viewer-only) #schematic:has(#planLegend) > .vz-pill{bottom:5px}
+
+  /* Review summary: stacked Build Code / Build Link make the list taller; let it grow instead of
+     clipping the Size row mid-line */
+  details.m-summary .kv{max-height:none;overflow-y:visible}
+
+  /* Fix 3b: Build Code / Build Link stack vertically, full width, left aligned */
+  details.m-summary .kv dt.kv-stack,
+  details.m-summary .kv dd.kv-stack{grid-column:1 / -1;text-align:left}
+  details.m-summary .kv dt.kv-stack{padding-bottom:0}
+  details.m-summary .kv dd.kv-stack{
+    padding-top:0;
+    margin-bottom:var(--s-1);
+    font-size:var(--t-caption);
+    line-height:18px;
+    overflow-wrap:anywhere;
+    word-break:break-all;
+  }
+
+  /* Fix 4: 44px tap targets */
+  .op-ohwin-inline .oh-win-seg button{min-height:44px}
+  button.mode-inline-link{
+    display:inline-flex;
+    align-items:center;
+    justify-content:center;
+    min-height:var(--tap);
+    min-width:var(--tap);
+    padding:0 var(--s-2);
+    margin:calc(-1 * var(--s-3)) 0;
+    vertical-align:middle;
+  }
+  footer.site a{
+    display:inline-flex;
+    align-items:center;
+    min-height:var(--tap);
+    padding:0 var(--s-1);
+  }
+
+  /* Fix 5: brand strip first in the controls pane; notice becomes a subtle compact strip below it */
+  form#cfg > .mob-banner{
+    background:var(--surface);
+    color:var(--ink-soft, var(--muted));
+    border:1px solid var(--line);
+    border-radius:var(--r-ctl);
+    padding:0 var(--s-1) 0 var(--s-3);
+    margin:0 0 var(--s-2);
+  }
+  form#cfg > .mob-banner button{color:var(--ink-soft, var(--muted))}
+  form#cfg > .mob-banner button:hover{background:rgba(28,30,33,.06)}
+  form#cfg > .pe-strip{margin:0 0 var(--s-2)}
+}
+</style>
+<script id="pps45MobileFixesScript">
+/* PPS-45 */
+(function(){
+  /* Fix 3a: track keyboard vs pointer so the programmatic title focus never shows a ring */
+  var modal = document.getElementById("quoteModal"), title = document.getElementById("mTitle");
+  if(modal && title){
+    modal.addEventListener("keydown", function(e){ if(e.key === "Tab") title.setAttribute("data-kbd","1"); }, true);
+    modal.addEventListener("pointerdown", function(){ title.removeAttribute("data-kbd"); }, true);
+    var mo = new MutationObserver(function(){ if(modal.open) title.removeAttribute("data-kbd"); });
+    mo.observe(modal, {attributes:true, attributeFilter:["open"]});
+  }
+
+  /* Fix 3b: mark Build Code / Build Link rows so phones can stack them */
+  function markKv(){
+    var dl = document.getElementById("modalKv"); if(!dl) return;
+    [].forEach.call(dl.children, function(el){
+      if(el.tagName === "DT"){
+        var stack = /^(Build Code|Build Link)$/.test((el.textContent||"").trim());
+        el.classList.toggle("kv-stack", stack);
+        var dd = el.nextElementSibling;
+        if(dd && dd.tagName === "DD") dd.classList.toggle("kv-stack", stack);
+      }
+    });
+  }
+  var kv = document.getElementById("modalKv");
+  if(kv){ new MutationObserver(markKv).observe(kv, {childList:true}); markKv(); }
+
+  /* Fix 5: phone controls pane order — brand strip, compact notice, then Package & Order bar */
+  var form = document.querySelector("form#cfg");
+  if(form){
+    var mq = window.matchMedia("(max-width:767px)");
+    var arrange = function(){
+      if(!mq.matches || document.body.classList.contains("viewer-only")) return;
+      var pe = document.getElementById("peStrip"), bn = document.getElementById("mobBanner"), qo = document.getElementById("quickOrderBar");
+      if(!pe || pe.parentNode !== form) return;
+      if(form.firstElementChild !== pe) form.insertBefore(pe, form.firstElementChild);
+      if(bn && bn.parentNode === form && pe.nextElementSibling !== bn) form.insertBefore(bn, pe.nextElementSibling);
+      var after = (bn && bn.parentNode === form) ? bn : pe;
+      if(qo && qo.parentNode === form && after.nextElementSibling !== qo) form.insertBefore(qo, after.nextElementSibling);
+    };
+    arrange();
+    window.addEventListener("load", function(){ arrange(); setTimeout(arrange, 50); });
+    if(mq.addEventListener) mq.addEventListener("change", function(){ setTimeout(arrange, 0); }); else mq.addListener(function(){ setTimeout(arrange, 0); });
+    window.addEventListener("resize", function(){ setTimeout(arrange, 0); });
   }
 })();
 </script>
