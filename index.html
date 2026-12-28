@@ -1142,6 +1142,7 @@ label.f select.invalid,
 .loft-win-row + .loft-win-row{border-top:1px solid var(--line);margin-top:var(--s-2);padding-top:var(--s-2)}
 .loft-win-lbl{font-size:var(--t-label);line-height:20px;font-weight:600;color:var(--ink);min-width:96px}
 .loft-win-meta{font-size:var(--t-caption);line-height:16px;color:var(--muted)}
+.loft-win-tempered{flex-basis:100%;font-size:var(--t-caption);line-height:16px;color:#8A5A00;margin:2px 0 0 0}
 .loft-win-row .lw-del,.loft-win-row .lw-add{
   min-height:var(--tap);
   padding:0 var(--s-3);
@@ -6562,11 +6563,15 @@ var WIN_SIZES = {
   "28x72": {w:28/12, h:6, lites:1, label:"28″ × 72″ (1-Lite)", short:"28″×72″ Single-Lite"},
   "32x80": {w:32/12, h:80/12, lites:1, label:"32″ × 80″ (1-Lite)", short:"32″×80″ Single-Lite"},
   "36x84": {w:3.0, h:7, lites:1, label:"36″ × 84″ (1-Lite)", short:"36″×84″ Single-Lite"},
+  "24x72": {w:2.0, h:6.0, lites:1, label:"24″ × 72″ (1-Lite)", short:"24″×72″ Single-Lite"},
   "24x36": {w:2.0, h:3.0, lites:1, label:"24″ × 36″ Single Casement", short:"24″ × 36″ Single Casement"},
   "30x48": {w:2.5, h:4.0, lites:1, label:"30″ × 48″ Single Casement", short:"30″ × 48″ Single Casement"}
 };
 /* Dec 27 (Ryan): loft gable-end window choices - 4x2 transom removed; 24x36 and 30x48 single casements added */
-var LOFT_WIN_SIZE_ORDER = ["3x4","4x4","4x5","24x36","30x48"];
+var LOFT_WIN_SIZE_ORDER = ["3x4","4x4","4x5","24x36","30x48","24x72","24x80","28x72","32x80","36x84"];
+/* PPS-42: tall slender architectural loft gable windows (head up to 8'-0" above the loft floor) */
+var LOFT_TALL_WIN_SIZES = ["24x72","24x80","28x72","32x80","36x84"];
+var LOFT_TEMPERED_NOTE = "Tempered safety glass (CAN/CGSB-12.1) — sill ≤ 36\" (900 mm) AFF; if operable, guard or 4\" (100 mm) opening limiter (OBC 2024 9.8.8.1).";
 var WIN_SIZE_ORDER = ["3x4","4x4","4x5","4x2"];
 var SCANDI_WIN_ORDER = ["18x60","24x80","28x72","32x80","36x84","4x2","3x4","4x4"];
 var WIN_DEFAULT = "4x4";
@@ -6770,21 +6775,35 @@ function activeLoftWin(w){
   if(!sz || sz === "none") return null;
   var wd = winDims(sz);
   var g = loftGableGeom();
-  var head = g.headZ;
-  var sill = Math.max(g.zFl + 0.15, head - wd.h);
+  var head, sill;
+  if(wd.h > 5.0){
+    /* PPS-42 tall slender loft window: head up to 8'-0" above the loft floor, auto-clamped to the
+       underside of the gable roof chord so both top corners clear the roof framing. */
+    var maxHeadForWidth = Math.min(g.zUndPeak - (wd.w / 2 + 0.18) * g.pitch, g.zUndPeak - 0.35);
+    head = (maxHeadForWidth < g.headZ) ? maxHeadForWidth : Math.max(g.headZ, Math.min(g.zFl + 8.0, maxHeadForWidth));
+    sill = Math.max(g.zFl + 0.5, head - wd.h);
+  } else {
+    head = g.headZ;
+    sill = Math.max(g.zFl + 0.15, head - wd.h);
+  }
   var h = Math.max(1.5, head - sill);
   var winW = wd.w;
   var halfClear = (g.zUndPeak - head) / g.pitch - 0.18;
   if(winW / 2 > halfClear) winW = Math.max(1.5, Math.floor(halfClear * 2 * 2) / 2);
   var Lw = wallLen(w);
   var a = (Lw - winW) / 2, b = a + winW;
-  return { kind:"win", size:normWinSize(sz), a:a, b:b, y0:sill, y1:head, h:h, w:winW, lites:wd.lites, isLoftGable:true, headZ:head, zCeil:g.zCeil };
+  var sillAff = sill - g.zFl;
+  var needsTempered = (sillAff <= 3.0 + 1e-6);
+  return { kind:"win", size:normWinSize(sz), a:a, b:b, y0:sill, y1:head, h:h, w:winW, lites:wd.lites, isLoftGable:true, headZ:head, zCeil:g.zCeil, zFl:g.zFl, sillAff:sillAff, needsTempered:needsTempered, tall:(wd.h > 5.0) };
 }
 function loftWinRowHtml(w){
   ensureLoftWinObj();
   var sz = S.loftWin[w];
   var g = loftGableGeom();
+  var lwA = activeLoftWin(w);
   var meta = 'Centered · Head ' + fmtFtIn(g.headZ) + ' (8" below ' + fmtFtIn(g.zCeil) + ' ceiling)';
+  if(lwA && lwA.tall) meta = 'Centered · Head ' + fmtFtIn(lwA.y1 - g.zFl) + ' · Sill ' + fmtFtIn(lwA.y0 - g.zFl) + ' above loft floor';
+  var temperedHtml = (lwA && lwA.needsTempered) ? '<div class="loft-win-tempered">' + LOFT_TEMPERED_NOTE + '</div>' : '';
   if(!sz || sz === "none"){
     return '<div class="loft-win-row"><span class="loft-win-lbl">Wall '+w+' (Gable)</span><span class="loft-win-meta">Deleted · '+meta+'</span><button type="button" class="lw-add" data-loftwinrestore="'+w+'">+ Restore</button></div>';
   }
@@ -6793,7 +6812,7 @@ function loftWinRowHtml(w){
     '<select data-loftwinsize="'+w+'" aria-label="Wall '+w+' loft gable window size">'+
     LOFT_WIN_SIZE_ORDER.map(function(k){ return '<option value="'+k+'"'+(k===cur?' selected':'')+'>'+WIN_SIZES[k].short+'</option>'; }).join("")+
     '</select><span class="loft-win-meta">'+meta+'</span>'+
-    '<button type="button" class="lw-del" data-loftwindel="'+w+'" aria-label="Delete Wall '+w+' loft gable window">Delete</button></div>';
+    '<button type="button" class="lw-del" data-loftwindel="'+w+'" aria-label="Delete Wall '+w+' loft gable window">Delete</button></div>' + temperedHtml;
 }
 function renderLoftWinControls(){
   var showAll = (S.roof === "loft" && !isOpenPavilion());
@@ -9821,6 +9840,16 @@ function summaryRows(){
     rows.push(["Overhead Doors", ohDesc.length ? ohDesc.join("; ") : "None"]);
     rows.push(["Man Doors", manDesc.length ? S.manDoors + " × 36\" × 80\" half-glass — " + manDesc.join("; ") : "None"]);
     rows.push(["Windows", winDesc.length ? winDesc.join("; ") : "None"]);
+    if(S.roof === "loft"){
+      var lwDesc = [];
+      [1,3].forEach(function(w){
+        var lwS = activeLoftWin(w);
+        if(!lwS) return;
+        var gg = loftGableGeom();
+        lwDesc.push(winDims(lwS.size).label + " on " + wallDesc(w) + ", centered · head " + fmtFtIn(lwS.y1 - gg.zFl) + " · sill " + fmtFtIn(lwS.y0 - gg.zFl) + " above loft floor" + (lwS.needsTempered ? " · " + LOFT_TEMPERED_NOTE : ""));
+      });
+      rows.push(["Loft Gable Windows", lwDesc.length ? lwDesc.join("; ") : "None"]);
+    }
   }
   rows.push(["Foundation", label(FOUNDATIONS,S.foundation)]);
   if(S.foundation==="slab") rows.push(["Slab Insulation", S.slabInsulation ? "Yes" : "No"]);
@@ -13596,7 +13625,7 @@ function encodeShortBuild(o){
   }
   var loV = Number(g("leanOffset")||0) || 0;
   var lwO = g("loftWin");
-  var lwCode = function(v){ return (!v || v==="none") ? 0 : (["4x4","3x4","4x5","4x2","24x36","30x48"].indexOf(normWinSize(v)) + 1); };
+  var lwCode = function(v){ if(!v || v==="none") return 0; var n42 = normWinSize(v); if(LOFT_TALL_WIN_SIZES.indexOf(n42) >= 0) return 7; /* PPS-42: size in tail */ var i42 = ["4x4","3x4","4x5","4x2","24x36","30x48"].indexOf(n42); return i42 < 0 ? 2 : i42 + 1; };
   var lw1 = (lwO && lwO[1] !== undefined) ? lwCode(lwO[1]) : 2;
   var lw3 = (lwO && lwO[3] !== undefined) ? lwCode(lwO[3]) : 2;
   var dcIdx = Math.max(0, T.doorcols.indexOf(g("doorColor") || "trim"));
@@ -13622,6 +13651,9 @@ function encodeShortBuild(o){
     w.put(loV ? 1 : 0, 1);
     if(loV) scPutNudge(w, loV);
     w.put(lw1, 3); w.put(lw3, 3);
+    /* PPS-42: tall slender loft sizes - code 7 is followed inline by the size index (3 bits, LOFT_TALL_WIN_SIZES order) */
+    if(lw1 === 7) w.put(Math.max(0, LOFT_TALL_WIN_SIZES.indexOf(normWinSize(lwO[1] !== undefined ? lwO[1] : lwO["1"]))), 3);
+    if(lw3 === 7) w.put(Math.max(0, LOFT_TALL_WIN_SIZES.indexOf(normWinSize(lwO[3] !== undefined ? lwO[3] : lwO["3"]))), 3);
     if(dcIdx !== 0){ w.put(1, 1); w.put(dcIdx, 3); }
     else { w.put(0, 1); }
     if(hasV4){
@@ -13643,6 +13675,9 @@ function encodeShortBuild(o){
     w.put(loV ? 1 : 0, 1);
     if(loV) scPutNudge(w, loV);
     w.put(lw1, 3); w.put(lw3, 3);
+    /* PPS-42: tall slender loft sizes - code 7 is followed inline by the size index (3 bits, LOFT_TALL_WIN_SIZES order) */
+    if(lw1 === 7) w.put(Math.max(0, LOFT_TALL_WIN_SIZES.indexOf(normWinSize(lwO[1] !== undefined ? lwO[1] : lwO["1"]))), 3);
+    if(lw3 === 7) w.put(Math.max(0, LOFT_TALL_WIN_SIZES.indexOf(normWinSize(lwO[3] !== undefined ? lwO[3] : lwO["3"]))), 3);
     if(dcIdx !== 0){ w.put(1, 1); w.put(dcIdx, 3); } else { w.put(0, 1); }
     if(hasV4){
       w.put(1, 1);
@@ -13824,15 +13859,25 @@ function decodeShortBuild(code){
     }
     else break;
   }
+  var c1is7_42 = false, c3is7_42 = false;
   o.doorColor = "trim";
   o.style = "trad";
   o.roofPitch = null;
   if(ver === 3 && r.p < r.bits.length && r.get(1) === 1){
     o.leanOffset = r.get(1) ? scGetNudge(r) : 0;
-    var lwc = [null,"4x4","3x4","4x5","4x2","24x36","30x48"];
+    var lwc = [null,"4x4","3x4","4x5","4x2","24x36","30x48",null]; /* PPS-42: 7 = tall size in tail */
     var c1 = (r.p + 3 <= r.bits.length) ? r.get(3) : 2;
     var c3 = (r.p + 3 <= r.bits.length) ? r.get(3) : 2;
+    c1is7_42 = (c1 === 7); c3is7_42 = (c3 === 7);
     o.loftWin = {1: lwc[c1] !== undefined ? lwc[c1] : "3x4", 3: lwc[c3] !== undefined ? lwc[c3] : "3x4"};
+    /* PPS-42: inline tall size index follows each code-7 loft field */
+    /* indexes follow BOTH 3-bit loft fields (wall 1 index first, then wall 3) */
+    if(c1is7_42 || c3is7_42){
+      var t1_42 = c1is7_42 ? ((r.p + 3 <= r.bits.length) ? r.get(3) : 0) : -1;
+      var t3_42 = c3is7_42 ? ((r.p + 3 <= r.bits.length) ? r.get(3) : 0) : -1;
+      if(c1is7_42) o.loftWin[1] = (t1_42 < LOFT_TALL_WIN_SIZES.length) ? LOFT_TALL_WIN_SIZES[t1_42] : "3x4";
+      if(c3is7_42) o.loftWin[3] = (t3_42 < LOFT_TALL_WIN_SIZES.length) ? LOFT_TALL_WIN_SIZES[t3_42] : "3x4";
+    }
     o.loftWinInit = true;
     if(r.p + 4 <= r.bits.length && r.get(1) === 1){
       var dci = r.get(3);
