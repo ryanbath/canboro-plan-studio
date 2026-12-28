@@ -5643,7 +5643,9 @@ var SCANDI_PRESETS = [
     4:[]
   }},
   /* PPS-43 (Ryan, Dec 28): Build 03 Scandinavian showcase — 30'×40'×10' loft gable, Wall 2 full-length 10' covered lean-to,
-     tall slender 24"×80" windows throughout, including the loft gable windows on Walls 1 and 3. */
+     tall slender 24"×80" windows throughout, including the loft gable windows on Walls 1 and 3.
+     PPS-43 v2 (Ryan, Dec 28): matched to Ryan's build CB2-A0A8oUJQBpRQkKAMCAyKAJAAACQIQQHBBAcEEC_JzVVVVVVVGNw —
+     Wall 2 order is 24"×80" window, full-glass man door (swing in-L), then two 24"×80" windows. */
   {id:"scandi_build03", name:"Scandi Loft + Lean-To", desc:"30'×40'×10' · Frost · Loft · 10' lean-to", cfg:{
     type:"loft", style:"scandi", preset:"custom", width:30, length:40, wallHeight:10, roofPitch:10, scandiPitchTouched:false,
     foundation:"frost", foundationTouched:false, wallType:"2x6", roof:"loft", loftPitch:10, loftWin:{1:"24x80",3:"24x80"}, loftWinInit:true, vaulted:false, ceilingPitch:0, ceilingLegacy:false, atticStorage:false, gableShelf:false, flatDir:"1-3", flatSlope:0.25, pavilionMode:"open",
@@ -5652,7 +5654,7 @@ var SCANDI_PRESETS = [
     doorCount:2, doorSize:"8x8", manDoors:1, windows:9, ohWall:1, manWall:2, winWall:2, ohPos:"center", manPos:"center", winPos:"even"
   }, ops:{
     1:[{k:"oh",p:"center",s:"8x8",win:false},{k:"oh",p:"center",s:"8x8",win:false}],
-    2:[{k:"man",p:"center",glass:"full"},{k:"win",p:"center",s:"24x80"},{k:"win",p:"center",s:"24x80"},{k:"win",p:"center",s:"24x80"}],
+    2:[{k:"win",p:"center",s:"24x80"},{k:"man",p:"center",glass:"full",swing:"in-L"},{k:"win",p:"center",s:"24x80"},{k:"win",p:"center",s:"24x80"}],
     3:[{k:"win",p:"center",s:"24x80"},{k:"win",p:"center",s:"24x80"},{k:"win",p:"center",s:"24x80"}],
     4:[{k:"win",p:"center",s:"24x80"},{k:"win",p:"center",s:"24x80"},{k:"win",p:"center",s:"24x80"}]
   }}
@@ -5784,6 +5786,7 @@ function applyStarterPreset(id){
         if(typeof x.n === "number") op.nudgeFt = x.n;
         if(x.k === "oh" && (x.win === true || x.win === false)) op.windows = x.win;
         if(x.k === "man" && x.glass) op.glass = x.glass;
+        if(x.k === "man" && x.swing) op.swing = normSwing(x.swing);   /* PPS-43 v2: starter presets may name the man-door swing */
         if(x.k === "win" && x.hi) op.hi = true;
         opsP[w].push(op);
       });
