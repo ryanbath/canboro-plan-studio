@@ -5521,8 +5521,8 @@ function migrateLegacyPole(o){
   return o;
 }
 var STARTER_PRESETS = [
-  {id:"2car_garage", name:"2-Car Garage", desc:"24'×26'×10' · Frost · 2 OHDs", cfg:{
-    type:"garage", style:"trad", roofPitch:null, scandiPitchTouched:false, preset:"2car", width:24, length:26, wallHeight:10, foundation:"frost", foundationTouched:false,
+  {id:"2car_garage", name:"2-Car Garage", desc:"24'×26'×10' · Slab · 2 OHDs", cfg:{
+    type:"garage", style:"trad", roofPitch:null, scandiPitchTouched:false, preset:"2car", width:24, length:26, wallHeight:10, foundation:"slab", foundationTouched:true,
     wallType:"2x6", roof:"gable", loftPitch:10, vaulted:false, ceilingPitch:0, ceilingLegacy:false, atticStorage:false, gableShelf:false, flatDir:"1-3", flatSlope:0.25, pavilionMode:"open",
     leanTo:false, leanWall:2, leanWidth:10, leanLength:null, leanOffset:0, leanSlope:0.25, leanSlopeTouched:false, leanBeamH:8,
     insulation:"unheated", cladding:"siding_h", stoneSkirt:"none", roofMaterial:"shingles", extColor:"clay", trimColor:"black", doorColor:"trim",
@@ -5549,15 +5549,15 @@ var STARTER_PRESETS = [
     insulation:"unheated", cladding:"metal", stoneSkirt:"none", roofMaterial:"shingles", extColor:"clay", trimColor:"black", doorColor:"trim",
     doorCount:1, doorSize:"12x10", manDoors:1, windows:2, ohWall:1, manWall:1, winWall:2, ohPos:"center", manPos:"right", winPos:"even"
   }},
-  {id:"workshop", name:"Backyard Workshop", desc:"16'×24'×10' · Frost · 1 OHD", cfg:{
-    type:"garage", style:"trad", roofPitch:null, scandiPitchTouched:false, preset:"custom", width:16, length:24, wallHeight:10, foundation:"frost", foundationTouched:false,
+  {id:"workshop", name:"Backyard Workshop", desc:"16'×24'×10' · Slab · 1 OHD", cfg:{
+    type:"garage", style:"trad", roofPitch:null, scandiPitchTouched:false, preset:"custom", width:16, length:24, wallHeight:10, foundation:"slab", foundationTouched:true,
     wallType:"2x6", roof:"gable", loftPitch:10, vaulted:false, ceilingPitch:0, ceilingLegacy:false, atticStorage:false, gableShelf:false, flatDir:"1-3", flatSlope:0.25, pavilionMode:"open",
     leanTo:false, leanWall:2, leanWidth:10, leanLength:null, leanOffset:0, leanSlope:0.25, leanSlopeTouched:false, leanBeamH:8,
     insulation:"seasonal", cladding:"siding_h", stoneSkirt:"none", roofMaterial:"shingles", extColor:"clay", trimColor:"black", doorColor:"trim",
     doorCount:1, doorSize:"8x8", manDoors:1, windows:2, ohWall:1, manWall:2, winWall:2, ohPos:"center", manPos:"left", winPos:"even"
   }},
-  {id:"backyard_studio", name:"Backyard Studio", desc:"16'\u00d724'\u00d710' \u00b7 Frost \u00b7 Heated", cfg:{
-    type:"garage", style:"trad", roofPitch:null, scandiPitchTouched:false, preset:"studio", width:16, length:24, wallHeight:10, foundation:"frost", foundationTouched:false,
+  {id:"backyard_studio", name:"Backyard Studio", desc:"16'\u00d724'\u00d710' \u00b7 Slab \u00b7 Heated", cfg:{
+    type:"garage", style:"trad", roofPitch:null, scandiPitchTouched:false, preset:"studio", width:16, length:24, wallHeight:10, foundation:"slab", foundationTouched:true,
     wallType:"2x6", roof:"gable", loftPitch:10, vaulted:false, ceilingPitch:0, ceilingLegacy:false, atticStorage:false, gableShelf:false, flatDir:"1-3", flatSlope:0.25, pavilionMode:"open",
     leanTo:false, leanWall:2, leanWidth:10, leanLength:null, leanOffset:0, leanSlope:0.25, leanSlopeTouched:false, leanBeamH:8,
     insulation:"heated", cladding:"bnb", stoneSkirt:"none", roofMaterial:"shingles", extColor:"clay", trimColor:"black", doorColor:"trim",
@@ -5589,9 +5589,9 @@ var STARTER_PRESETS = [
   }}
 ];
 var SCANDI_PRESETS = [
-  {id:"scandi_studio", name:"Scandi Studio / Bunkie", desc:"12'×16'×8' · Frost · 12:12", cfg:{
+  {id:"scandi_studio", name:"Scandi Studio / Bunkie", desc:"12'×16'×8' · Slab · 12:12", cfg:{
     type:"garage", style:"scandi", preset:"custom", width:12, length:16, wallHeight:8, roofPitch:12, scandiPitchTouched:false,
-    foundation:"frost", foundationTouched:false, wallType:"2x6", roof:"gable", loftPitch:12, vaulted:false, ceilingPitch:0, ceilingLegacy:false, atticStorage:false, gableShelf:false, flatDir:"1-3", flatSlope:0.25, pavilionMode:"open",
+    foundation:"slab", foundationTouched:true, wallType:"2x6", roof:"gable", loftPitch:12, vaulted:false, ceilingPitch:0, ceilingLegacy:false, atticStorage:false, gableShelf:false, flatDir:"1-3", flatSlope:0.25, pavilionMode:"open",
     leanTo:false, leanWall:2, leanWidth:10, leanLength:null, leanOffset:0, leanSlope:2, leanSlopeTouched:false, leanBeamH:8,
     insulation:"heated", cladding:"metal", stoneSkirt:"none", roofMaterial:"metal", extColor:"darkgrey", trimColor:"black", doorColor:"black",
     doorCount:0, doorSize:"8x8", manDoors:1, windows:2, ohWall:1, manWall:1, winWall:2, ohPos:"center", manPos:"center", winPos:"even"
@@ -5603,9 +5603,9 @@ var SCANDI_PRESETS = [
     insulation:"seasonal", cladding:"metal", stoneSkirt:"none", roofMaterial:"metal", extColor:"darkgrey", trimColor:"black", doorColor:"cedar",
     doorCount:1, doorSize:"8x8", manDoors:1, windows:2, ohWall:1, manWall:2, winWall:2, ohPos:"center", manPos:"left", winPos:"even"
   }},
-  {id:"scandi_garage", name:"Scandi Double Garage", desc:"24'×30'×10' · Frost · 10:12", cfg:{
+  {id:"scandi_garage", name:"Scandi Double Garage", desc:"24'×30'×10' · Slab · 10:12", cfg:{
     type:"garage", style:"scandi", preset:"custom", width:24, length:30, wallHeight:10, roofPitch:10, scandiPitchTouched:false,
-    foundation:"frost", foundationTouched:false, wallType:"2x6", roof:"gable", loftPitch:12, vaulted:false, ceilingPitch:0, ceilingLegacy:false, atticStorage:false, gableShelf:false, flatDir:"1-3", flatSlope:0.25, pavilionMode:"open",
+    foundation:"slab", foundationTouched:true, wallType:"2x6", roof:"gable", loftPitch:12, vaulted:false, ceilingPitch:0, ceilingLegacy:false, atticStorage:false, gableShelf:false, flatDir:"1-3", flatSlope:0.25, pavilionMode:"open",
     leanTo:false, leanWall:2, leanWidth:10, leanLength:null, leanOffset:0, leanSlope:2, leanSlopeTouched:false, leanBeamH:8,
     insulation:"heated", cladding:"metal", stoneSkirt:"none", roofMaterial:"metal", extColor:"darkgrey", trimColor:"black", doorColor:"black",
     doorCount:2, doorSize:"8x8", manDoors:1, windows:3, ohWall:1, manWall:2, winWall:2, ohPos:"center", manPos:"left", winPos:"even"
@@ -6000,7 +6000,7 @@ var S = {
   orient:"gable", doorCount:2, doorSize:"8x8", manDoors:1, windows:1,
   ohWall:1, ohPos:"center", manWall:2, manPos:"center", winWall:2, winPos:"even", elevWall:1, ops:null, stepWall:1,
   leanWall:2, leanWidth:10, leanLength:null, leanOffset:0, leanSlope:0.25, leanSlopeTouched:false, leanBeamH:8, flatDir:"1-3", flatSlope:0.25,
-  foundation:"frost", foundationTouched:false,
+  foundation:"slab", foundationTouched:true,
   roof:"gable", leanTo:false, extraLeans:[],
   wallType:"2x6", style:"trad", roofPitch:null, projectTitle:"", insulation:"unheated", cladding:"siding_h", stoneSkirt:"none", roofMaterial:"shingles", slabInsulation:false, slabInsTouched:false, extColor:"clay", trimColor:"black", doorColor:"trim",
   loftPitch:10, loftWin:{1:"3x4",3:"3x4"}, loftWinInit:false, vaulted:false, ceilingPitch:0, atticStorage:false, gableShelf:false, pavilionMode:"open",
