@@ -558,6 +558,8 @@ form#cfg.mode-advanced .simple-only{
   font-weight:500;
 }
 .framing-lock{display:block;color:var(--gold-deep);font-weight:500}
+.framing-2x4-note{grid-column:1 / -1;margin:0;font-size:var(--t-label);line-height:20px;color:var(--ink)}
+#twoByFourInsulationNote{font-size:var(--t-label);line-height:20px;color:var(--ink)}
 .skirt-lock-note{display:none;color:var(--muted);font-size:var(--t-caption);line-height:16px;margin-top:var(--s-1)}
 .req{color:var(--gold-deep);font-weight:600}
 .err{
@@ -2772,7 +2774,7 @@ body.viewer-only #schematic svg,body.viewer-only #clayCanvas{width:100%;height:1
         <p class="note vault-note">Required when heated, or when attached to any frost-protected structure (like a lean-to on piers) to prevent differential frost heave. Optional on standalone unheated slabs.</p>
       </div>
         <div class="fields two">
-        <label class="f">Framing (Wall Construction)<select id="wallType"></select><span class="framing-lock" id="framingLockNote" hidden>Post-frame buildings use 6×6 PT posts with horizontal girts.</span></label>
+        <label class="f full">Framing (Wall Construction)<select id="wallType" aria-describedby="framingLockNote twoByFourNote"></select><span class="framing-lock" id="framingLockNote" hidden>Post-frame buildings use 6×6 PT posts with horizontal girts.</span></label><p class="note framing-2x4-note" id="twoByFourNote" role="status" aria-live="polite" hidden></p>
         </div>
         <div class="acc-next"><button type="button" class="next-btn" data-next="3">Next Step: Walls &amp; Openings →</button></div>
       </div>
@@ -2908,6 +2910,7 @@ body.viewer-only #schematic svg,body.viewer-only #clayCanvas{width:100%;height:1
         </div>
       <div class="sub-label adv-only" id="insLabel">Insulation</div>
       <div class="ins-cards adv-only" id="insSeg"></div>
+        <p class="note adv-only" id="twoByFourInsulationNote" hidden></p>
         <div class="acc-next"><button type="button" class="next-btn" data-next="7">Next Step: Summary &amp; Pricing Set →</button></div>
       </div>
     </section>
@@ -5753,6 +5756,7 @@ function renderStarterCards(){
   if(ss){ Array.prototype.forEach.call(ss.querySelectorAll("[data-style]"), function(b){ b.setAttribute("aria-pressed", (b.getAttribute("data-style")===(S.style==="scandi"?"scandi":"trad"))?"true":"false"); }); }
 }
 function applyStarterPreset(id){
+  twoByFourSwitched = false;
   var list = STARTER_PRESETS.concat(SCANDI_PRESETS);
   var sp = list.filter(function(x){ return x.id===id; })[0];
   if(!sp) return;
@@ -5843,6 +5847,27 @@ var INS_ASSEMBLY = {
   unheated: { interior: "none", exterior_continuous_rigid: "none", description: "Uninsulated (cold storage)" },
   seasonal: { interior: "standard batt insulation", exterior_continuous_rigid: "none", description: "Standard batt insulation, occasional / 3-season use" },
   heated:   { wall: "2x6", interior: "R22 batt / Rockwool", exterior_continuous_rigid: "continuous exterior rigid insulation", description: "Canboro standard four-season assembly: 2x6 + R22/Rockwool + exterior continuous rigid insulation" }
+}
+/* 2x4 insulated assemblies (Ryan / peng, Dec 28, 2026): Traditional and Scandinavian */
+var INS_ASSEMBLY_2X4 = {
+  seasonal: {
+    wall: "2x4", interior: "R14 fiberglass batt", exterior_continuous_rigid: "none", vapour_barrier: "6 mil poly",
+    description: '2x4 with R14 fiberglass batt and 6 mil poly vapour barrier, no exterior foam'
+  },
+  heated: {
+    wall: "2x4", interior: "R14 fiberglass batt",
+    exterior_continuous_rigid: '2" R10 continuous exterior rigid foam (seams taped)',
+    cladding_attachment: '3/4" 1x4 strapping with min. 5" structural screws, min. 1-1/2" into studs',
+    vapour_barrier: "6 mil poly",
+    layers_exterior_to_interior: [
+      "Exterior cladding",
+      '3/4" 1x4 strapping (min. 5" structural screws, min. 1-1/2" into studs)',
+      '2" R10 continuous rigid foam (seams taped)',
+      "WRB (Tyvek)", '7/16" OSB sheathing', '2x4 SPF #1/#2 studs @ 16" o.c.',
+      "R14 fiberglass batt", "6 mil poly vapour barrier (sealed)", '1/2" gypsum wallboard'
+    ],
+    description: '2x4 with R14 fiberglass batt and 2" R10 continuous exterior rigid foam (seams taped); cladding on 3/4" strapping'
+  }
 };
 /* Ontario municipalities for the quote request; snow tier per flat-roof-span-table.md (peng) */
 var MUNICIPALITIES = [
@@ -6195,6 +6220,37 @@ function buildPresets(){
 }
 
 /* ================= v2.7 framing lock + floating slab insulation ================= */
+/* Ryan Dec 28, 2026 / peng 2x4 spec: 2x4 @ 16" o.c., both exterior styles.
+   Roof span matches the engine's main_roof_span_ft(); shed roofs use the high wall. */
+var twoByFourSwitched = false;
+function twoByFourLimits(){
+  var shed = S.roof==="flat";
+  var span = shed ? Number(flatSlopeSpan()) : Math.min(Number(S.width), Number(S.length));
+  var h = Number(S.wallHeight) + (shed ? Number(flatRise()) : 0);
+  /* Attic-storage trusses count as a loft for 2x4 only; a gable shelf roof does not. */
+  var attic = S.roof==="gable" && !!S.atticStorage;
+  var loft = S.roof==="loft" || S.type==="loft" || attic;
+  var eps = 1e-9;
+  var reason = "", short = "";
+  function set(r, s){ if(!reason){ reason = r; short = s; } }
+  if(S.leanTo) set("attached lean-tos need 2x6 walls", "lean-tos");
+  if(S.insulation==="heated" && S.stoneSkirt==="stone36" && S.style!=="scandi" && !postFrameRequired())
+    set("heated buildings with a stone skirt need 2x6 walls; choose no stone skirt to use 2x4", "heated with stone skirt");
+  if(h > 10 + eps){
+    set(shed ? "the high wall of this shed roof is over 10 ft" : "walls over 10 ft need deeper framing", shed ? "shed high wall over 10 ft" : "walls over 10 ft");
+  } else if(h > 9 + eps && (S.insulation!=="unheated" || loft)){
+    set((attic ? "attic storage trusses allow 2x4 walls up to 9 ft" : "insulated buildings and lofts allow 2x4 walls up to 9 ft") + (shed ? " at the high wall" : ""), attic ? "attic storage with walls over 9 ft" : "insulated or loft walls over 9 ft");
+  }
+  if(loft && span > 24 + eps) set(attic ? "attic storage trusses allow 2x4 up to a 24 ft roof span" : "roofs with a loft allow 2x4 up to a 24 ft span", attic ? "attic storage spans over 24 ft" : "loft roof spans over 24 ft");
+  else if(!loft && span > 30 + eps) set("2x4 walls support roof spans up to 30 ft", "roof spans over 30 ft");
+  if(!isFinite(h) || !isFinite(span)) set("check the building dimensions", "these dimensions");
+  return {available:!reason, reason:reason, short:short, height:h, span:span};
+}
+function currentInsulationAssembly(){
+  if(S.wallType==="2x4" && !postFrameRequired() && INS_ASSEMBLY_2X4[S.insulation]) return INS_ASSEMBLY_2X4[S.insulation];
+  return INS_ASSEMBLY[S.insulation];
+}
+
 function postFrameRequired(){ return S.foundation==="piers" || S.type==="pole"; }
 function applyFramingAndSlabRules(){
   var sel = $("wallType");
@@ -6203,14 +6259,17 @@ function applyFramingAndSlabRules(){
   } else if(S.wallType==="post" && S.type!=="pavilion"){
     S.wallType = "2x6";
   }
-  /* UNO-75: 2x4 is not permitted for heated buildings or walls 12 ft and up (2x4 locked out); lock the option and step up to 2x6 */
-  var lock2x4 = !postFrameRequired() && S.wallType!=="post" && (S.insulation==="heated" || S.wallHeight >= 12);
-  if(lock2x4 && S.wallType==="2x4") S.wallType = "2x6";
+  /* 2x4 limits apply to every insulation state; step up to 2x6 when the current build is outside them. */
+  var lim2x4 = twoByFourLimits();
+  var studChoice = !postFrameRequired() && S.wallType!=="post";
+  var lock2x4 = studChoice && !lim2x4.available;
+  if(lock2x4 && S.wallType==="2x4"){ S.wallType = "2x6"; twoByFourSwitched = true; }
+  if(!lock2x4 || S.wallType!=="2x6") twoByFourSwitched = false;
   if(sel){
     [].forEach.call(sel.options, function(o){
       if(o.value==="2x4" && !postFrameRequired()){
         o.disabled = lock2x4; o.hidden = false;
-        o.textContent = lock2x4 ? "2x4 Stud Wall (not available for " + (S.wallHeight >= 12 ? "12 ft+ walls" : "heated buildings") + ")" : "2x4 Stud Wall";
+        o.textContent = lock2x4 ? "2x4 Stud Wall (not available: " + lim2x4.short + ")" : "2x4 Stud Wall";
         return;
       }
       /* post-frame goes with the Pole Barn / Post-Frame (piers) foundation; stud walls with slab / frost */
@@ -6222,6 +6281,19 @@ function applyFramingAndSlabRules(){
     });
     sel.disabled = false;
   }
+  var f2note = $("twoByFourNote"), i2note = $("twoByFourInsulationNote");
+  var f2msg = "", i2msg = "";
+  if(studChoice && !isOpenPavilion()){
+    if(S.wallType==="2x4"){
+      if(S.insulation==="heated") i2msg = 'Heated 2x4 walls: R14 batt insulation + 2" R10 exterior rigid foam. Cladding is mounted on strapping over the foam.';
+      else if(S.insulation==="seasonal") i2msg = "Seasonal 2x4 walls: R14 batt insulation and vapour barrier. No exterior foam.";
+      f2msg = i2msg;
+    } else if(lock2x4){
+      f2msg = (twoByFourSwitched ? "Framing changed from 2x4 to 2x6: " : "2x4 is not available: ") + lim2x4.reason + ".";
+    }
+  }
+  if(f2note){ if(f2note.textContent!==f2msg) f2note.textContent = f2msg; f2note.hidden = !f2msg; }
+  if(i2note){ if(i2note.textContent!==i2msg) i2note.textContent = i2msg; i2note.hidden = !i2msg; }
   var note = $("framingLockNote");
   if(note){ note.hidden = !postFrameRequired(); note.textContent = "Post-frame buildings use 6×6 PT posts with horizontal girts on piers. Choosing a stud wall switches the foundation to Slab."; }
   /* Disable masonry skirt on pole barns (Ryan, Dec 20, 2026) */
@@ -6530,6 +6602,7 @@ document.getElementById("cfg").addEventListener("change", function(e){
     S.loftWin[parseInt(t.getAttribute("data-loftwinsize"),10)] = normWinSize(t.value);
   }
   else if(id==="wallType"){
+    twoByFourSwitched = false;
     S.wallType = t.value;
     if(S.wallType==="post" && S.foundation!=="piers"){ S.foundation = "piers"; S.foundationTouched = true; }
     else if(S.wallType!=="post" && S.foundation==="piers"){ S.foundation = "frost"; S.foundationTouched = true; }
@@ -7604,23 +7677,32 @@ function studFramingSpec(){
   if(S.wallType==="post" || S.type==="pole" || isOpenPavilion()) return null;
   var h = S.wallHeight, heated = S.insulation==="heated", loft = S.roof==="loft" || S.type==="loft";
   var spec, alt = "";
-  /* UNO-75: when the client picks 2x4 Stud Wall, the summary shows 2x4 (it always showed 2x6 before).
-     UNO-75: internal code-path wording (Part 9 / Part 4 / P.Eng.) removed from the client summary. */
-  if(S.wallType==="2x4"){
+  var lim = twoByFourLimits();
+  /* Show the selected 2x4 only while it is valid; otherwise use the normal 2x6/2x8 selection. */
+  if(S.wallType==="2x4" && lim.available){
     spec = '2×4 SPF @ 16" o.c.';
-  } else if(h <= 9){
-    spec = '2×6 SPF @ 16" o.c.'; alt = heated ? "" : '2×4 SPF @ 16" o.c. acceptable (unheated only)';
-  } else if(h === 10){
-    spec = '2×6 SPF @ 16" o.c.';
-    alt = (!heated && !loft && S.width <= 30) ? '2×4 SPF @ 16" o.c. acceptable (unheated, unfinished, span ≤ 30\', no loft)' : "";
-  } else if(h <= 12){
-    spec = '2×6 SPF @ 16" o.c.'; alt = "2×4 not available at this wall height";
-  } else if(h <= 14){
-    spec = (heated || loft) ? '2×6 SPF @ 12" o.c.' : '2×6 SPF @ 16" o.c. (unfinished, L/180)';
-    alt = (heated || loft) ? "" : '2×6 SPF @ 12" o.c. if finished / drywall';
   } else {
-    spec = (heated || loft) ? '2×8 SPF @ 16" o.c.' : '2×6 SPF @ 12" o.c. (unfinished, L/180)';
-    alt = (heated || loft) ? 'alternatives: Double 2×6 @ 16" o.c. or 2×6 1.55E LSL @ 12" o.c.' : 'finished / drywall: 2×8 SPF @ 16" o.c., Double 2×6 @ 16" o.c. or 2×6 1.55E LSL @ 12" o.c.';
+    if(h <= 9){
+      spec = '2×6 SPF @ 16" o.c.';
+    } else if(h === 10){
+      spec = '2×6 SPF @ 16" o.c.';
+    } else if(h <= 12){
+      spec = '2×6 SPF @ 16" o.c.';
+    } else if(h <= 14){
+      spec = (heated || loft) ? '2×6 SPF @ 12" o.c.' : '2×6 SPF @ 16" o.c. (unfinished, L/180)';
+      alt = (heated || loft) ? "" : '2×6 SPF @ 12" o.c. if finished / drywall';
+    } else {
+      spec = (heated || loft) ? '2×8 SPF @ 16" o.c.' : '2×6 SPF @ 12" o.c. (unfinished, L/180)';
+      alt = (heated || loft) ? 'alternatives: Double 2×6 @ 16" o.c. or 2×6 1.55E LSL @ 12" o.c.' : 'finished / drywall: 2×8 SPF @ 16" o.c., Double 2×6 @ 16" o.c. or 2×6 1.55E LSL @ 12" o.c.';
+    }
+    if(h <= 12){
+      if(lim.available){
+        alt = heated ? '2×4 SPF @ 16" o.c. acceptable (with 2" R10 exterior rigid foam)' :
+          (lim.height > 9 ? '2×4 SPF @ 16" o.c. acceptable (unheated, unfinished, span ≤ 30\', no loft)' : '2×4 SPF @ 16" o.c. acceptable');
+      } else {
+        alt = "2×4 not available: " + lim.reason;
+      }
+    }
   }
   var notes = [];
   if(alt) notes.push(alt);
@@ -9895,6 +9977,7 @@ function summaryRows(){
   var sfs = studFramingSpec();
   if(sfs) rows.push(["Exterior Wall Framing", sfs.text]);
   if(!pavilion) rows.push(["Insulation", label(INSULATION,S.insulation)]);
+  if(!pavilion && S.wallType==="2x4" && (S.insulation==="heated" || S.insulation==="seasonal")) rows.push(["Wall Insulation", currentInsulationAssembly().description]);
   rows.push(["Exterior Cladding", label(CLAD,S.cladding)]);
   rows.push(["Roof Material", S.roofMaterial==="shingles" ? "Architectural shingles" : "Standing-seam metal"]);
   if(!pavilion){ rows.push(["Exterior Colour", extColourLabel()+" ("+wallColourHex()+")"]); rows.push(["Trim Colour", trimLabel()+" — 4\" casing, corner boards & frieze"]); }
@@ -9967,7 +10050,7 @@ function buildSpec(){
   if(S.leanTo) flags.push({t:"Lean-to / porch — ledger or post-supported roof framing added to host wall."});
   if(S.wallHeight>=14) flags.push({t:"Tall walls ("+S.wallHeight+"') — check stud/post size, girts and wind bracing."});
   if(!pavilion){
-    flags.push({t:"Insulation: "+label(INSULATION,S.insulation)+" — "+INS_ASSEMBLY[S.insulation].description+"."});
+    flags.push({t:"Insulation: "+label(INSULATION,S.insulation)+" — "+currentInsulationAssembly().description+"."});
     if(S.insulation==="heated") flags.push({t:"Heated / four-season — adjust cladding strapping, window bucks and trim details for exterior continuous rigid insulation."});
   }
   if(S.roof==="flat") flags.push({t:"Single slope / shed roof — "+flatRoofSpec().framing+", fascia "+flatRoofSpec().fascia_label+" (width tier "+flatRoofSpec().tier+"')."});
@@ -10029,7 +10112,7 @@ function buildSpec(){
         "Roof Type": label(ROOFS,S.roof), "Roof Pitch": S.roof==="flat" ? flatSlopeLabel() : (effRoofPitch()+":12"), "Slope Direction": S.roof==="flat" ? ("Wall "+flatHighWall()+" -> Wall "+flatLowWall()) : null, "Lean-To": S.leanTo ? (leanTotalCount()>1 ? leanSummaryAll() : "Wall "+S.leanWall+", "+S.leanWidth+"' projection x "+S.leanLength+"' long"+(S.leanOffset ? " ("+fmtNudgeV27(S.leanOffset)+" offset)" : "")+", "+leanSlopeLabel()+", "+leanBeamH()+"' top of beam") : false,
         "Vaulted / Scissor Ceiling": S.roof==="gable" ? S.vaulted : false, "Ceiling": (S.roof==="gable" && vaultPitchOf()) ? (vaultPitchOf() + ":12 vault (scissor trusses)") : "Flat",
         "Attic Storage Trusses": S.roof==="gable" ? S.atticStorage : false,
-        "Insulation Package": pavilion ? "n/a (open pavilion)" : label(INSULATION,S.insulation),
+        "Insulation Package": pavilion ? "n/a (open pavilion)" : label(INSULATION,S.insulation) + (S.wallType==="2x4" && (S.insulation==="heated" || S.insulation==="seasonal") ? " — " + currentInsulationAssembly().description : ""),
         "Exterior Wall Type": label(WALL_TYPES,S.wallType) + (!pavilion && S.insulation==="heated" ? " (four-season assembly)" : ""),
         "Cladding": label(CLAD,S.cladding),
         "Exterior Colour": extColourLabel()+" ("+wallColourHex()+")",
@@ -10042,7 +10125,7 @@ function buildSpec(){
         door_orientation: pavilion?null:S.orient
       }
     },
-    insulation_assembly: pavilion ? null : INS_ASSEMBLY[S.insulation],
+    insulation_assembly: pavilion ? null : currentInsulationAssembly(),
     roof_framing: S.roof==="flat" ? {
       roof: "flat_low_slope",
       building_width_ft: S.width,
@@ -14162,6 +14245,7 @@ function sanitizeBuild(o){
   return out;
 }
 function applyBuild(o){
+  twoByFourSwitched = false;
   var leanWantIn = o && o.leanLenWant;
   var opsMemIn = o && o.autoRemovedMem;
   o = sanitizeBuild(o);
@@ -14193,6 +14277,8 @@ function applyBuild(o){
   S.extraLeans = (S.leanTo && Array.isArray(o.extraLeans)) ? o.extraLeans.map(function(x){ var c = {}; for(var k in x) c[k] = x[k]; c.wantWall = c.wall; c.seenLen = c.length; if(c.want === undefined) c.want = (c.length === null || c.length === undefined || c.length >= wallLen(c.wall)) ? null : c.length; return c; }) : [];
   buildPresets(); buildDims();
   render();
+  applyFramingAndSlabRules();
+  $("wallType").value = S.wallType;
 }
 function bbMsg(t, err){ var el = $("bbMsg"); if(!el) return; el.textContent = t || ""; el.classList.toggle("err", !!err); clearTimeout(bbMsg._t); if(t) bbMsg._t = setTimeout(function(){ el.textContent = ""; }, 4000); }
 function copyText(t, ok){
