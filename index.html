@@ -2733,7 +2733,7 @@ body.viewer-only #schematic svg,body.viewer-only #clayCanvas{width:100%;height:1
         <div class="style-seg-wrap">
           <div class="sub-label first">Architectural Style</div>
           <div class="style-seg" id="styleSeg" role="group" aria-label="Architectural Style">
-            <button type="button" data-style="trad" aria-pressed="true">Traditional<small>6:12 pitch · 18" overhangs</small></button>
+            <button type="button" data-style="trad" aria-pressed="true">Traditional<small>6:12 pitch · 12" overhangs</small></button>
             <button type="button" data-style="scandi" aria-pressed="false">Scandinavian<small>10:12–12:12 · tight 1" overhangs</small></button>
           </div>
         </div>
@@ -2847,7 +2847,7 @@ body.viewer-only #schematic svg,body.viewer-only #clayCanvas{width:100%;height:1
           </select></label>
         </div>
       </div>
-        <p class="note">Traditional gable, hip and loft roofs use a 1'-6" (18") overhang (Scandinavian uses tight minimal overhangs). Pitch: Traditional Gable / Hip 1:12–12:12 (standard 6:12) · Scandinavian Gable 8:12, 10:12 or 12:12 · Loft 10:12 or 12:12 · Single Slope / Shed 1/4:12–12:12.</p>
+        <p class="note">Traditional gable, hip and loft roofs use a 1'-0" (12") overhang (Scandinavian uses tight minimal overhangs). Pitch: Traditional Gable / Hip 1:12–12:12 (standard 6:12) · Scandinavian Gable 8:12, 10:12 or 12:12 · Loft 10:12 or 12:12 · Single Slope / Shed 1/4:12–12:12.</p>
       <p class="note" id="roofNote"></p>
         <div class="acc-next"><button type="button" class="next-btn" data-next="5">Next Step: Lean-To →</button></div>
       </div>
@@ -5695,7 +5695,7 @@ function minRoofSlope(){
   return m;
 }
 function shinglesBlockedBySlope(){ return minRoofSlope() <= 2; }
-function effOvhFt(){ return S.style === "scandi" ? (1.0 / 12) : 1.5; }   /* Ryan Dec 23: Scandinavian overhangs tightened to 1" */
+function effOvhFt(){ return S.style === "scandi" ? (1.0 / 12) : 1.0; }   /* C1 (Ryan Dec 29): Traditional 12" overhang */   /* Ryan Dec 23: Scandinavian overhangs tightened to 1" */
 function scandiDefaultPitch(w){ return Number(w) <= 14 ? 12 : 10; }   /* Ryan Dec 23: 12:12 on ≤14' wide, 10:12 on ≥16' wide */
 var lastTradSnapshot = null;   /* Dec 23: last Traditional build, restored when switching back from Scandinavian */
 function snapshotTradState(){
@@ -8095,7 +8095,7 @@ function postLayout(w){
   }
   return out.filter(function(x){ return !inside(x); });
 }
-function leanPostCount(){ return Math.max(2, Math.round(S.leanLength/10)+1); }
+function leanPostCount(){ return Math.max(2, Math.ceil((S.leanLength - 0.5) / 10.0) + 1); }  /* Item 11 (Ryan Dec 29): 8-10 ft lean-to bays */
 
 
 /* ================= PPS-20: up to 4 lean-tos (one per wall) =================
@@ -9047,7 +9047,7 @@ function drawSchematic(){
       /* outer beam under the eave: top edge at lOut (leanToBeamHeight) */
       if(leanSide==="right") out += '<rect x="'+(x1)+'" y="'+lOut+'" width="'+(leanW+3)+'" height="'+beamD+'" fill="#A98A63" stroke="'+INK+'" stroke-width=".8"/>';
       else out += '<rect x="'+(px0L-3)+'" y="'+lOut+'" width="'+(leanW+3)+'" height="'+beamD+'" fill="#A98A63" stroke="'+INK+'" stroke-width=".8"/>';
-      var postX = leanSide==="right" ? px1L - postW : px0L;
+      var postX = leanSide==="right" ? (px1L - 1.0 * scale - postW) : (px0L + 1.0 * scale);
       out += '<rect x="'+postX+'" y="'+(lOut+beamD)+'" width="'+postW+'" height="'+(gradeY-(lOut+beamD))+'" fill="#B89B72" stroke="'+INK+'" stroke-width="1"/>';
       var leanLbl = "Lean-to "+leanSlopeLabel()+" · "+leanBeamH()+"' beam";
       var bayL = leanSide==="left" ? (px0L + postW + 4) : (px0L + 4);
@@ -9249,8 +9249,8 @@ function drawSchematic(){
     var lpd = 4*scale, lpadH = 0.67*scale;
     var lpw = Math.max(5, 1.0*scale), lpadW = Math.max(9, 1.83*scale);
     var lpostW = Math.max(4, 0.5*scale), lcx = [];
-    if(leanSide==="right") lcx.push(x1 + leanW - lpostW/2);
-    else if(leanSide==="left") lcx.push(x0 - leanW + lpostW/2);
+    if(leanSide==="right") lcx.push(x1 + leanW - 1.25 * scale);
+    else if(leanSide==="left") lcx.push(x0 - leanW + 1.25 * scale);
     else if(leanSide==="front"){
       var laF = leanSpanFt(V).s0;
       var f0 = x0 + laF*scale, f1 = f0 + S.leanLength*scale, nLF = leanPostCount();
@@ -12910,7 +12910,7 @@ function leanLedgerGeom(beam, depth, slope){
   var hostIsEave = (roof !== "flat") && !wallIsGable(S.leanWall);
   var mMain = roof !== "flat" ? leanMainPitch() : 0;
   if(attach > H + 1e-6){
-    var heel = ((roof === "loft" ? 7.25 : 3.5) / 12) / Math.cos(Math.atan(mMain));
+    var heel = (roof === "loft") ? Math.max(1.0, (7.25 / 12) / Math.cos(Math.atan(mMain))) : ((3.5 / 12) / Math.cos(Math.atan(mMain)));  /* Item 15: 12" loft heel */
     if(hostIsEave && ml < mMain - 1e-9 && attach > H + heel + 1e-6){
       var dInt = (attach - H) / (mMain - ml);
       var zInt = H + dInt * mMain;
@@ -15835,6 +15835,61 @@ body.viewer-only #elevSvg .edit-hit > rect, body.viewer-only #elevSvg .edit-hit 
   form#cfg > .mob-banner button{color:var(--ink-soft, var(--muted))}
   form#cfg > .mob-banner button:hover{background:rgba(28,30,33,.06)}
   form#cfg > .pe-strip{margin:0 0 var(--s-2)}
+}
+/* C4 (Ryan, Dec 29 2026 4:00 PM): phone Project Pro row.
+   The phone rule gave the title a 44px min-height, so the checkbox sat vertically
+   between the title and the subtitle. Keep a two-column row: checkbox on the left,
+   title and subtitle stacked tightly and left-aligned beside it. The whole label
+   stays the tap target, at least 44px tall. Desktop (>=768px) is unchanged. */
+@media (max-width:767px){
+  form#cfg > .quick-order .qo-pro,
+  .quick-order .qo-pro{
+    display:flex;
+    flex-direction:row;
+    align-items:center;
+    justify-content:flex-start;
+    gap:12px;
+    min-height:44px;
+    width:100%;
+    max-width:100%;
+    min-width:0;
+    padding:8px 0;
+    box-sizing:border-box;
+  }
+  form#cfg > .quick-order .qo-pro input[type="checkbox"],
+  .quick-order .qo-pro input[type="checkbox"]{
+    flex:0 0 24px;
+    width:24px;
+    height:24px;
+    margin:0;
+    align-self:center;
+  }
+  form#cfg > .quick-order .qo-pro-copy,
+  .quick-order .qo-pro-copy{
+    display:flex;
+    flex-direction:column;
+    align-items:flex-start;
+    justify-content:center;
+    gap:2px;
+    min-width:0;
+    flex:1 1 auto;
+    text-align:left;
+  }
+  form#cfg > .quick-order .qo-pro-title,
+  .quick-order .qo-pro-title{
+    min-height:0;
+    line-height:20px;
+    text-align:left;
+    align-self:stretch;
+  }
+  form#cfg > .quick-order .qo-pro-sub,
+  .quick-order .qo-pro-sub{
+    line-height:16px;
+    text-align:left;
+    padding-left:0;
+    align-self:stretch;
+    white-space:normal;
+  }
 }
 </style>
 <script id="pps45MobileFixesScript">
