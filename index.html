@@ -2745,8 +2745,8 @@ body.viewer-only #schematic svg,body.viewer-only #clayCanvas{width:100%;height:1
         </div>
         <div class="sub-label">Dimensions</div>
         <div class="fields fields-3 dim-fields">
-        <label class="f">Width (gable end)<select id="width"></select></label>
-        <label class="f">Length (side wall)<select id="length"></select></label>
+        <label class="f"><span id="widthDimLabel">Width (Walls 1 &amp; 3)</span><select id="width"></select></label>
+        <label class="f"><span id="lengthDimLabel">Length (Walls 2 &amp; 4)</span><select id="length"></select></label>
         <label class="f">Wall Height<select id="wallHeight"></select></label>
         </div>
         <p class="note warn" id="doorWallNote" role="status" hidden></p>
@@ -6371,7 +6371,9 @@ function syncControls(){
   $("flatOpts").hidden = S.roof!=="flat";
   $("flatDir").value = S.flatDir; $("flatSlope").value = String(S.flatSlope);
   $("atticStorage").checked = S.atticStorage;
-  [].forEach.call(document.querySelectorAll('input[name="gableShelf"]'), function(r){ r.disabled = S.roof!=="gable" || S.style === "scandi"; r.checked = (r.value==="yes")===!!S.gableShelf; });
+  var shelfBlockedWide = ridgeAlongWidth();
+  [].forEach.call(document.querySelectorAll('input[name="gableShelf"]'), function(r){ r.disabled = S.roof!=="gable" || S.style === "scandi" || shelfBlockedWide; r.checked = (r.value==="yes")=== (!!S.gableShelf && !shelfBlockedWide); });
+  (function(){ var sn=$("shelfNote"); if(!sn) return; if(shelfBlockedWide && S.roof==="gable" && S.style!=="scandi"){ sn.textContent = "Not available when the width is greater than the length. The shelf is only built across the front gable on Wall 1."; sn.hidden = false; } else { sn.textContent = "Adds a 1'-6\" deep, 12:12 shelf roof with hipped ends that follow the main gable slope."; } })();
   [].forEach.call(document.querySelectorAll('input[name="roof"]'), function(r){
     if(r.value==="flat"){ var ok = flatRoofAllowed(); r.disabled = !ok; r.parentNode.style.display = ""; }
     if(r.value==="loft"){ r.parentNode.style.display = ""; r.disabled = false; }
@@ -6711,7 +6713,34 @@ function manDoorGlass(opObj){
   return S.style === "scandi" ? "full" : "half";
 }
 function wallLen(w){ return (w===1 || w===3) ? S.width : S.length; }
-function wallIsGable(w){ return w===1 || w===3; }
+function updateDimLabels(){
+  var wl = document.getElementById("widthDimLabel"), ll = document.getElementById("lengthDimLabel");
+  if(!wl || !ll || typeof S === "undefined") return;
+  var gableRoof = S.roof==="gable" || S.roof==="loft";
+  var hip = S.roof==="hip";
+  var wide = Number(S.width) > Number(S.length);
+  function role(isWidthWalls){
+    var short = isWidthWalls ? !wide : wide;
+    if(Math.abs(Number(S.width) - Number(S.length)) < 1e-9) short = isWidthWalls; /* square: Walls 1 and 3 remain the gable ends */
+    if(gableRoof) return short ? "gable end" : "eave side";
+    if(hip) return short ? "hip end" : "hip side";
+    return isWidthWalls ? "front & rear" : "sides";
+  }
+  wl.textContent = "Width (" + role(true) + ")";
+  ll.textContent = "Length (" + role(false) + ")";
+}
+function ridgeAlongWidth(){ return Number(S.width) > Number(S.length); }
+function wallIsShortEnd(w){ return ridgeAlongWidth() ? (w===2 || w===4) : (w===1 || w===3); }
+function wallIsGable(w){
+  /* Gable and loft gables sit on the short ends, matching Plan Engine short_end_walls(). W == L keeps Walls 1 and 3. */
+  if(S.roof==="gable" || S.roof==="loft") return wallIsShortEnd(w);
+  return w===1 || w===3;
+}
+function gableWalls(){ return [1,2,3,4].filter(wallIsGable); }
+function shelfDrawn(){
+  /* Engine draws the gable shelf across Wall 1 only, and only while Wall 1 is a gable end. */
+  return S.roof==="gable" && !!S.gableShelf && S.style !== "scandi" && wallIsGable(1);
+}
 function wallDesc(w){ return "Wall " + w + " (" + (wallIsGable(w) ? "Gable" : "Eave") + " · " + ft(wallLen(w)) + ")"; }
 function syncOrient(){ S.orient = wallIsGable(S.ohWall) ? "gable" : "eave"; }
 /* v1.8 single-slope / flat roof direction */
@@ -6749,7 +6778,7 @@ function leanAttachAt(beam, depth, slope){ return beam + depth * (slope/12); }
      over the wall and is clipped at the line where it meets the main roof slope (host must be an eave wall,
      lean slope < main slope, intersection at least 0.5' below the main ridge). */
 function leanMainPitch(){ return S.roof==="loft" ? ((S.loftPitch===12?12:10)/12) : (S.roof==="flat" ? 6/12 : effRoofPitch()/12); }
-function leanRidgeH(){ var span = S.roof==="hip" ? Math.min(S.width, S.length) : S.width; return S.wallHeight + (span/2) * leanMainPitch(); }
+function leanRidgeH(){ var span = (S.roof==="flat") ? S.width : Math.min(S.width, S.length); return S.wallHeight + (span/2) * leanMainPitch(); }
 function leanMaxAttachFor(slope){
   var ml = (slope===undefined ? S.leanSlope : slope)/12, mm = leanMainPitch();
   var roofTieOk = (S.roof==="gable" || S.roof==="loft") && !wallIsGable(S.leanWall) && ml < mm - 1e-9;
@@ -6851,7 +6880,7 @@ var leanWantWall = null;    /* lean-to wall the intent belongs to */
 var leanSeenLen = null;     /* lean-to length as clampLean last left it */
 function loftGableGeom(){
   /* Exact Canboro room-in-attic loft truss geometry matching generate_concept_pdf.py */
-  var W = S.width, H = S.wallHeight;
+  var W = Math.min(S.width, S.length), H = S.wallHeight; /* loft gable span is the short side, matching engine main_roof_span_ft */
   var pitch = (S.loftPitch===12 ? 12 : 10) / 12;
   var botCd = 11.25 / 12, topCd = 7.25 / 12, sub = 0.75 / 12;
   var zFl = H + botCd + sub;
@@ -6879,9 +6908,11 @@ function ensureLoftWinObj(){
   [1,3,"1","3"].forEach(function(k){ if(S.loftWin[k] && S.loftWin[k] !== "none" && normWinSize(S.loftWin[k]) === "4x2") S.loftWin[k] = "3x4"; });
 }
 function activeLoftWin(w){
-  if(S.roof !== "loft" || (w !== 1 && w !== 3) || isOpenPavilion()) return null;
+  if(S.roof !== "loft" || !wallIsGable(w) || isOpenPavilion()) return null;
   ensureLoftWinObj();
-  var sz = S.loftWin[w];
+  var slot = loftSlotForWall(w);
+  var sz = S.loftWin[slot];
+  if(sz === undefined) sz = S.loftWin[String(slot)];
   if(!sz || sz === "none") return null;
   var wd = winDims(sz);
   var g = loftGableGeom();
@@ -6906,23 +6937,33 @@ function activeLoftWin(w){
   var needsTempered = (sillAff <= 3.0 + 1e-6);
   return { kind:"win", size:normWinSize(sz), a:a, b:b, y0:sill, y1:head, h:h, w:winW, lites:wd.lites, isLoftGable:true, headZ:head, zCeil:g.zCeil, zFl:g.zFl, sillAff:sillAff, needsTempered:needsTempered, tall:(wd.h > 5.0) };
 }
+function loftSlotForWall(w){
+  /* Build codes store loft-window slots 1 and 3. When W > L those slots map to the gables: slot 1 -> Wall 2, slot 3 -> Wall 4. */
+  if(ridgeAlongWidth() && (S.roof==="loft")){
+    if(w===2) return 1;
+    if(w===4) return 3;
+  }
+  return w;
+}
 function loftWinRowHtml(w){
   ensureLoftWinObj();
-  var sz = S.loftWin[w];
+  var slot = loftSlotForWall(w);
+  var sz = S.loftWin[slot];
+  if(sz === undefined) sz = S.loftWin[String(slot)];
   var g = loftGableGeom();
   var lwA = activeLoftWin(w);
   var meta = 'Centered · Head ' + fmtFtIn(g.headZ) + ' (8" below ' + fmtFtIn(g.zCeil) + ' ceiling)';
   if(lwA && lwA.tall) meta = 'Centered · Head ' + fmtFtIn(lwA.y1 - g.zFl) + ' · Sill ' + fmtFtIn(lwA.y0 - g.zFl) + ' above loft floor';
   var temperedHtml = (lwA && lwA.needsTempered) ? '<div class="loft-win-tempered">' + LOFT_TEMPERED_NOTE + '</div>' : '';
   if(!sz || sz === "none"){
-    return '<div class="loft-win-row"><span class="loft-win-lbl">Wall '+w+' (Gable)</span><span class="loft-win-meta">Deleted · '+meta+'</span><button type="button" class="lw-add" data-loftwinrestore="'+w+'">+ Restore</button></div>';
+    return '<div class="loft-win-row"><span class="loft-win-lbl">Wall '+w+' (Gable)</span><span class="loft-win-meta">Deleted · '+meta+'</span><button type="button" class="lw-add" data-loftwinrestore="'+slot+'">+ Restore</button></div>';
   }
   var cur = normWinSize(sz);
   return '<div class="loft-win-row"><span class="loft-win-lbl">Wall '+w+' (Gable)</span>'+
-    '<select data-loftwinsize="'+w+'" aria-label="Wall '+w+' loft gable window size">'+
+    '<select data-loftwinsize="'+slot+'" aria-label="Wall '+w+' loft gable window size">'+
     LOFT_WIN_SIZE_ORDER.map(function(k){ return '<option value="'+k+'"'+(k===cur?' selected':'')+'>'+WIN_SIZES[k].short+'</option>'; }).join("")+
     '</select><span class="loft-win-meta">'+meta+'</span>'+
-    '<button type="button" class="lw-del" data-loftwindel="'+w+'" aria-label="Delete Wall '+w+' loft gable window">Delete</button></div>' + temperedHtml;
+    '<button type="button" class="lw-del" data-loftwindel="'+slot+'" aria-label="Delete Wall '+w+' loft gable window">Delete</button></div>' + temperedHtml;
 }
 function renderLoftWinControls(){
   var showAll = (S.roof === "loft" && !isOpenPavilion());
@@ -6931,13 +6972,13 @@ function renderLoftWinControls(){
     s4.hidden = !showAll;
     if(showAll){
       s4.innerHTML = '<div class="loft-win-box"><div class="loft-win-head"><span>Loft Gable-End Windows</span><span>Locked Centered · No Move</span></div>'+
-        loftWinRowHtml(1) + loftWinRowHtml(3) + '</div>';
+        gableWalls().map(loftWinRowHtml).join("") + '</div>';
     } else s4.innerHTML = "";
   }
   var s3 = $("loftWinStep3");
   if(s3){
     var w = S.stepWall || 1;
-    var showS3 = showAll && (w === 1 || w === 3);
+    var showS3 = showAll && wallIsGable(w);
     s3.hidden = !showS3;
     if(showS3){
       s3.innerHTML = '<div class="loft-win-box"><div class="loft-win-head"><span>Loft Attic Window · Wall '+w+'</span><span>Centered · Pick or Delete</span></div>'+
@@ -7736,7 +7777,7 @@ function comboFits(n, sizeId){
 function fmtFt(v){ return (Math.round(v*10)/10) + "'"; }
 /* Smallest selectable door-wall length that meets a minimum (e.g. 21.5' -> 22'). */
 function reqWall(v){
-  var dim = wallIsGable(S.ohWall) ? "width" : "length";
+  var dim = (S.ohWall===1 || S.ohWall===3) ? "width" : "length";
   var vals = dimValues(dim).filter(function(x){ return x >= v - 1e-9; });
   return vals.length ? vals[0] : Math.ceil(v);
 }
@@ -7924,7 +7965,7 @@ function planDoorLayout(){
   }
   if(mp.wall === "side"){
     /* adjacent side wall length: gable-end doors -> side wall = length; eave-side doors -> side wall = width */
-    var sideLen = S.orient==="gable" ? S.length : S.width;
+    var sideLen = (S.ohWall===1 || S.ohWall===3) ? S.length : S.width;
     var mCount = S.manDoors;
     var total = mCount*CLR.manW + (mCount-1)*CLR.ohToMan;
     var start = Math.max(CLR.manCorner, (sideLen - total)/2);
@@ -8171,7 +8212,8 @@ function removeLeanSlot(i){
 /* Roof-tie lookup across all lean-tos: returns {wall,dInt,attach,slope} for a full-length roof-tied lean-to on eave wall 2 or 4. */
 function leanRoofTieOnWall(wall){
   var res = null;
-  if(wall !== 2 && wall !== 4) return null;
+  var eaveHost = (S.roof==="gable" || S.roof==="loft") ? !wallIsGable(wall) : (wall===2 || wall===4);
+  if(!eaveHost) return null;
   forEachLeanSlot(function(){
     if(res) return;
     if(S.leanTo && S.leanWall === wall && leanSpanFt(wall).full && !(S.roof === "gable" && S.gableShelf)){
@@ -8417,7 +8459,7 @@ function drawSchematic(){
   var W=760, H=860, out="";
   var pavilion = isOpenPavilion();
   var V = S.elevWall || 1;
-  var gableView = pavilion ? true : wallIsGable(V);
+  var gableView = pavilion ? true : (S.roof==="hip" ? wallIsShortEnd(V) : wallIsGable(V));
   var faceFt = wallLen(V);      // horizontal extent of the viewed wall
   var depthFt = (V===1 || V===3) ? S.length : S.width;
   var d = doorDims();
@@ -8439,7 +8481,7 @@ function drawSchematic(){
 
   /* --- layout regions (v1.8: larger elevation with tighter margins) --- */
   var gradeY = 372;
-  var peakAllowance = isFlat ? flat.fascia_in/12 + flatRise() + 1.6 : (S.roof==="hip" ? Math.min(S.width,S.length)/2 : (gableView ? S.width/2 : depthFt/2)) * pitch + 2.4;   /* eave-side views: ridge rise = half the cross-span (depthFt) x pitch */
+  var peakAllowance = isFlat ? flat.fascia_in/12 + flatRise() + 1.6 : (S.roof==="hip" ? Math.min(S.width,S.length)/2 : (gableView ? Math.min(S.width,S.length)/2 : depthFt/2)) * pitch + 2.4;   /* eave-side views: ridge rise = half the cross-span (depthFt) x pitch */
   var sideLeanFt = (leanSide==="left" || leanSide==="right") ? leanProj : 0;
   var leftLeanFtX = leanProjOnWall(ADJ[V].left), rightLeanFtX = leanProjOnWall(ADJ[V].right);
   sideLeanFt = leftLeanFtX + rightLeanFtX;
@@ -8460,7 +8502,7 @@ function drawSchematic(){
   out += '<g id="elevGroup">';
 
   /* roof geometry is drawn AFTER the walls and openings (v1.5) so every roof sits on top of the wall plate */
-  var riseMain = (gableView ? S.width/2 : depthFt) * pitch * scale;
+  var riseMain = (gableView ? Math.min(S.width,S.length)/2 : depthFt/2) * pitch * scale;
 
   /* walls */
   var wallPoly = '<rect x="'+x0+'" y="'+wallTop+'" width="'+faceW+'" height="'+wallH+'"/>';
@@ -8931,7 +8973,7 @@ function drawSchematic(){
 
   /* v2.6 Ryan: Gable Shelf Roof across the front gable (Wall 1): 1'-6" projection, 12:12 front slope, hipped ends coplanar
      with the main gable slope, outer eave top-of-roof at the same height as the main roof eave */
-  var shelfOn = S.roof==="gable" && S.gableShelf && !pavilion && S.style !== "scandi";
+  var shelfOn = shelfDrawn() && !pavilion;
   if(shelfOn){
     var shD = 1.5, shSlope = 12/12;
     var ovs = Math.max(7, Math.min(effOvhFt()*scale, 24));
@@ -9390,8 +9432,12 @@ function drawSchematic(){
       out += '<circle cx="'+cxp+'" cy="'+cyp+'" r="2.5" fill="'+GOLD+'"/>';
     }
   } else {
-    /* gable / loft ridge runs between the gable ends (Wall 1 and Wall 3), i.e. vertically */
-    out += '<line x1="'+((px0+px1)/2)+'" y1="'+py0+'" x2="'+((px0+px1)/2)+'" y2="'+py1+'" stroke="'+GOLD+'" stroke-width="1.4" stroke-dasharray="6 4"/>';
+    /* gable / loft ridge runs between the gable ends: vertically when Walls 1 and 3 are the gables, horizontally when Walls 2 and 4 are */
+    if(ridgeAlongWidth()){
+      out += '<line x1="'+px0+'" y1="'+((py0+py1)/2)+'" x2="'+px1+'" y2="'+((py0+py1)/2)+'" stroke="'+GOLD+'" stroke-width="1.4" stroke-dasharray="6 4"/>';
+    } else {
+      out += '<line x1="'+((px0+px1)/2)+'" y1="'+py0+'" x2="'+((px0+px1)/2)+'" y2="'+py1+'" stroke="'+GOLD+'" stroke-width="1.4" stroke-dasharray="6 4"/>';
+    }
   }
 
   /* openings in plan on their assigned walls. t = feet from the LEFT as seen from outside facing the wall. */
@@ -9961,7 +10007,7 @@ function summaryRows(){
     rows.push(["Windows", winDesc.length ? winDesc.join("; ") : "None"]);
     if(S.roof === "loft"){
       var lwDesc = [];
-      [1,3].forEach(function(w){
+      gableWalls().forEach(function(w){
         var lwS = activeLoftWin(w);
         if(!lwS) return;
         var gg = loftGableGeom();
@@ -9972,7 +10018,7 @@ function summaryRows(){
   }
   rows.push(["Foundation", label(FOUNDATIONS,S.foundation)]);
   if(S.foundation==="slab") rows.push(["Slab Insulation", S.slabInsulation ? "Yes" : "No"]);
-  rows.push(["Roof", label(ROOFS,S.roof)+(S.roof==="gable"||S.roof==="hip" ? " · "+effRoofPitch()+":12 pitch" : (S.roof==="loft" ? " · "+(S.loftPitch===12?12:10)+":12 pitch" : (S.roof==="flat" ? " · "+flatSlopeLabel()+" slope, Wall "+flatHighWall()+" → Wall "+flatLowWall() : "")))+(S.roof==="gable" && S.vaulted ? " · Vaulted / Scissor Ceiling (interior 4:12)" : "")+(S.roof==="gable" && S.gableShelf ? " · Gable Shelf Roof" : "")+(S.roof==="gable" && S.atticStorage ? " · Attic Storage Trusses" : "")+(S.leanTo && leanTotalCount()>1 ? " + " + leanTotalCount() + " Lean-To Porches / Overhangs (" + leanSummaryAll() + ")" : S.leanTo?" + Lean-To Porch / Overhang on "+wallDesc(S.leanWall)+" ("+ft(S.leanWidth)+" projection × "+ft(S.leanLength)+" long, "+leanSlopeLabel()+", "+leanBeamH()+"' top of beam, attaches at "+(Math.round(leanLedgerH()*100)/100)+"')":"")]);
+  rows.push(["Roof", label(ROOFS,S.roof)+(S.roof==="gable"||S.roof==="hip" ? " · "+effRoofPitch()+":12 pitch" : (S.roof==="loft" ? " · "+(S.loftPitch===12?12:10)+":12 pitch" : (S.roof==="flat" ? " · "+flatSlopeLabel()+" slope, Wall "+flatHighWall()+" → Wall "+flatLowWall() : "")))+(S.roof==="gable" && S.vaulted ? " · Vaulted / Scissor Ceiling (interior 4:12)" : "")+(shelfDrawn() ? " · Gable Shelf Roof" : "")+(S.roof==="gable" && S.atticStorage ? " · Attic Storage Trusses" : "")+(S.leanTo && leanTotalCount()>1 ? " + " + leanTotalCount() + " Lean-To Porches / Overhangs (" + leanSummaryAll() + ")" : S.leanTo?" + Lean-To Porch / Overhang on "+wallDesc(S.leanWall)+" ("+ft(S.leanWidth)+" projection × "+ft(S.leanLength)+" long, "+leanSlopeLabel()+", "+leanBeamH()+"' top of beam, attaches at "+(Math.round(leanLedgerH()*100)/100)+"')":"")]);
   rows.push(["Wall Construction", label(WALL_TYPES,S.wallType)]);
   var sfs = studFramingSpec();
   if(sfs) rows.push(["Exterior Wall Framing", sfs.text]);
@@ -10009,7 +10055,7 @@ function renderPills(){
   p.push('<span class="pill">'+esc(label(TYPES,S.type))+'</span>');
   p.push('<span class="pill">'+esc(ft(S.wallHeight)+' walls')+'</span>');
   p.push('<span class="pill">'+esc(label(FOUNDATIONS,S.foundation))+'</span>');
-  p.push('<span class="pill">'+esc(label(ROOFS,S.roof)+(S.leanTo?' + Lean-To ('+leanBeamH()+"' top of beam)":'')+' Roof')+'</span>'+(S.roof==="gable" && S.gableShelf ? '<span class="pill">Gable Shelf Roof</span>' : ''));
+  p.push('<span class="pill">'+esc(label(ROOFS,S.roof)+(S.leanTo?' + Lean-To ('+leanBeamH()+"' top of beam)":'')+' Roof')+'</span>'+(shelfDrawn() ? '<span class="pill">Gable Shelf Roof</span>' : ''));
   if(!pavilion) p.push('<span class="pill">'+esc(S.doorCount===0?'No overhead doors':S.doorCount+' overhead door'+(S.doorCount>1?'s':'')+' · '+ohWallsLabel())+'</span>');
   p.push('<span class="pill">'+esc(label(CLAD,S.cladding)+(S.stoneSkirt==="stone36" ? " + Stone Skirt" : ""))+'</span>');
   p.push('<span class="pill">'+(S.roofMaterial==="shingles" ? "Architectural Shingles" : "Standing-Seam Metal Roof")+'</span>');
@@ -10081,7 +10127,7 @@ function buildSpec(){
       foundation: S.foundation,
       slab_insulation: S.foundation==="slab" ? !!S.slabInsulation : null,
       roof_style: S.roof, flat_roof: S.roof==="flat" ? { slope: flatSlopeLabel(), high_wall: flatHighWall(), low_wall: flatLowWall(), direction: "Wall "+flatHighWall()+" -> Wall "+flatLowWall(), slope_span_ft: flatSlopeSpan(), rise_ft: Math.round(flatRise()*100)/100 } : null, style: S.style || "trad", eave_overhang_in: S.style==="scandi" ? 1 : 12, rake_overhang_in: S.style==="scandi" ? 1 : 12, project_title: (typeof Q!=="undefined" && Q.projTitle) ? Q.projTitle : (S.projectTitle || ""), owner_name: (typeof Q!=="undefined" && Q.name) ? Q.name : "", project_address: (typeof Q!=="undefined") ? (composeAddress(Q) || "") : "", addr_street: (typeof Q!=="undefined" && Q.street) ? Q.street : "", addr_city: (typeof Q!=="undefined" && Q.city) ? Q.city : "", addr_province: (typeof Q!=="undefined" && (Q.street || Q.city)) ? (Q.province || "ON") : "", addr_postal: (typeof Q!=="undefined" && Q.postal) ? Q.postal : "", owner_phone: (typeof Q!=="undefined" && Q.phone) ? Q.phone : "", owner_email: (typeof Q!=="undefined" && Q.email) ? Q.email : "", roof_pitch: S.roof==="flat" ? flatSlopeLabel() : (effRoofPitch()+":12"),
-      gable_shelf_roof: S.roof==="gable" && !!S.gableShelf,
+      gable_shelf_roof: shelfDrawn(),
       roof_material: S.roofMaterial==="shingles" ? "architectural_shingles" : "standing_seam_metal",
       lean_to: { enabled: !!S.leanTo, wall: S.leanTo ? S.leanWall : null, width_ft: S.leanTo ? S.leanWidth : null, length_ft: S.leanTo ? S.leanLength : null, slope: S.leanTo ? leanSlopeLabel() : null, beam_height_top_of_beam_ft: S.leanTo ? leanBeamH() : null, upper_attach_height_ft: S.leanTo ? Math.round(leanLedgerH()*100)/100 : null, ledger_height_ft: S.leanTo ? leanLedgerH() : null, outer_eave_height_ft: S.leanTo ? Math.round(leanOuterH(S.leanWidth)*100)/100 : null, count: leanTotalCount(), all: leanSlotsList().map(function(x){ return {wall:x.wall, width_ft:x.width, length_ft:x.length, offset_ft:x.offset||0, slope:leanSlopeLabel(x.slope), beam_height_top_of_beam_ft:Math.max(8, x.beamH||8)}; }) },
       wall_construction: S.wallType,
@@ -11333,7 +11379,7 @@ function t3build(){
     else frac = px / W;
     return H + rise * frac;
   }
-  var gableEnd = function(w){ return (S.roof === "gable" || S.roof === "loft") && (w === 1 || w === 3); };
+  var gableEnd = function(w){ return (S.roof === "gable" || S.roof === "loft") && wallIsGable(w); };
 
   /* Concrete slab pad strictly inset inside wall siding (0.06' per side) and below y=0 so ZERO z-fighting */
   if(!pav){
@@ -11356,7 +11402,7 @@ function t3build(){
       var t0 = topAt(w, 0) - wallTopInset;
       var t1 = topAt(w, Lw) - wallTopInset;
       var dualEave = false;
-      if(!gableEnd(w) && !pav && (w === 2 || w === 4)){
+      if(!gableEnd(w) && !pav && (S.roof === "gable" || S.roof === "loft")){
         var tieE = leanRoofTieOnWall(w);
         if(tieE){
           dualEave = true;
@@ -11367,10 +11413,12 @@ function t3build(){
       if(gableEnd(w)){
         var gd = null, gdOther = null;
         if(!pav){
-          var tiesG = [leanRoofTieOnWall(2), leanRoofTieOnWall(4)].filter(Boolean);
+          var tieHostsG = ridgeAlongWidth() ? [1, 3] : [2, 4];
+          var tiesG = tieHostsG.map(function(hw){ return leanRoofTieOnWall(hw); }).filter(Boolean);
           tiesG.forEach(function(tieG){
-            var xIG = (tieG.wall === 2) ? (Lw - tieG.dInt) : tieG.dInt;
-            var g_ = { sI: (w === 1) ? xIG : (Lw - xIG), hi: (tieG.wall === 2) === (w === 1), led: tieG.attach, ls: tieG.slope / 12 };
+            var rightAdjG = {1:2, 2:3, 3:4, 4:1}[w];
+            var hiG = tieG.wall === rightAdjG;
+            var g_ = { sI: hiG ? (Lw - tieG.dInt) : tieG.dInt, hi: hiG, led: tieG.attach, ls: tieG.slope / 12 };
             if(!gd) gd = g_; else gdOther = g_;
           });
         }
@@ -11486,9 +11534,10 @@ function t3build(){
         var pk = H + (Lw / 2) * pitch;
         var gdT = null, gdTOther = null;
         if(!pav){
-          [leanRoofTieOnWall(2), leanRoofTieOnWall(4)].filter(Boolean).forEach(function(tieT){
-            var xIT = (tieT.wall === 2) ? (Lw - tieT.dInt) : tieT.dInt;
-            var gT_ = { sI: (w === 1) ? xIT : (Lw - xIT), hi: (tieT.wall === 2) === (w === 1), led: tieT.attach, ls: tieT.slope / 12 };
+          (ridgeAlongWidth() ? [1, 3] : [2, 4]).map(function(hw){ return leanRoofTieOnWall(hw); }).filter(Boolean).forEach(function(tieT){
+            var rightAdjT = {1:2, 2:3, 3:4, 4:1}[w];
+            var hiT = tieT.wall === rightAdjT;
+            var gT_ = { sI: hiT ? (Lw - tieT.dInt) : tieT.dInt, hi: hiT, led: tieT.attach, ls: tieT.slope / 12 };
             if(!gdT) gdT = gT_; else gdTOther = gT_;
           });
         }
@@ -11556,7 +11605,29 @@ function t3build(){
   /* ---------- watertight solid roofs ---------- */
   function roofMats(){ return [roofTopMat, soffitMat, roofEdgeMat]; }
   var isG = S.roof === "gable" || S.roof === "loft";
-  if(isG){
+  if(isG && W > Ln){
+    var riseGX = (Ln / 2) * pitch;
+    var yEX = H - ov * pitch;
+    var yPkX = H + riseGX;
+    var xAX = -ov, xBX = W + ov;
+    var zFX = Ln + ov, zBX = -ov, zMX = Ln / 2;
+    var zFrontX = zFX, yFrontX = yEX, zBackX = zBX, yBackX = yEX;
+    if(!pav){
+      var tieFrontX = leanRoofTieOnWall(1), tieBackX = leanRoofTieOnWall(3);
+      if(tieFrontX){ zFrontX = Ln - tieFrontX.dInt; yFrontX = H + tieFrontX.dInt * pitch; }
+      if(tieBackX){ zBackX = tieBackX.dInt; yBackX = H + tieBackX.dInt * pitch; }
+    }
+    var frontRoofX = [[xAX, yFrontX, zFrontX], [xAX, yPkX, zMX], [xBX, yPkX, zMX], [xBX, yFrontX, zFrontX]];
+    var backRoofX = [[xAX, yPkX, zMX], [xAX, yBackX, zBackX], [xBX, yBackX, zBackX], [xBX, yPkX, zMX]];
+    pps30Add(root, t3roofSlab(frontRoofX, RT, roofMats()), { kind: "roof" });
+    pps30Add(root, t3roofSlab(backRoofX, RT, roofMats()), { kind: "roof" });
+    if(!shingles){
+      t3addSeams(root, [xAX, yEX, zFX], [xBX, yEX, zFX], [xAX, yPkX, zMX], [xBX, yPkX, zMX], 1.5, seamMat);
+      t3addSeams(root, [xAX, yEX, zBX], [xBX, yEX, zBX], [xAX, yPkX, zMX], [xBX, yPkX, zMX], 1.5, seamMat);
+    }
+    var ridgeCapX = t3bar([xAX - 0.02, yPkX + 0.03, zMX], [xBX + 0.02, yPkX + 0.03, zMX], 0.42, 0.08, roofEdgeMat);
+    if(ridgeCapX) root.add(ridgeCapX);
+  } else if(isG){
     var riseG = (W / 2) * pitch;
     var zA = -ov, zB = Ln + ov;
     var xL = -ov, xR = W + ov;
@@ -11575,7 +11646,7 @@ function t3build(){
       rightRoof = [[W / 2, yPk, zA], [xR, yR, zA], [xR, yR, zB], [W / 2, yPk, zB]];
     }
 
-    var shelfOn = S.roof === "gable" && S.gableShelf && !pav && S.style !== "scandi";
+    var shelfOn = shelfDrawn() && !pav;
     if(shelfOn){
       /* Shelf roof projects in front of Wall 1 (z = Ln -> z = Ln + spj) */
       var spj = 1.5, sSh = 12 / 12;
@@ -11745,7 +11816,12 @@ function t3build(){
     }
     var dualWall = null, dualWallsX = {};
     if(!pav && (S.roof === "gable")){ [2, 4].forEach(function(dw){ if(leanRoofTieOnWall(dw)) dualWallsX[dw] = true; }); }
-    if(S.roof === "gable" || S.roof === "loft"){
+    if((S.roof === "gable" || S.roof === "loft") && W > Ln){
+      var eaveTopX = H - ov * pitch;
+      var gTopX = eaveTopX - 1 / 12;
+      if(!(!pav && S.roof === "gable" && leanRoofTieOnWall(1))) gutterRun('x', { e: Ln + ov, sgn: 1 }, -ov, W + ov, gTopX, []);
+      if(!(!pav && S.roof === "gable" && leanRoofTieOnWall(3))) gutterRun('x', { e: -ov, sgn: -1 }, -ov, W + ov, gTopX, []);
+    } else if(S.roof === "gable" || S.roof === "loft"){
       var eaveTop = H - ov * pitch;
       var gTop = eaveTop - 1 / 12;   /* Dec 24 Ryan: gutter top 1" below top of finished roofing */
       [[4, -ov, -1], [2, W + ov, 1]].forEach(function(sd){
@@ -12213,7 +12289,20 @@ function drawClay(){
     for(var j=0;j<4;j++){ var A2=kk[j], B2=kk[(j+1)%4]; addFace([[A2[0],A2[1]-fd,A2[2]],[B2[0],B2[1]-fd,B2[2]],[B2[0],B2[1],B2[2]],[A2[0],A2[1],A2[2]]], trimHex(), {lw:1.1, stroke:fasciaEdge()}); }
     addFace(kk.map(function(p){ return [p[0],p[1]-fd,p[2]]; }).reverse(), "#D9D5CD", {lw:0.8, stroke:"#B7B2A8"});
   } else {
-    /* gable / loft: ridge runs along length (between Wall 1 and Wall 3) */
+    /* gable / loft */
+    if(W > Ln){
+      var riseGX = Ln/2*pitch;
+      var yEX = H - ov*pitch;
+      var eaveF = H; /* wall top */
+      var zF = Ln+ov, zB = -ov, zM = Ln/2;
+      var xA = -ov, xB = W+ov;
+      roofFace([[xA, yEX, zF],[xB, yEX, zF],[xB, H+riseGX, zM],[xA, H+riseGX, zM]]);
+      roofFace([[xA, H+riseGX, zM],[xB, H+riseGX, zM],[xB, yEX, zB],[xA, yEX, zB]]);
+      if(!pav){
+        addFace([[0,H,0],[0,H,Ln],[0,H+riseGX,Ln/2]], faceShade([[0,H,0],[0,H,Ln],[0,H+riseGX,Ln/2]], wallColourHex()), {wall:4, n:[-1,0,0], kind:"wall"});
+        addFace([[W,H,Ln],[W,H,0],[W,H+riseGX,Ln/2]], faceShade([[W,H,Ln],[W,H,0],[W,H+riseGX,Ln/2]], wallColourHex()), {wall:2, n:[1,0,0], kind:"wall"});
+      }
+    } else {
     var riseG = W/2*pitch;
     var rl1 = [-ov, H+riseG + ov*pitch, -ov], rl2 = [-ov, H+riseG + ov*pitch, Ln+ov];
     var e1 = [-ov, H, -ov], e2 = [W+ov, H, -ov], e3 = [W+ov, H, Ln+ov], e4 = [-ov, H, Ln+ov];
@@ -12237,6 +12326,7 @@ function drawClay(){
     var dz = function(p){ return [p[0], p[1]-fdt, p[2]]; };
     addFace([e1, rr1, rr2, e4].map(dz).reverse(), "#D9D5CD", {lw:0.8, stroke:"#B7B2A8"});
     addFace([e2, e3, rr2, rr1].map(dz).reverse(), "#D9D5CD", {lw:0.8, stroke:"#B7B2A8"});
+    }
   }
   /* ---------- v2.0 cladding texture + 4" trim ---------- */
   if(!pav){
@@ -12247,7 +12337,7 @@ function drawClay(){
     if(scandiNoTrim3) TW3 = 0;
     var isGableRoof = (S.roof==="gable" || S.roof==="loft");
     var gPitch = S.roof==="loft" ? ((S.loftPitch===12?12:10)/12) : (effRoofPitch()/12);
-    function isGableEnd3(w){ return isGableRoof && (w===1 || w===3); }
+    function isGableEnd3(w){ return isGableRoof && wallIsGable(w); }
     function wallTopFn(w){
       /* returns function t -> top of wall (below roof) */
       return function(t){ return wallTopAt(w, t); };
@@ -12343,7 +12433,7 @@ function drawClay(){
     });
   }
   /* ---------- v2.5 gable shelf roof (pent roof) across Wall 1 ---------- */
-  if(S.roof==="gable" && S.gableShelf && !pav && S.style !== "scandi"){
+  if(shelfDrawn() && !pav){
     var sd = 1.5, sPitch = 4/12, sTh = 0.45, sov = 1.0;
     var zW = 0, zO = -sd - 0.25;
     var yWallTop = H + 0.0;                 /* top of shelf at the wall, tucked at the eave line */
@@ -13557,7 +13647,7 @@ function updateAccordionSummaries(){
   var rp = S.roof==="loft" ? ((S.loftPitch===12?12:10)+":12") : (S.roof==="flat" ? flatSlopeLabel() : (effRoofPitch()+":12"));
   var rs = label(ROOFS, S.roof) + " " + rp;
   if(S.roof==="gable" && S.vaulted) rs += " · " + (vaultPitchOf() || "") + ":12 Vault";
-  if(S.roof==="gable" && S.gableShelf) rs += " · Shelf Roof";
+  if(shelfDrawn()) rs += " · Shelf Roof";
   if(S.roof==="loft" && S.atticStorage) rs += " · Attic Storage";
   set(4, rs);
   set(5, S.leanTo ? (leanTotalCount() > 1 ? leanTotalCount() + " Lean-Tos · Walls " + leanSlotsList().map(function(x){ return x.wall; }).join(", ") : S.leanWidth + "' Lean-To · Wall " + S.leanWall + " · " + S.leanBeamH + "' Beam") : "No Lean-To");
@@ -14367,9 +14457,10 @@ function downloadQrPng(){
       rise = (Math.min(W, L) / 2) * p; peak = H + rise; mid = H + rise / 2;
     } else {
       var p2 = (typeof effRoofPitch === "function" ? effRoofPitch() : 6) / 12;
-      rise = (W / 2) * p2; peak = H + rise; mid = H + rise / 2;
+      rise = (Math.min(W, L) / 2) * p2; peak = H + rise; mid = H + rise / 2;
     }
     el.innerHTML = "Peak: " + fmtFtInM(peak) + ' <span class="ht-sep">·</span> Mid-roof: ' + fmtFtInM(mid);
+    updateDimLabels();
     var spc = document.getElementById("scandiPitchChoice");
     if(spc){ spc.hidden = !(S.style === "scandi" && (S.roof === "gable" || S.roof === "hip"));
       var pv = String(typeof effRoofPitch==="function" ? effRoofPitch() : 12);
