@@ -9149,17 +9149,11 @@ function drawSchematic(){
       out += '<polygon points="'+cxT+','+pkU+' '+x1+','+yWU+' '+x1+','+(yWU+ny)+' '+cxT+','+(pkU+ny)+'" fill="'+tFill+'" stroke="'+tStroke+'" stroke-width=".8"/>';
       cbTopL = yWU + ny*0.6; cbTopR = cbTopL;
       if(S.roof!=="hip"){
-        /* v2.5 Ryan: horizontal frieze band across the gable at the eave line, its top on the horizontal soffit underside (wallTop);
-           soffit return triangles in the eave overhangs where the sloped rake meets the horizontal soffit; corner boards stop at the frieze */
-        var frB = wallTop + TW;
+        /* Dec 29 Ryan: no horizontal frieze band across the gable; keep soffit return triangles and rake trim.
+           Corner boards run up to the underside of the rake trim. */
         var xRetL = x0 - ovT*0.92, xRetR = x1 + ovT*0.92;
         out += '<polygon points="'+xRetL+','+wallTop+' '+x0+','+wallTop+' '+x0+','+(wallTop - ovT*0.92*pitch)+'" fill="#E4E0D8" stroke="#8C8880" stroke-width=".7" stroke-linejoin="miter"/>';
         out += '<polygon points="'+xRetR+','+wallTop+' '+x1+','+wallTop+' '+x1+','+(wallTop - ovT*0.92*pitch)+'" fill="#E4E0D8" stroke="#8C8880" stroke-width=".7" stroke-linejoin="miter"/>';
-        var zTopG = (gradeY - wallTop) / scale;
-        friezeSegsPx(zTopG, zTopG - 0.333).forEach(function(sg){
-          out += '<polygon points="'+sg[0]+','+wallTop+' '+sg[1]+','+wallTop+' '+sg[1]+','+frB+' '+sg[0]+','+frB+'" fill="'+tFill+'" stroke="'+tStroke+'" stroke-width=".8"/>';
-        });
-        cbTopL = frB; cbTopR = frB;
       }
     } else {
       var zTopL = (gradeY - fL) / scale, zTopR = (gradeY - fR) / scale;
@@ -9296,6 +9290,26 @@ function drawSchematic(){
           : 'M'+x0+' '+wallTop+' L'+x0+' '+yWallU+' L'+cx+' '+peakU+' L'+x1+' '+yWallU+' L'+x1+' '+wallTop;
         var gab = '<path d="'+gabD+' Z"/>';
         out += claddingPattern(gab, S.cladding, x0, x1, peakU, wallTop, wallTop+1);
+        /* Dec 29 Ryan: with no gable frieze, restore corner boards up to the underside of the roof after filling the gable. */
+        if(gableEndWall && !pavilion && S.style !== "scandi"){
+          var cbW = Math.max(2.2, 0.333*scale), cbFill = trimHex(), cbStroke = trimStroke();
+          [0,1].forEach(function(sideCb){
+            var xa = sideCb ? x1-cbW : x0, xb = sideCb ? x1 : x0+cbW;
+            function cbY(x){
+              var mainY = wallTop - (sideCb ? xR-x : x-xL)*pitch;
+              if((sideCb===0 && (dualC==="left" || dualC==="both")) || (sideCb===1 && (dualC==="right" || dualC==="both"))){
+                var dCb = sideCb ? dualRX : dualLX;
+                var ix = dCb ? dCb.xInt : xIntC, iy = dCb ? dCb.yInt+tv : yIntC+tv;
+                var wx = sideCb ? x1 : x0, wy = dCb ? dCb.yWall : yDualWall;
+                if(Math.abs(ix-wx)>0.001 && ((sideCb===0 && x<=ix) || (sideCb===1 && x>=ix)))
+                  return wy + (iy-wy)*(x-wx)/(ix-wx);
+              }
+              return mainY;
+            }
+            /* Open bottom joins the lower corner board without a horizontal seam. */
+            out += '<path d="M'+xa+' '+(wallTop+0.8)+' L'+xa+' '+cbY(xa)+' L'+xb+' '+cbY(xb)+' L'+xb+' '+(wallTop+0.8)+'" fill="'+cbFill+'" stroke="'+cbStroke+'" stroke-width=".8"/>';
+          });
+        }
         /* v1.9.1: stroke the gable outline WITHOUT closing across the bottom, so no line crosses the gable siding */
         out += '<path d="'+gabD+'" fill="none" stroke="'+INK+'" stroke-width="1.2" stroke-linejoin="miter"/>';
         if(dualC==="both"){
@@ -11970,8 +11984,7 @@ function t3build(){
           m.castShadow = true; m.receiveShadow = true;
           g.add(m);
         });
-        /* Horizontal frieze across gable base */
-        friezeSegs3(TW, Lw - TW, H - TW, H).forEach(function(sg){ lbox(g, sg[0], H - TW, 0.008, sg[1], H, 0.068, trimMat); });
+        /* Dec 29 Ryan: horizontal gable-end frieze removed; rake trim and eave friezes remain. */
       } else if(!dualEave){
         friezeSegs3(0, Lw, Math.min(t0, t1) - TW, Math.max(t0, t1)).forEach(function(sg){
           var yA = t0 + (t1 - t0) * sg[0] / Lw, yB = t0 + (t1 - t0) * sg[1] / Lw;
